@@ -69,7 +69,7 @@
       "titre": "Devoirs pour lundi",
       "jours": {
         "samedi": {
-          "texte": "Rappel : pense à faire tes devoirs pour lundi (lecture, écriture, dictée…). La liste est en haut de l’onglet Réviser, coche ce qui est fait.",
+          "texte": "Rappel : pense à faire tes devoirs pour lundi. La liste est en haut de l’onglet Réviser, coche ce qui est fait.",
           "lien": "#reviser",
           "heure": 9,
           "siDevoirs": true

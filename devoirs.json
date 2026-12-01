@@ -1,26 +1,19 @@
 {
   "_aide": "Devoirs affichés en haut de l'onglet Réviser jusqu'à la date « pour » (heure de Paris). Chaque élève les coche sur son appareil. Changer « id » à chaque nouvelle liste. « lien » ouvre l'app au bon endroit (#semaine-N, #grammaire-<leçon>, #traduction, #feuille-blanche, #alphabet, #dictee…) ou un autre site (adresse en https://, ouverte dans un nouvel onglet).",
-  "id": "2026-s8",
-  "semaine": 8,
-  "pour": "2026-11-30T19:00:00+01:00",
-  "note": "Livre, pages 54 et 56 (leçons 23 et 24). Qu’Allah nous facilite.",
+  "id": "2026-s9",
+  "semaine": 9,
+  "pour": "2026-12-07T19:00:00+01:00",
+  "note": "Pour la prononciation : غ ressemble au « r » français, au fond de la gorge, et ذ au « th » anglais de « this » (à ne pas confondre avec ز).",
   "items": [
     {
-      "id": "lecture-ta-ayn",
-      "titre": "Lecture : les lettres ط (ṭâ) et ع (ʿayn)",
-      "detail": "Livre, pages 54 et 56 : préparer la lecture des deux pages."
+      "id": "lecture-ghayn-dhal",
+      "titre": "Lecture : les lettres غ (ghayn) et ذ (dhâl)",
+      "detail": "Préparer la lecture des deux pages du livre."
     },
     {
-      "id": "ecriture-ta-ayn",
-      "titre": "Écriture : les pages 54 et 56",
+      "id": "ecriture-ghayn-dhal",
+      "titre": "Écriture : les 2 pages de غ et ذ",
       "detail": "Écrire les deux pages en respectant les consignes habituelles."
-    },
-    {
-      "id": "dictee-livre",
-      "titre": "Dictée : s’entraîner aux dictées préparées",
-      "detail": "Les mots du livre, sur le site dictee-elatarbiyah.fr.",
-      "lien": "https://dictee-elatarbiyah.fr/",
-      "lienTexte": "Site"
     }
   ]
 }
