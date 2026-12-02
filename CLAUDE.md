@@ -38,7 +38,7 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `audio/` | Prononciations (`<id>.mp4`). |
 | `tools/generate_audio.py` | Voix de synthèse arabe pour les mots de `words.json`. |
 | `tools/best_of.py` | Plusieurs prises par texte, Whisper garde la plus claire (leçons, phrases, conjugaisons). |
-| `tools/send-reminders.mjs`, `tools/campagnes.json`, `.github/workflows/rappels.yml` | Notifications de rappel (GitHub Actions, 4 passages par heure). |
+| `tools/send-reminders.mjs`, `tools/campagnes.json`, `.github/workflows/rappels.yml` | Notifications de rappel (GitHub Actions réveillé toutes les 15 min par cron-job.org ; la planification GitHub seule ne passait que ~3 fois par jour). |
 | `tools/tests/check.mjs` | Vérification automatique avant publication. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 

@@ -1,6 +1,8 @@
 # Envoie les rappels de révision (voir tools/send-reminders.mjs).
-# GitHub saute beaucoup de passages planifiés (en pratique 4 à 6 par jour pour un seul horaire) :
-# la tâche est donc demandée quatre fois par heure, à des minutes peu chargées. Le script
+# Réveil : cron-job.org lance ce workflow toutes les 15 minutes (workflow_dispatch, job
+# « Rappels de révision – Vocabulaire arabe 1eSN », même clé GitHub que La Poste de Kenza).
+# Le « schedule » ci-dessous n'est qu'un filet de sécurité : GitHub saute la plupart des passages
+# planifiés (environ 3 par jour en novembre 2026 malgré 4 demandes par heure). Le script
 # n'envoie qu'un rappel par élève et par jour, donc les passages en trop ne coûtent rien.
 # Pour tester : onglet Actions > Rappels de révision > Run workflow, en cochant « test ».
 name: Rappels de révision
