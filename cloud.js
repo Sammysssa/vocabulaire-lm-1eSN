@@ -6,8 +6,11 @@ import { firebaseConfig, vapidKey } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0/';
 
+/* Renvoie l'objet transmis : app.js peut y répondre (par exemple « syncFrom » pour l'événement user). */
 function emit(type, detail){
-  window.dispatchEvent(new CustomEvent('vocab-cloud', { detail: Object.assign({ type }, detail || {}) }));
+  const d = Object.assign({ type }, detail || {});
+  window.dispatchEvent(new CustomEvent('vocab-cloud', { detail: d }));
+  return d;
 }
 
 async function start(){
@@ -35,16 +38,37 @@ async function start(){
     if (stopUser){ stopUser(); stopUser = null; }
     if (stopSessions){ stopSessions(); stopSessions = null; }
     current = user;
-    emit('user', { user: user ? { uid: user.uid, email: user.email || '', name: user.displayName || '' } : null });
+    const answer = emit('user', { user: user ? { uid: user.uid, email: user.email || '', name: user.displayName || '' } : null });
     if (!user) return;
     stopUser = F.onSnapshot(F.doc(db, 'users', user.uid), snap => {
       const data = snap.exists() ? snap.data() : {};
       emit('progress', { progress: data.progress || {}, resetAt: data.resetAt || 0, notif: data.notif || null, profile: data.profile || null, fromCache: snap.metadata.fromCache });
     }, err => emit('error', { code: err.code }));
-    stopSessions = F.onSnapshot(F.collection(db, 'users', user.uid, 'sessions'), snap => {
-      emit('sessions', { sessions: snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })) });
-    }, err => emit('error', { code: err.code }));
+    stopSessions = listenSessions(user.uid, answer.syncFrom);
   });
+
+  /* Historique des séances. Écouter toute la collection fait relire chaque séance à chaque
+     ouverture de l'app (Firestore refacture la requête entière après 30 minutes sans connexion) :
+     avec une classe entière, le quota gratuit de 50 000 lectures par jour était dépassé.
+     L'app garde donc l'historique sur l'appareil et ne demande au serveur que les séances
+     enregistrées après « from » (heure du serveur, champ savedAt). Sans « from » (premier
+     passage sur cet appareil, changement de compte), toute la collection est lue une fois. */
+  function listenSessions(uid, from){
+    const col = F.collection(db, 'users', uid, 'sessions');
+    const full = typeof from !== 'number' || !isFinite(from);
+    const q = full ? col : F.query(col, F.where('savedAt', '>', F.Timestamp.fromMillis(Math.max(0, from - 60000))));
+    return F.onSnapshot(q, snap => {
+      let newest = 0;
+      const sessions = snap.docs.map(d => {
+        const data = d.data();
+        const at = data.savedAt;
+        if (at && typeof at.toMillis === 'function' && !d.metadata.hasPendingWrites) newest = Math.max(newest, at.toMillis());
+        delete data.savedAt;
+        return Object.assign(data, { id: d.id });
+      });
+      emit('sessions', { sessions, full, fromCache: snap.metadata.fromCache, newest });
+    }, err => emit('error', { code: err.code }));
+  }
 
   const userRef = () => F.doc(db, 'users', current.uid);
   let messagingModule = null;
@@ -73,20 +97,37 @@ async function start(){
       if (!current) return Promise.resolve();
       return F.setDoc(userRef(), { progress: patch, updatedAt: F.serverTimestamp() }, { merge: true });
     },
+    /* Chaque séance porte savedAt (heure du serveur) pour la lecture « seulement les nouvelles ».
+       Si les règles de sécurité refusaient ce champ, la séance est renvoyée sans lui et l'app
+       revient à la lecture complète (événement savedat-refused) : rien n'est perdu. */
     pushSession(id, record){
       if (!current) return Promise.resolve();
       const data = Object.assign({}, record); delete data.id;
-      return F.setDoc(F.doc(db, 'users', current.uid, 'sessions', id), data);
+      const ref = F.doc(db, 'users', current.uid, 'sessions', id);
+      return F.setDoc(ref, Object.assign({ savedAt: F.serverTimestamp() }, data)).catch(e => {
+        if (!e || e.code !== 'permission-denied') throw e;
+        emit('savedat-refused');
+        return F.setDoc(ref, data);
+      });
     },
     async pushSessions(list){
       if (!current || !list.length) return;
-      for (let i = 0; i < list.length; i += 400){
-        const batch = F.writeBatch(db);
-        for (const record of list.slice(i, i + 400)){
-          const data = Object.assign({}, record); delete data.id;
-          batch.set(F.doc(db, 'users', current.uid, 'sessions', record.id), data);
+      const write = async withSavedAt => {
+        for (let i = 0; i < list.length; i += 400){
+          const batch = F.writeBatch(db);
+          for (const record of list.slice(i, i + 400)){
+            const data = Object.assign({}, record); delete data.id;
+            if (withSavedAt) data.savedAt = F.serverTimestamp();
+            batch.set(F.doc(db, 'users', current.uid, 'sessions', record.id), data);
+          }
+          await batch.commit();
         }
-        await batch.commit();
+      };
+      try { await write(true); }
+      catch (e) {
+        if (!e || e.code !== 'permission-denied') throw e;
+        emit('savedat-refused');
+        await write(false);
       }
     },
     /* Notifications de rappel : le jeton de chaque appareil est rangé dans users/<uid>.notif.tokens */

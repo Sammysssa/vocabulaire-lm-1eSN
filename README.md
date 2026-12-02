@@ -113,6 +113,7 @@ Chaque élève peut créer un compte dans les réglages de l'app, avec Google ou
 - Règles de sécurité : un élève ne peut lire et modifier que ses propres données.
 - La configuration publique du projet est dans `firebase-config.js`. Elle n'a rien de secret : la sécurité repose sur les règles. Laisse l'objet vide pour désactiver la sauvegarde en ligne.
 - Le code de synchronisation est dans `cloud.js`. Si un mot a été révisé sur deux appareils, la révision la plus récente l'emporte.
+- Historique des séances : l'appareil garde l'historique et ne demande au serveur que les séances enregistrées depuis son dernier passage (champ `savedAt`, heure du serveur, ajouté à chaque séance ; repère local `vocab-arabe-sessions-sync`). La collection entière n'est relue qu'au premier passage sur un appareil ou après un changement de compte. Avant ce changement (décembre 2026), chaque ouverture de l'app relisait tout l'historique et le quota gratuit de 50 000 lectures par jour a été dépassé (le 17 novembre). Les séances faites sans être connecté sont envoyées à la connexion suivante. Si les règles de sécurité refusaient `savedAt`, la séance est enregistrée sans lui et l'appareil revient à la lecture complète. Test : `node tools/tests/sync.mjs` (fausse base en mémoire).
 - La liste des comptes se consulte dans la console Firebase, rubrique Authentication.
 
 ## Rappels de révision (notifications)

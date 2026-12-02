@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.14.5';
+const APP_VERSION = '1.14.6';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
@@ -13,6 +13,10 @@ const K_HISTORY = LS + 'history-v1';
 const K_WORDS = LS + 'words-cache-v1';
 const K_UID = LS + 'uid';
 const K_RESET = LS + 'reset-at';
+/* Synchronisation des séances : { uid, at } = compte dont l'historique local est à jour, et heure
+   (serveur) de la dernière séance reçue. Séances faites sans connexion au compte : à envoyer. */
+const K_SESS_SYNC = LS + 'sessions-sync';
+const K_SESS_UNSENT = LS + 'sessions-unsent';
 const K_PUSH = LS + 'push-token';
 const FONTS = [
   { id: 'scheherazade', name: 'Scheherazade', family: "'Scheherazade New'", desc: 'Lettres bien espacées, voyelles très lisibles' },
@@ -150,8 +154,10 @@ const Store = {
   saveHistory(){
     const cutoff = Date.now() - 400 * DAY;
     this.history = this.history.filter(h => (h.at || 0) >= cutoff).slice(-1500);
-    if (!lsSet(K_HISTORY, JSON.stringify(this.history))) storageFailed();
+    const ok = lsSet(K_HISTORY, JSON.stringify(this.history));
+    if (!ok) storageFailed();
     state.history = this.history.slice();
+    return ok;
   },
   setSrs(id, dir, s){
     const cur = Object.assign({}, this.progress[id] || {});
@@ -243,9 +249,10 @@ const Cloud = {
     if (d.type === 'disabled') this.status = 'disabled';
     else if (d.type === 'unavailable') this.status = 'unavailable';
     else if (d.type === 'ready'){ this.status = 'ready'; detectPush(); }
-    else if (d.type === 'user'){ this.onUser(d.user); Reports.admin = false; Reports.list = null; if (d.user) setTimeout(checkAdmin, 500); }
+    else if (d.type === 'user'){ this.onUser(d.user); d.syncFrom = this.syncFrom(d.user); Reports.admin = false; Reports.list = null; if (d.user) setTimeout(checkAdmin, 500); }
     else if (d.type === 'progress'){ this.notif = d.notif || null; this.profile = d.profile || null; this.profileLoaded = true; ensureLbProfile(); return this.onProgress(d.progress || {}, Number(d.resetAt) || 0); }
-    else if (d.type === 'sessions') return this.onSessions(d.sessions || []);
+    else if (d.type === 'sessions') return this.onSessions(d.sessions || [], d);
+    else if (d.type === 'savedat-refused'){ lsSet(K_SESS_SYNC, 'off'); return; }
     else if (d.type === 'error') this.error = authMessage(d);
     refreshCloudUi();
   },
@@ -291,22 +298,40 @@ const Cloud = {
     refreshPushToken();
     softRefresh(); refreshCloudUi();
   },
-  onSessions(remote){
+  /* Heure à partir de laquelle demander les séances au serveur, ou null pour tout relire. */
+  syncFrom(user){
+    if (!user || this.replace) return null;
+    let s = null; try { s = JSON.parse(lsGet(K_SESS_SYNC) || 'null'); } catch (e) {}
+    return s && s.uid === user.uid && typeof s.at === 'number' ? s.at : null;   /* 'off' : lecture complète */
+  },
+  unsent(){ try { const l = JSON.parse(lsGet(K_SESS_UNSENT) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } },
+  onSessions(remote, info){
     if (!this.user) return;
+    info = info || {};
+    const api = this.api();
     if (!this.sessionsLinked){
       this.sessionsLinked = true;
-      if (this.replace) Store.history = [];
-      else {
+      if (this.replace){ Store.history = []; lsSet(K_SESS_SYNC, ''); }
+      else if (info.full){
         const remoteIds = new Set(remote.map(r => r.id));
         const missing = Store.history.filter(h => !remoteIds.has(h.id));
-        const api = this.api();
+        if (api && missing.length) api.pushSessions(missing).catch(() => {});
+      } else {
+        const ids = new Set(this.unsent());
+        const missing = ids.size ? Store.history.filter(h => ids.has(h.id)) : [];
         if (api && missing.length) api.pushSessions(missing).catch(() => {});
       }
+      lsSet(K_SESS_UNSENT, '[]');
     }
     const ids = new Set(Store.history.map(h => h.id));
     for (const r of remote){ if (r && r.id && !ids.has(r.id)){ Store.history.push(r); ids.add(r.id); } }
     Store.history.sort((a, b) => (a.at || 0) - (b.at || 0));
-    Store.saveHistory();
+    const saved = Store.saveHistory();
+    /* Retenir où on en est, seulement d'après une réponse du serveur (le cache peut être incomplet). */
+    if (saved && !info.fromCache && lsGet(K_SESS_SYNC) !== 'off'){
+      const from = this.syncFrom(this.user);
+      lsSet(K_SESS_SYNC, JSON.stringify({ uid: this.user.uid, at: Math.max(from || 0, info.newest || 0) }));
+    }
     scheduleLeaderboard();
     softRefresh();
   },
@@ -324,11 +349,17 @@ const Cloud = {
     api.pushProgress(patch).catch(e => { this.error = authMessage(e); refreshCloudUi(); });
   },
   push(patch){ this.queue(patch); this.flush(); },
-  session(id, rec){ const api = this.api(); if (api && this.user) api.pushSession(id, rec).catch(() => {}); },
+  session(id, rec){
+    const api = this.api();
+    if (api && this.user){ api.pushSession(id, rec).catch(() => {}); return; }
+    const list = this.unsent().filter(x => x !== id); list.push(id);
+    lsSet(K_SESS_UNSENT, JSON.stringify(list.slice(-1500)));
+  },
   pushAll(){
     const api = this.api(); if (!api || !this.user) return;
     this.push(Store.progress);
     api.pushSessions(Store.history.slice()).catch(() => {});
+    lsSet(K_SESS_UNSENT, '[]');
   },
   reset(){
     const api = this.api(); if (!api || !this.user) return;
