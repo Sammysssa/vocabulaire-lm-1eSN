@@ -1,19 +1,19 @@
 {
   "_aide": "Devoirs affichés en haut de l'onglet Réviser jusqu'à la date « pour » (heure de Paris). Chaque élève les coche sur son appareil. Changer « id » à chaque nouvelle liste. « lien » ouvre l'app au bon endroit (#semaine-N, #grammaire-<leçon>, #traduction, #feuille-blanche, #alphabet, #dictee…) ou un autre site (adresse en https://, ouverte dans un nouvel onglet).",
-  "id": "2026-s9",
-  "semaine": 9,
-  "pour": "2026-12-07T19:00:00+01:00",
-  "note": "Pour la prononciation : غ ressemble au « r » français, au fond de la gorge, et ذ au « th » anglais de « this » (à ne pas confondre avec ز).",
+  "id": "2026-s10",
+  "semaine": 10,
+  "pour": "2026-12-14T19:00:00+01:00",
+  "note": "Trois lettres « emphatiques » : on les prononce avec le fond de la langue relevé, le son est plus grave. ص est un س grave, ض un د grave et ظ un ذ grave.",
   "items": [
     {
-      "id": "lecture-ghayn-dhal",
-      "titre": "Lecture : les lettres غ (ghayn) et ذ (dhâl)",
-      "detail": "Préparer la lecture des deux pages du livre."
+      "id": "lecture-sad-dad-za",
+      "titre": "Lecture : les lettres ص (ṣâd), ض (ḍâd) et ظ (ẓâ)",
+      "detail": "Préparer la lecture des pages du livre sur ces trois lettres."
     },
     {
-      "id": "ecriture-ghayn-dhal",
-      "titre": "Écriture : les 2 pages de غ et ذ",
-      "detail": "Écrire les deux pages en respectant les consignes habituelles."
+      "id": "ecriture-sad-dad-za",
+      "titre": "Écriture : les pages de ص, de ض et de ظ",
+      "detail": "Écrire les pages en respectant les consignes habituelles."
     }
   ]
 }
