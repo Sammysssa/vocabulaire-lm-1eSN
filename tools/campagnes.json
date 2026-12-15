@@ -48,6 +48,22 @@
           "lien": "#reviser"
         }
       }
+    },
+    {
+      "id": "vacances-noel-2026",
+      "titre": "Devoirs pour le 4 janvier",
+      "jours": {
+        "2026-12-19": {
+          "texte": "Bonnes vacances ! Pas de cours avant le lundi 4 janvier. Les devoirs (Coran, Atalamou, Tarbiya) sont dans l’app : avance un peu chaque semaine.",
+          "lien": "#reviser",
+          "heure": 9
+        },
+        "2026-12-26": {
+          "texte": "Où en sont tes devoirs pour le 4 janvier ? Al-Fâtiha, An-Nâs, An-Naba (1 à 13), le texte 1 d’Atalamou et les piliers de l’islam. Coche ce qui est fait.",
+          "lien": "#reviser",
+          "heure": 9
+        }
+      }
     }
   ],
   "hebdo": [
@@ -61,7 +77,9 @@
         }
       },
       "sauf": [
-        "2026-11-10"
+        "2026-11-10",
+        "2026-12-22",
+        "2026-12-29"
       ]
     },
     {

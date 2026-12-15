@@ -44,7 +44,7 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 
-## L'app aujourd'hui (version 1.14.7)
+## L'app aujourd'hui (version 1.14.8)
 
 Onglets : **Réviser** (révision espacée, examen, devoirs, sélecteur Vocabulaire / Grammaire / Conjugaison), **Vocabulaire** (liste par semaine, fiches), **Grammaire** (deux parties : Grammaire et Conjugaison avec le conjugueur ; exercices en mode Entraînement ou Examen chronométré), **Pratique** (traduction sur feuille, feuille blanche, alphabet, dictée), **Progrès** (statistiques, maîtrise des mots et de chaque leçon, travail sur feuille, classement).
 
@@ -64,6 +64,8 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 - le passé (singulier, duel, pluriel), avec les deux premières lignes du tableau à connaître par cœur ;
 - la phrase verbale (verbe, sujet, complément ; deux soukoun) ;
 - le présent, première colonne.
+
+**Vacances de Noël 2026** : pas de cours le 21 et le 28 décembre, reprise le lundi 4 janvier 2027. La classe passe en **2e année** : Coran (Al-Fâtiha, An-Nâs, An-Naba), Atalamou 3 (livre orange, textes de lecture), Tarbiya (livre vert). Le vocabulaire de 2e année (colonnes de droite et de gauche) arrive plus tard. L'app ne fait plus que du vocabulaire : nom et logo à revoir avec Sammy, **sans changer l'adresse du site** (les applis installées pointent dessus).
 
 ## Ajouter une semaine : la marche à suivre
 
@@ -152,6 +154,5 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 
 ## Questions en attente pour Sammy
 
-- Quelles semaines sans cours (vacances) ajouter à `sauf` pour la notification du mardi ?
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?
 - Les cases du conjugueur restées muettes : réessayer avec d'autres réglages, ou les laisser ainsi.

@@ -1,19 +1,40 @@
 {
   "_aide": "Devoirs affichés en haut de l'onglet Réviser jusqu'à la date « pour » (heure de Paris). Chaque élève les coche sur son appareil. Changer « id » à chaque nouvelle liste. « lien » ouvre l'app au bon endroit (#semaine-N, #grammaire-<leçon>, #traduction, #feuille-blanche, #alphabet, #dictee…) ou un autre site (adresse en https://, ouverte dans un nouvel onglet).",
-  "id": "2026-s10",
-  "semaine": 10,
-  "pour": "2026-12-14T19:00:00+01:00",
-  "note": "Trois lettres « emphatiques » : on les prononce avec le fond de la langue relevé, le son est plus grave. ص est un س grave, ض un د grave et ظ un ذ grave.",
+  "id": "2026-s11-vacances",
+  "semaine": 11,
+  "pour": "2027-01-04T19:00:00+01:00",
+  "note": "Vacances : pas de cours le 21 et le 28 décembre. Avance un peu chaque semaine plutôt que tout la veille. Qu’Allah nous facilite.",
   "items": [
     {
-      "id": "lecture-sad-dad-za",
-      "titre": "Lecture : les lettres ص (ṣâd), ض (ḍâd) et ظ (ẓâ)",
-      "detail": "Préparer la lecture des pages du livre sur ces trois lettres."
+      "id": "coran-fatiha",
+      "titre": "Coran : sourate Al-Fâtiha",
+      "detail": "Corriger et réviser : lecture en arabe, récitation et écriture.",
+      "lien": "https://quran.com/1",
+      "lienTexte": "Écouter"
     },
     {
-      "id": "ecriture-sad-dad-za",
-      "titre": "Écriture : les pages de ص, de ض et de ظ",
-      "detail": "Écrire les pages en respectant les consignes habituelles."
+      "id": "coran-nas",
+      "titre": "Coran : sourate An-Nâs (114)",
+      "detail": "Réviser aussi : lecture en arabe, récitation et écriture.",
+      "lien": "https://quran.com/114",
+      "lienTexte": "Écouter"
+    },
+    {
+      "id": "coran-naba",
+      "titre": "Coran : An-Naba (78), versets 1 à 13",
+      "detail": "Page 582, les 5 premières lignes. Préparer une lecture fluide, sans s’arrêter n’importe où.",
+      "lien": "https://quran.com/78/1-13",
+      "lienTexte": "Écouter"
+    },
+    {
+      "id": "atalamou-texte1",
+      "titre": "Atalamou 3 (livre orange) : texte 1, 1re partie",
+      "detail": "Le texte أَدَبُ الْأَكْلِ وَالشُّرْبِ (les bonnes manières pour manger et boire) : lecture fluide et rapide, en moins d’une minute."
+    },
+    {
+      "id": "tarbiya-lecon1",
+      "titre": "Tarbiya (livre vert) : leçon 1, les piliers de l’islam",
+      "detail": "Lire la leçon et commencer à l’apprendre en arabe. S’entraîner à écrire les piliers correctement, sans faute d’orthographe."
     }
   ]
 }
