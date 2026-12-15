@@ -645,3 +645,53 @@ span.lc-word{ cursor:default; }
 .letter-grid.moon span{ border-color:color-mix(in srgb, var(--ink) 35%, var(--line)); }
 .letter-grid span.seen{ background:color-mix(in srgb, #F5D90A 30%, var(--surface)); color:var(--ink); font-weight:700; }
 .seg-4 button{ font-size:12.5px; }
+
+/* Signes d'arrêt et de liaison du mushaf (leçon Coran) : rouge = s'arrêter, orange = au choix, vert = continuer. */
+.signs{ display:flex; flex-direction:column; gap:10px; }
+.sign{ display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
+.sign-mark{ flex:0 0 64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:3px solid currentColor; font-size:calc(30px * var(--ar-scale)); line-height:1; padding-bottom:6px; }
+.sign-text{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.sign-text b{ font-size:17px; }
+.sign-ar{ font-size:calc(20px * var(--ar-scale)); color:var(--muted); line-height:1.5; }
+.sign-fr{ color:var(--muted); font-size:15px; }
+.sign-stop .sign-mark{ color:#C23A48; }
+.sign-wait .sign-mark{ color:#C46A12; }
+.sign-go .sign-mark{ color:#23864F; }
+.sign-pause .sign-mark{ color:var(--ink); }
+.sign-info .sign-mark{ color:var(--muted); }
+:root[data-theme="dark"] .sign-stop .sign-mark{ color:#F08A96; }
+:root[data-theme="dark"] .sign-wait .sign-mark{ color:#F2A65A; }
+:root[data-theme="dark"] .sign-go .sign-mark{ color:#6FD39B; }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .sign-stop .sign-mark{ color:#F08A96; }
+  :root:not([data-theme="light"]) .sign-wait .sign-mark{ color:#F2A65A; }
+  :root:not([data-theme="light"]) .sign-go .sign-mark{ color:#6FD39B; }
+}
+
+/* Ressources (liens externes) */
+a.res-link{ text-decoration:none; }
+.res-out{ font-size:20px; color:var(--ink); flex:0 0 auto; }
+.res-guide ul{ margin:0; padding-left:20px; display:grid; gap:8px; }
+.res-guide li{ line-height:1.55; }
+.res-guide .hint{ margin-top:10px; }
+.res-guide a{ color:var(--ink); }
+
+/* Lecture chronométrée */
+.check{ display:flex; gap:10px; align-items:flex-start; font-size:16px; cursor:pointer; }
+.check input{ width:22px; height:22px; min-height:0; margin:2px 0 0; padding:0; border:0; box-shadow:none; appearance:auto; -webkit-appearance:auto; accent-color:var(--ink); flex:0 0 auto; }
+.check small{ font-size:13.5px; }
+.chrono-sheet{ text-align:center; }
+.chrono-time{ font-size:56px; font-weight:700; font-variant-numeric:tabular-nums; margin:4px 0; color:var(--ink); letter-spacing:1px; }
+.chrono-bar{ height:10px; border-radius:6px; background:var(--ink-soft); overflow:hidden; margin:6px 0; }
+.chrono-bar span{ display:block; height:100%; width:0; background:var(--ink); transition:width .1s linear; }
+.chrono-bar span.over{ background:var(--margin); }
+.chrono-rec{ margin:10px 0 0; color:var(--margin); font-weight:700; font-size:15px; display:flex; gap:8px; align-items:center; justify-content:center; }
+.chrono-rec .dot{ width:10px; height:10px; border-radius:50%; background:var(--margin); animation:chrono-blink 1s infinite; }
+@keyframes chrono-blink{ 50%{ opacity:.2; } }
+@media (prefers-reduced-motion: reduce){ .chrono-rec .dot{ animation:none; } }
+.chrono-ok{ color:#23864F; font-weight:700; margin:6px 0 0; }
+.chrono-ko{ color:var(--margin); font-weight:700; margin:6px 0 0; }
+.chrono-audio{ width:100%; }
+.chrono-list p{ display:flex; justify-content:space-between; margin:0; padding:8px 0; border-top:1px dashed var(--line); }
+.chrono-list p:first-child{ border-top:0; }
+.chrono-list b{ font-variant-numeric:tabular-nums; }

@@ -3,7 +3,7 @@
      copie en cache en secours si le réseau ne répond pas.
    - Audio, polices et icônes : cache d'abord (ces fichiers ne changent pas).
    Pense à augmenter VERSION si tu supprimes ou renommes des fichiers. */
-const VERSION = 'v31';
+const VERSION = 'v32';
 const SHELL = 'vocab-shell-' + VERSION;
 const STATIC = 'vocab-static-' + VERSION;
 const SHELL_FILES = [
@@ -69,7 +69,7 @@ self.addEventListener('push', event => {
   try { payload = event.data ? event.data.json() : {}; } catch (e) {}
   const data = payload.data || {};
   const note = payload.notification || {};
-  const title = data.title || note.title || 'Vocabulaire arabe';
+  const title = data.title || note.title || 'Révisions La Madrassa';
   const body = data.body || note.body || 'Des cartes t’attendent.';
   event.waitUntil(self.registration.showNotification(title, {
     body, lang: 'fr', tag: 'rappel-revision', renotify: true,

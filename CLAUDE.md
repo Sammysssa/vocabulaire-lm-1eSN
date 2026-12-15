@@ -1,4 +1,4 @@
-# Vocabulaire arabe 1eSN : consignes pour Claude
+# Révisions La Madrassa (ex-« Vocabulaire arabe 1eSN ») : consignes pour Claude
 
 Ce fichier est lu automatiquement par Claude Code. Il résume ce qu'il faut savoir pour continuer le projet. Le fonctionnement détaillé des fichiers de données est dans `README.md`.
 
@@ -44,9 +44,11 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 
-## L'app aujourd'hui (version 1.14.8)
+## L'app aujourd'hui (version 1.15.0)
 
-Onglets : **Réviser** (révision espacée, examen, devoirs, sélecteur Vocabulaire / Grammaire / Conjugaison), **Vocabulaire** (liste par semaine, fiches), **Grammaire** (deux parties : Grammaire et Conjugaison avec le conjugueur ; exercices en mode Entraînement ou Examen chronométré), **Pratique** (traduction sur feuille, feuille blanche, alphabet, dictée), **Progrès** (statistiques, maîtrise des mots et de chaque leçon, travail sur feuille, classement).
+Nom affiché : **Révisions La Madrassa** (« Révisions LM » sous l'icône, مُرَاجَعَة dans l'en-tête), depuis le 15 décembre 2026. L'adresse et le dépôt gardent `vocabulaire-lm-1eSN`. Nouvelle icône : en attente du choix de Sammy (3 propositions envoyées le 15 décembre : cahier avec م, cahier avec flèche de révision et ع, livre ouvert sur fond bleu).
+
+Onglets : **Réviser** (révision espacée, examen, devoirs, sélecteur Vocabulaire / Grammaire / Conjugaison / Coran), **Vocabulaire** (liste par semaine, fiches), **Leçons** (anciennement Grammaire ; trois parties : Grammaire, Conjugaison avec le conjugueur, Coran ; exercices en mode Entraînement ou Examen chronométré), **Pratique** (traduction sur feuille, feuille blanche, lecture chronométrée, alphabet, dictée, ressources), **Progrès** (statistiques, maîtrise des mots et de chaque leçon, travail sur feuille, classement).
 
 Autres éléments :
 - comptes et synchronisation ; fonctionnement complet sans connexion (Réglages > « Sans connexion », tous les audios pré-téléchargés, envois en attente gardés par Firestore) ;
@@ -54,7 +56,10 @@ Autres éléments :
 - signalement d'erreurs (enregistré dans Firestore `reports`, les comptes de la collection `admins` sont prévenus par notification et les voient dans Réglages) ;
 - bouton « Demander une explication » qui prépare une question pour Claude ou ChatGPT ;
 - badges « Nouveau » sur ce qui a un champ `added` de la semaine en cours ;
-- liens directs : `#reviser`, `#semaine-N`, `#examen`, `#grammaire`, `#grammaire-<leçon>`, `#conjugaison`, `#conjugaison-<id du verbe>`, `#pratique`, `#traduction`, `#feuille-blanche`, `#alphabet`, `#dictee`.
+- lecture chronométrée (Pratique) : objectif 30 s, 1 min, 2 min ou sans ; enregistrement de sa voix pour se réécouter (reste sur le téléphone, effacé en quittant la page) ; temps gardés sur l'appareil (`vocab-arabe-chrono`) ;
+- page Ressources (Pratique) : liens d'écoute du Coran (Muqri, YouTube page par page, Quran.com), dictionnaires en ligne, contrôle de vocabulaire, appli Madrassah de Mehdi Kermad, mode d'emploi du dictionnaire Abdel-Nour rédigé par nous. Les liens sont dans `RESOURCES` (app.js) ;
+- annonce « Nouveau » affichée une fois : `ANNOUNCE` dans app.js (changer son `id` pour la suivante) ;
+- liens directs : `#reviser`, `#semaine-N`, `#examen`, `#grammaire`, `#grammaire-<leçon>` (par exemple `#grammaire-waqf`), `#conjugaison`, `#conjugaison-<id du verbe>`, `#pratique`, `#traduction`, `#feuille-blanche`, `#chrono`, `#ressources`, `#alphabet`, `#dictee`.
 
 Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ceux du 16 novembre au 7 décembre n'ont porté que sur la lecture, l'écriture et la dictée) :
 - 22 mots ;
@@ -64,6 +69,8 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 - le passé (singulier, duel, pluriel), avec les deux premières lignes du tableau à connaître par cœur ;
 - la phrase verbale (verbe, sujet, complément ; deux soukoun) ;
 - le présent, première colonne.
+
+- **Coran** (semaine 11) : leçon `waqf`, « Les signes d'arrêt et de liaison » (م، قلى، ج، صلى، لا, le petit س, les points ∴ ∴, ۩ et ۞), 14 questions. Bloc de leçon `signs` : `mark`, `tone` (`stop` rouge, `wait` orange, `go` vert, `pause` bleu, `info` gris), `name`, `ar`, `fr`.
 
 **Vacances de Noël 2026** : pas de cours le 21 et le 28 décembre, reprise le lundi 4 janvier 2027. La classe passe en **2e année** : Coran (Al-Fâtiha, An-Nâs, An-Naba), Atalamou 3 (livre orange, textes de lecture), Tarbiya (livre vert). Le vocabulaire de 2e année (colonnes de droite et de gauche) arrive plus tard. L'app ne fait plus que du vocabulaire : nom et logo à revoir avec Sammy, **sans changer l'adresse du site** (les applis installées pointent dessus).
 
@@ -156,3 +163,6 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?
 - Les cases du conjugueur restées muettes : réessayer avec d'autres réglages, ou les laisser ainsi.
+- Icône : laquelle des 3 propositions (voir plus haut) ?
+- Voix SILMA TTS (Hugging Face, arabe avec voyelles, voix clonable en 8 s, Apache-2.0) : à essayer quand huggingface.co sera accessible (bloqué dans la session du 15 décembre malgré l'autorisation de Sammy ; essayer dans une nouvelle session). Ne rien remplacer sans écoute de Sammy.
+- Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.

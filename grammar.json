@@ -1505,6 +1505,133 @@
           "text": "Verbe de 4 lettres : damma sur le préfixe (يُخْرِجُ)"
         }
       ]
+    },
+    {
+      "id": "waqf",
+      "section": "coran",
+      "week": 11,
+      "added": "2026-12-15T10:00:00+01:00",
+      "title": "Les signes d’arrêt et de liaison",
+      "subtitle": "Où s’arrêter en lisant le Coran",
+      "intro": "Dans le mushaf, de petits signes placés au-dessus des mots disent si l’on peut s’arrêter pour reprendre son souffle ou s’il faut continuer. Ils évitent de couper une phrase là où le sens changerait.",
+      "blocks": [
+        {
+          "type": "h",
+          "text": "Du rouge au vert : s’arrêter ou continuer"
+        },
+        {
+          "type": "signs",
+          "items": [
+            {
+              "mark": "م",
+              "tone": "stop",
+              "name": "Arrêt obligatoire",
+              "ar": "وَقْفٌ لَازِمٌ",
+              "fr": "Il faut s’arrêter : continuer pourrait changer le sens."
+            },
+            {
+              "mark": "قلى",
+              "tone": "wait",
+              "name": "Arrêt conseillé, liaison permise",
+              "ar": "الْوَقْفُ أَوْلَى",
+              "fr": "Mieux vaut s’arrêter, mais on peut continuer."
+            },
+            {
+              "mark": "ج",
+              "tone": "wait",
+              "name": "Arrêt ou liaison, au choix",
+              "ar": "وَقْفٌ جَائِزٌ",
+              "fr": "Les deux sont permis, à égalité."
+            },
+            {
+              "mark": "صلى",
+              "tone": "go",
+              "name": "Liaison conseillée, arrêt permis",
+              "ar": "الْوَصْلُ أَوْلَى",
+              "fr": "Mieux vaut continuer, mais on peut s’arrêter."
+            },
+            {
+              "mark": "لا",
+              "tone": "go",
+              "name": "Ne pas s’arrêter ici",
+              "ar": "لَا وَقْفَ",
+              "fr": "On continue. Si l’on doit reprendre son souffle, on reprend la lecture un peu avant."
+            }
+          ]
+        },
+        {
+          "type": "h",
+          "text": "Deux cas particuliers"
+        },
+        {
+          "type": "signs",
+          "items": [
+            {
+              "mark": "س",
+              "tone": "pause",
+              "name": "Petite pause sans respirer",
+              "ar": "سَكْتَةٌ",
+              "fr": "Un court silence sans reprendre son souffle, puis on continue. Il n’y en a que quatre dans la lecture de Hafs."
+            },
+            {
+              "mark": "∴ ∴",
+              "tone": "wait",
+              "name": "Arrêt sur l’un des deux seulement",
+              "ar": "تَعَانُقُ الْوَقْفِ",
+              "fr": "Deux groupes de trois points se suivent : on peut s’arrêter au premier ou au second, mais pas aux deux."
+            }
+          ]
+        },
+        {
+          "type": "h",
+          "text": "D’autres repères du mushaf"
+        },
+        {
+          "type": "signs",
+          "items": [
+            {
+              "mark": "۩",
+              "tone": "info",
+              "name": "Verset de prosternation",
+              "ar": "سَجْدَةُ التِّلَاوَةِ",
+              "fr": "À ce verset, on se prosterne : c’est le soujoud de la lecture."
+            },
+            {
+              "mark": "۞",
+              "tone": "info",
+              "name": "Début d’un quart de hizb",
+              "ar": "رُبْعُ الْحِزْبِ",
+              "fr": "Le Coran est partagé en 60 hizb, et chaque hizb en 4 quarts."
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Ces signes sont écrits en petit au-dessus des mots. La fin d’un verset (le rond numéroté) est un endroit normal pour s’arrêter."
+        },
+        {
+          "type": "note",
+          "text": "Certaines fiches traduisent لا par « liaison obligatoire ». C’est presque ça : il veut dire « pas d’arrêt ici ». Si l’on s’arrête quand même, faute de souffle, on revient un peu en arrière pour reprendre."
+        }
+      ],
+      "retenir": [
+        {
+          "week": 11,
+          "text": "En rouge, م : on s’arrête. En vert, لا : on continue."
+        },
+        {
+          "week": 11,
+          "text": "قلى : arrêt conseillé. Puis صلى : liaison conseillée. Enfin ج : au choix."
+        },
+        {
+          "week": 11,
+          "text": "Trois points, deux fois de suite : on s’arrête à l’un des deux seulement."
+        },
+        {
+          "week": 11,
+          "text": "Le petit س : une courte pause, sans reprendre son souffle."
+        }
+      ]
     }
   ],
   "verbs": [
@@ -2812,6 +2939,160 @@
       "w6": true,
       "ar": true,
       "num": "all"
+    },
+    {
+      "lesson": "waqf",
+      "q": "Que signifie le signe م au-dessus d’un mot ?",
+      "a": "Arrêt obligatoire",
+      "wrong": [
+        "Ne pas s’arrêter ici",
+        "Arrêt ou liaison, au choix",
+        "Petite pause sans respirer"
+      ],
+      "why": "م vient de لَازِمٌ (obligatoire) : il faut s’arrêter, continuer pourrait changer le sens."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Que signifie le signe لا au-dessus d’un mot ?",
+      "a": "Ne pas s’arrêter ici",
+      "wrong": [
+        "Arrêt obligatoire",
+        "Arrêt conseillé, liaison permise",
+        "Petite pause sans respirer"
+      ],
+      "why": "لا veut dire « pas d’arrêt » : on continue. Faute de souffle, on reprend un peu avant."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Que signifie le signe ج ?",
+      "a": "Arrêt ou liaison, au choix",
+      "wrong": [
+        "Arrêt obligatoire",
+        "Ne pas s’arrêter ici",
+        "Liaison conseillée, arrêt permis"
+      ],
+      "why": "ج vient de جَائِزٌ (permis) : s’arrêter ou continuer, les deux sont permis à égalité."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Que signifie le signe قلى ?",
+      "a": "Arrêt conseillé, liaison permise",
+      "wrong": [
+        "Liaison conseillée, arrêt permis",
+        "Arrêt obligatoire",
+        "Ne pas s’arrêter ici"
+      ],
+      "why": "قلى : mieux vaut s’arrêter, mais on peut continuer."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Que signifie le signe صلى ?",
+      "a": "Liaison conseillée, arrêt permis",
+      "wrong": [
+        "Arrêt conseillé, liaison permise",
+        "Arrêt obligatoire",
+        "Petite pause sans respirer"
+      ],
+      "why": "صلى : mieux vaut continuer, mais on peut s’arrêter."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Que signifie un petit س au-dessus du texte ?",
+      "a": "Une petite pause sans reprendre son souffle",
+      "wrong": [
+        "Un arrêt obligatoire",
+        "Un verset de prosternation",
+        "Le début d’un quart de hizb"
+      ],
+      "why": "س (سَكْتَةٌ) : un court silence sans respirer, puis on continue."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Deux groupes de trois points se suivent. Que faire ?",
+      "a": "S’arrêter à l’un des deux seulement",
+      "wrong": [
+        "S’arrêter aux deux",
+        "Ne s’arrêter à aucun des deux",
+        "Se prosterner"
+      ],
+      "why": "On peut s’arrêter au premier ou au second groupe de points, mais pas aux deux."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Quel signe indique un arrêt obligatoire ?",
+      "a": "م",
+      "wrong": [
+        "لا",
+        "ج",
+        "صلى"
+      ],
+      "why": "م comme لَازِمٌ : obligatoire."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Quel signe dit de ne pas s’arrêter ?",
+      "a": "لا",
+      "wrong": [
+        "م",
+        "قلى",
+        "ج"
+      ],
+      "why": "لا : « pas d’arrêt »."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Quel signe laisse le choix, à égalité, entre s’arrêter et continuer ?",
+      "a": "ج",
+      "wrong": [
+        "م",
+        "لا",
+        "قلى"
+      ],
+      "why": "ج comme جَائِزٌ : permis."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Entre قلى et صلى, lequel conseille de s’arrêter ?",
+      "a": "قلى",
+      "wrong": [
+        "صلى",
+        "Les deux",
+        "Aucun des deux"
+      ],
+      "why": "قلى : l’arrêt est conseillé. صلى : c’est la liaison qui est conseillée."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Que signale le signe ۞ ?",
+      "a": "Le début d’un quart de hizb",
+      "wrong": [
+        "Un verset de prosternation",
+        "Un arrêt obligatoire",
+        "La fin d’une sourate"
+      ],
+      "why": "Le Coran compte 60 hizb, chacun partagé en 4 quarts."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Que signale le signe ۩ ?",
+      "a": "Un verset de prosternation",
+      "wrong": [
+        "Le début d’un quart de hizb",
+        "Un arrêt obligatoire",
+        "La fin d’une page"
+      ],
+      "why": "À ce verset, on fait le soujoud de la lecture."
+    },
+    {
+      "lesson": "waqf",
+      "q": "Sans aucun signe, où s’arrête-t-on normalement ?",
+      "a": "À la fin d’un verset",
+      "wrong": [
+        "Au milieu d’un mot",
+        "Sur le signe لا",
+        "Après chaque mot"
+      ],
+      "why": "La fin d’un verset (le rond numéroté) est un endroit normal pour s’arrêter."
     }
   ],
   "nouns": [

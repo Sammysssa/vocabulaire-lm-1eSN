@@ -1,9 +1,9 @@
-/* Vocabulaire arabe — application de révision.
+/* Révisions La Madrassa (anciennement « Vocabulaire arabe ») — application de révision.
    Le vocabulaire vient de words.json ; la progression de chaque élève reste dans son navigateur. */
 (function(){
 'use strict';
 
-const APP_VERSION = '1.14.8';
+const APP_VERSION = '1.15.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
@@ -1315,7 +1315,7 @@ window.addEventListener('online', () => { if (state.tab === 'reader' && READERS[
 
 /* Review home */
 function reviseSwitch(){
-  return '<div class="field">' + seg('revmode', state.reviseMode, [['vocab', 'Vocabulaire'], ['grammar', 'Grammaire'], ['conj', 'Conjugaison']].concat(activeSections().some(([k]) => k === 'lettres') ? [['lettres', 'Lettres']] : []), 'revModeL') + '<span class="sr" id="revModeL">Que réviser ?</span></div>';
+  return '<div class="field">' + seg('revmode', state.reviseMode, [['vocab', 'Vocabulaire'], ['grammar', 'Grammaire'], ['conj', 'Conjugaison']].concat(activeSections().some(([k]) => k === 'coran') ? [['coran', 'Coran']] : [], activeSections().some(([k]) => k === 'lettres') ? [['lettres', 'Lettres']] : []), 'revModeL') + '<span class="sr" id="revModeL">Que réviser ?</span></div>';
 }
 function renderReview(){
   if (state.reviseMode !== 'vocab'){
@@ -2600,8 +2600,8 @@ function lessonLabel(id){
 }
 
 /* ---- two parts in the Grammaire tab: grammar and conjugation (lessons with "section": "conjugaison") ---- */
-const SECTIONS = [['grammaire', 'Grammaire'], ['conjugaison', 'Conjugaison'], ['lettres', 'Lettres']];
-const REVISE_SEC = { grammar: 'grammaire', conj: 'conjugaison', lettres: 'lettres' };
+const SECTIONS = [['grammaire', 'Grammaire'], ['conjugaison', 'Conjugaison'], ['coran', 'Coran'], ['lettres', 'Lettres']];
+const REVISE_SEC = { grammar: 'grammaire', conj: 'conjugaison', coran: 'coran', lettres: 'lettres' };
 function lessonSection(id){ const l = grammarLessons().find(x => x.id === id); return l && SECTIONS.some(([k]) => k === l.section) ? l.section : 'grammaire'; }
 function lessonLetters(){ const l = grammarLessons().find(x => x.id === 'lettres'); return l ? l.blocks.filter(b => b.type === 'letter') : []; }
 /* Only the parts that have lessons are offered (the « Lettres » part appears when a lesson has "section": "lettres"). */
@@ -2629,6 +2629,7 @@ function setGLesson(value){
 }
 function prefixHighlight(pre, rest){ return '<span class="w">' + splitHtml([[pre, 'hl'], [rest, '']]) + '</span>'; }
 function sectionHero(sec){
+  if (sec === 'coran') return ['م', 'قلى', 'ج', 'صلى', 'لا'].map(s => '<span class="w">' + esc(s) + '</span>').join(' ');
   if (sec === 'lettres') return '<span class="w">' + splitHtml([['ال', ''], ['شَّ', 'hl'], ['مْسُ', '']]) + '</span> <span class="w">' + splitHtml([['الْ', 'hl'], ['قَمَرُ', '']]) + '</span>';
   return sec === 'conjugaison' ? highlight('دَرَسْ', 'تُ') + ' ' + highlight('دَرَسْ', 'تُمَا') + ' ' + prefixHighlight('يَ', 'دْرُسُ')
     : highlight('كِتَا', 'بُكَ') + ' ' + highlight('بِقَلَ', 'مٍ');
@@ -2642,7 +2643,7 @@ function renderGrammar(){
       '<button type="button" class="btn primary big" data-action="greload">Réessayer</button>' +
       '<p class="hint">Vérifie ta connexion. Si le problème continue, ferme complètement l’app puis rouvre-la.</p>';
     else { body = '<p class="loading">Chargement des leçons…</p>'; loadGrammar(true).then(afterGrammarLoad); }
-    setView('<section class="stack"><h1 class="h1">Grammaire</h1>' + notes() + body + '</section>');
+    setView('<section class="stack"><h1 class="h1">Leçons</h1>' + notes() + body + '</section>');
     return;
   }
   const sec = activeSections().some(([k]) => k === state.gramSection) ? state.gramSection : 'grammaire';
@@ -2827,6 +2828,11 @@ function lessonBlock(b){
       (b.letters || []).map(l => '<span class="ar' + (seen.has(l) ? ' seen' : '') + '">' + esc(l) + '</span>').join('') + '</div>';
   }
   if (b.type === 'ptable') return conjTable(b, ptableCell);
+  /* Signes du mushaf (arrêt et liaison) : le signe dans une pastille colorée, rouge = s'arrêter, vert = continuer. */
+  if (b.type === 'signs') return '<div class="signs">' + (b.items || []).map(s =>
+    '<div class="sign sign-' + esc(s.tone || 'info') + '"><span class="sign-mark ar" lang="ar" dir="rtl" aria-hidden="true">' + esc(s.mark) + '</span>' +
+    '<span class="sign-text"><b>' + arWrap(s.name) + '</b>' + (s.ar ? '<span class="ar sign-ar" lang="ar" dir="rtl">' + esc(s.ar) + '</span>' : '') +
+    '<span class="sign-fr">' + arWrap(s.fr || '') + '</span></span></div>').join('') + '</div>';
   if (b.type === 'svo') return svoBlock(b);
   if (b.type === 'quote') return '<figure class="quote"><p class="ar quote-ar" lang="ar" dir="rtl">' + esc(b.ar) + '</p>' +
     '<figcaption>' + (b.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(b.audio) + '" aria-label="Écouter">' + ICON.speaker + '</button>' : '') +
@@ -2927,19 +2933,23 @@ function playSrc(src, btn){
   } catch(e){}
 }
 
-/* "New" announcement, shown once */
+/* "New" announcement, shown once per announcement id (change ANNOUNCE.id for the next one). */
+const ANNOUNCE = { id: '2026-12-revisions', ar: 'مُرَاجَعَة', title: 'L’app devient « Révisions La Madrassa »',
+  text: 'Pour la 2e année : une partie Coran avec les signes d’arrêt et de liaison, une page de ressources (écoute du Coran, dictionnaires) et un chrono de lecture dans Pratique.',
+  tab: 'reader' };
+const K_ANNOUNCE = LS + 'announce-seen';
 function maybeAnnounceGrammar(){
-  if (lsGet(K_NEWGRAM) === '1' || !grammarLessons().length || state.session) return;
+  if (lsGet(K_ANNOUNCE) === ANNOUNCE.id || !grammarLessons().length || state.session) return;
   if ($('#newFeature')) return;
-  const letters = ['ي', 'كَ', 'كِ', 'كُمَا', 'كُمْ', 'ـَتْ', 'ـْتَ', 'ـْتِ', 'ـْتُ', 'دَرَسَ', 'كِتَابِي', 'ي', 'كُمْ', 'ـْتُ'];
+  const letters = ['م', 'قلى', 'ج', 'صلى', 'لا', 'اِقْرَأْ', 'ص', 'ض', 'ظ', 'غ', 'ذ', 'ط', 'ع', 'م'];
   const el = document.createElement('div');
   el.id = 'newFeature'; el.className = 'nf'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'nfTitle');
   el.innerHTML = '<div class="nf-letters" aria-hidden="true">' + letters.map(t => '<span lang="ar" dir="rtl">' + t + '</span>').join('') + '</div>' +
     '<div class="nf-card">' +
       '<span class="nf-chip">Nouveau</span>' +
-      '<p class="nf-ar" lang="ar" dir="rtl">قَوَاعِدُ</p>' +
-      '<h2 class="nf-title" id="nfTitle">La grammaire arrive dans l’app</h2>' +
-      '<p class="nf-text">Les leçons sur les pronoms et le passé, des questions sur les règles et des exercices construits avec ton vocabulaire.</p>' +
+      '<p class="nf-ar" lang="ar" dir="rtl">' + esc(ANNOUNCE.ar) + '</p>' +
+      '<h2 class="nf-title" id="nfTitle">' + esc(ANNOUNCE.title) + '</h2>' +
+      '<p class="nf-text">' + arWrap(ANNOUNCE.text) + '</p>' +
       '<button type="button" class="btn primary big" data-action="nf-open">Découvrir</button>' +
       '<button type="button" class="btn text big" data-action="nf-close">Plus tard</button>' +
     '</div>';
@@ -2950,13 +2960,13 @@ function maybeAnnounceGrammar(){
     s.style.fontSize = (22 + (i * 7) % 26) + 'px';
   });
   document.body.appendChild(el);
-  lsSet(K_NEWGRAM, '1');
+  lsSet(K_ANNOUNCE, ANNOUNCE.id); lsSet(K_NEWGRAM, '1');
   const btn = el.querySelector('[data-action="nf-open"]'); if (btn) btn.focus({ preventScroll: true });
 }
 function closeAnnouncement(open){
   const el = $('#newFeature');
   if (el){ el.classList.add('closing'); setTimeout(() => el.remove(), 260); }
-  if (open){ switchTab('grammar'); }
+  if (open){ switchTab(ANNOUNCE.tab || 'grammar'); }
 }
 function hasNewLessons(){ return grammarLessons().some(isNewItem); }
 function hasNewWords(){ return state.words.some(isNewItem); }
@@ -3126,7 +3136,10 @@ function renderPractice(){
   hideReader();
   if (state.practice === 'traduction') return renderTrSetup();
   if (state.practice === 'feuille') return renderBlankSetup();
+  if (state.practice === 'chrono') return renderChrono();
+  if (state.practice === 'ressources') return renderResources();
   const fresh = practiceNew();
+  const freshDec = isNewItem({ added: RES_ADDED });
   setView('<section class="stack">' +
     '<h1 class="h1">Pratique</h1>' + notes() +
     '<div class="sheet paper-hero"><p class="sheet-meta"><span>Sur une feuille</span><span>' + ICON.pen + '</span></p>' +
@@ -3138,8 +3151,13 @@ function renderPractice(){
     '</div>' +
     '<h2 class="h2">Lecture et dictée</h2>' +
     '<div class="modes">' +
+      practiceMode('chrono', 'Lecture chronométrée', 'Lis à voix haute en temps limité, enregistre-toi et réécoute-toi.', freshDec) +
       practiceMode('lettres', 'L’alphabet', 'Les lettres et leurs sons, sur le site Ataallam de l’école.') +
       practiceMode('dictee', 'La dictée', 'Écoute et écris des mots en arabe.') +
+    '</div>' +
+    '<h2 class="h2">Pour aller plus loin</h2>' +
+    '<div class="modes">' +
+      practiceMode('ressources', 'Ressources', 'Écouter le Coran, dictionnaires en ligne, contrôles de vocabulaire.', freshDec) +
     '</div>' +
     '</section>');
 }
@@ -3147,6 +3165,156 @@ function openPractice(which){
   state.practice = which || null;
   if (READERS[which]){ readerWhich = which; lsSet(K_READER, which); }
   render(); scrollTop();
+}
+
+/* -- Ressources : liens donnés par le Moualim et la classe (écoute du Coran, dictionnaires, vocabulaire) -- */
+const RES_ADDED = '2026-12-15T10:00:00+01:00';
+const RESOURCES = [
+  { title: 'Écouter le Coran', items: [
+    { name: 'Muqri', url: 'https://fr.muqri.com/', text: 'Site et application : choisis la sourate et les versets, puis répète-les autant que tu veux. Le Moualim conseille Al-Husari (mu’allim) ou Ayman Al-Suwaid.' },
+    { name: 'Le Coran page par page, sur YouTube', url: 'https://youtube.com/playlist?list=PLrjRsnDfZL_BTO4XFPHaaR7-mrYvrdB23', text: 'Récité par cheikh Ayman Suwaid : une vidéo pour chacune des 604 pages du mushaf. Pratique pour préparer ses pages chaque semaine.' },
+    { name: 'Quran.com', url: 'https://quran.com/', text: 'Le texte et l’écoute, verset par verset, avec plusieurs récitateurs.' },
+    { name: 'Les signes d’arrêt et de liaison', hash: '#grammaire-waqf', text: 'La leçon de l’app : où s’arrêter en lisant (م، لا، ج…).' }] },
+  { title: 'Dictionnaires en ligne', note: 'Liste partagée par Nazmi (apprendre-larabe-facilement.com).', items: [
+    { name: 'Arabdict', url: 'https://www.arabdict.com/fr/french-arabic', text: 'Français-arabe et arabe-français.' },
+    { name: 'Almaany', url: 'https://www.almaany.com/ar/dict/ar-fr/', text: 'Arabe-français, très complet.' },
+    { name: 'Reverso Context', url: 'https://context.reverso.net/traduction/arabe-francais/', text: 'Des phrases d’exemple pour voir le mot en contexte.' },
+    { name: 'Glosbe', url: 'https://fr.glosbe.com/fr/ar/', text: 'Traductions et exemples.' },
+    { name: 'Dict.com', url: 'https://www.dict.com/arabe-francais/', text: 'Dictionnaire arabe-français.' },
+    { name: 'Larousse', url: 'https://www.larousse.fr/dictionnaires/francais-arabe/', text: 'Français-arabe.' }] },
+  { title: 'Vocabulaire', items: [
+    { name: 'Contrôle de vocabulaire', url: 'http://controle-voc-lamadrassah.com/', text: 'Crée un contrôle de vocabulaire et son corrigé, à faire sur papier.' },
+    { name: 'Appli Madrassah (Android)', url: 'https://play.google.com/store/apps/details?id=com.mehdik.madrassah', text: 'Le vocabulaire des 2e, 3e et 4e années, par Mehdi Kermad : révision, quiz et QCM.' },
+    { name: 'Appli Madrassah (iPhone)', url: 'https://apps.apple.com/app/id1552461282', text: 'La même appli, sur iPhone.' }] }
+];
+/* Mode d’emploi du dictionnaire Abdel-Nour (al-Mufassal), rédigé d’après la fiche d’apprendre-larabe-facilement.com. */
+const ABDELNOUR = [
+  'Les noms : après le mot, ج annonce le pluriel. Un nom peut avoir plusieurs pluriels.',
+  'Les verbes de 3 lettres : une petite voyelle encadrée donne la voyelle de la 3e lettre au présent. Une damma pour كَتَبَ qui donne يَكْتُبُ, une kasra pour جَلَسَ qui donne يَجْلِسُ, une fatha pour مَسَحَ qui donne يَمْسَحُ.',
+  'Les verbes de plus de 3 lettres : la racine est donnée entre parenthèses, et la particule qui va avec le verbe est indiquée.',
+  'Le signe ~ remplace le mot de l’entrée, pour ne pas le réécrire.',
+  'L’abréviation مص veut dire مَصْدَر : le nom de l’action, le masdar.'
+];
+function resLink(it){
+  const ext = !!it.url;
+  return '<a class="mode res-link" href="' + esc(ext ? it.url : it.hash) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><span class="mode-text"><b>' + arWrap(it.name) + '</b><span>' + arWrap(it.text) + '</span></span>' +
+    (ext ? '<span class="res-out" aria-label="Ouvre un autre site">↗</span>' : ICON.chevron) + '</a>';
+}
+function renderResources(){
+  setView('<section class="stack">' +
+    '<button type="button" class="btn text" data-action="practice-back">Retour</button>' +
+    '<h1 class="h1">Ressources</h1>' +
+    '<p class="lead">Les liens donnés par le Moualim et la classe. Ils s’ouvrent dans un autre onglet.</p>' +
+    RESOURCES.map(g => '<h2 class="h2">' + esc(g.title) + '</h2>' + (g.note ? '<p class="hint">' + esc(g.note) + '</p>' : '') +
+      '<div class="modes">' + g.items.map(resLink).join('') + '</div>').join('') +
+    '<h2 class="h2">Chercher dans l’Abdel-Nour (al-Mufassal)</h2>' +
+    '<div class="sheet res-guide"><ul>' + ABDELNOUR.map(t => '<li>' + arWrap(t) + '</li>').join('') + '</ul>' +
+      '<p class="hint">D’après la fiche offerte par <a href="https://apprendre-larabe-facilement.com" target="_blank" rel="noopener">apprendre-larabe-facilement.com</a>.</p></div>' +
+    '</section>');
+}
+
+/* -- Lecture chronométrée : lire à voix haute en temps limité (« moins d’une minute »), s’enregistrer et se réécouter.
+      L’enregistrement reste dans le téléphone et disparaît en quittant la page ; seuls les temps sont gardés (sur l’appareil). -- */
+const K_CHRONO = LS + 'chrono';
+const CH = { running: false, t0: 0, timer: null, rec: null, stream: null, chunks: [], url: '', result: null };
+function chronoStore(){ try { const s = JSON.parse(lsGet(K_CHRONO) || '{}'); return { opts: Object.assign({ label: '', goal: '60', record: false }, s.opts || {}), times: s.times || {} }; } catch (e) { return { opts: { label: '', goal: '60', record: false }, times: {} }; } }
+function chronoSave(s){ lsSet(K_CHRONO, JSON.stringify(s)); }
+function chronoFmt(ms){ const t = Math.max(0, Math.round(ms / 100)); const m = Math.floor(t / 600), s = Math.floor(t / 10) % 60; return m + ':' + String(s).padStart(2, '0') + ',' + (t % 10); }
+function chronoSecs(ms){ return (Math.round(ms / 100) / 10).toLocaleString('fr-FR') + ' s'; }
+function chronoSuggestions(s){
+  const fromDevoirs = ((state.devoirs && state.devoirs.items) || []).filter(i => /coran|atalamou|lecture/i.test(i.id + ' ' + i.titre)).map(i => i.titre);
+  return fromDevoirs.concat(Object.keys(s.times)).filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 12);
+}
+function chronoCleanup(keepUrl){
+  clearInterval(CH.timer); CH.timer = null; CH.running = false;
+  try { if (CH.rec && CH.rec.state !== 'inactive') CH.rec.stop(); } catch (e) {}
+  if (CH.stream) CH.stream.getTracks().forEach(t => t.stop());
+  CH.stream = null; CH.rec = null;
+  if (!keepUrl && CH.url){ URL.revokeObjectURL(CH.url); CH.url = ''; }
+}
+function renderChrono(){
+  const s = chronoStore(); const o = s.opts;
+  const top = '<button type="button" class="btn text" data-action="practice-back">Retour</button><h1 class="h1">Lecture chronométrée</h1>';
+  if (CH.running){
+    const goal = Number(o.goal) || 0;
+    setView('<section class="stack">' + top +
+      '<p class="lead">' + arWrap(o.label || 'Lecture') + '</p>' +
+      '<div class="sheet chrono-sheet"><p class="chrono-time" id="chronoTime" aria-live="off">0:00,0</p>' +
+        (goal ? '<div class="chrono-bar"><span id="chronoBar"></span></div><p class="hint" id="chronoGoal">Objectif : ' + (goal % 60 ? goal + ' s' : (goal / 60) + ' min') + '</p>' : '') +
+        (CH.rec ? '<p class="chrono-rec"><span class="dot"></span> Enregistrement en cours</p>' : '') + '</div>' +
+      '<button type="button" class="btn primary big" data-action="chrono-stop">J’ai fini</button>' +
+      '<p class="hint">Lis à voix haute, sans t’arrêter n’importe où.</p></section>');
+    return;
+  }
+  if (CH.result){
+    const r = CH.result; const goal = Number(o.goal) || 0;
+    const list = (s.times[o.label] || []).slice(-6).reverse();
+    const best = (s.times[o.label] || []).reduce((m, x) => Math.min(m, x.ms), Infinity);
+    const verdict = !goal ? '' : r.ms <= goal * 1000 ? '<p class="chrono-ok">Objectif atteint, avec ' + chronoSecs(goal * 1000 - r.ms) + ' d’avance.</p>' : '<p class="chrono-ko">Encore ' + chronoSecs(r.ms - goal * 1000) + ' de trop. Relis, puis recommence.</p>';
+    setView('<section class="stack">' + top +
+      '<p class="lead">' + arWrap(o.label || 'Lecture') + '</p>' +
+      '<div class="sheet chrono-sheet"><p class="chrono-time">' + chronoFmt(r.ms) + '</p>' + verdict +
+        (best < Infinity && list.length > 1 ? '<p class="hint">Meilleur temps : ' + chronoFmt(best) + '</p>' : '') + '</div>' +
+      (CH.url ? '<div class="field"><span class="label">Ta lecture</span><audio controls src="' + CH.url + '" class="chrono-audio"></audio><p class="hint">Réécoute-toi : t’es-tu arrêté au bon endroit ? As-tu bien prononcé chaque voyelle ?</p></div>' : '') +
+      '<button type="button" class="btn primary big" data-action="chrono-start">Recommencer</button>' +
+      '<button type="button" class="btn ghost big" data-action="chrono-change">Changer de texte ou d’objectif</button>' +
+      (list.length ? '<h2 class="h2">Mes derniers temps</h2><div class="sheet chrono-list">' + list.map(x => '<p><span>' + esc(new Date(x.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })) + '</span><b>' + chronoFmt(x.ms) + '</b></p>').join('') + '</div>' : '') +
+      '</section>');
+    return;
+  }
+  const sugg = chronoSuggestions(s);
+  setView('<section class="stack">' + top +
+    '<p class="lead">Comme le demande le Moualim : lire le texte d’une traite, en moins d’une minute, sans s’arrêter n’importe où.</p>' +
+    '<label class="field"><span class="label">Ce que tu lis</span><input class="input" id="chronoLabel" list="chronoList" placeholder="Par exemple : Atalamou 3, texte 1" value="' + esc(o.label) + '" maxlength="80">' +
+      '<datalist id="chronoList">' + sugg.map(v => '<option value="' + esc(v) + '">').join('') + '</datalist></label>' +
+    '<div class="field"><span class="label" id="chGoalL">Objectif</span>' + seg('chgoal', o.goal, [['30', '30 s'], ['60', '1 min'], ['120', '2 min'], ['0', 'Sans']], 'chGoalL') + '</div>' +
+    '<label class="check"><input type="checkbox" id="chronoRec"' + (o.record ? ' checked' : '') + '> <span>M’enregistrer pour me réécouter<br><small class="hint">L’enregistrement reste sur ton téléphone et disparaît quand tu quittes la page.</small></span></label>' +
+    '<button type="button" class="btn primary big" data-action="chrono-start">Démarrer</button>' +
+    '</section>');
+}
+async function chronoStart(){
+  const s = chronoStore();
+  const lab = document.getElementById('chronoLabel'); const rec = document.getElementById('chronoRec');
+  if (lab) s.opts.label = lab.value.trim().slice(0, 80);
+  if (rec) s.opts.record = rec.checked;
+  chronoSave(s);
+  chronoCleanup(false); CH.result = null; CH.chunks = [];
+  if (s.opts.record && navigator.mediaDevices && window.MediaRecorder){
+    try {
+      CH.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+      CH.rec = new MediaRecorder(CH.stream, type ? { mimeType: type } : undefined);
+      CH.rec.ondataavailable = e => { if (e.data && e.data.size) CH.chunks.push(e.data); };
+      CH.rec.onstop = () => {
+        if (CH.chunks.length){ CH.url = URL.createObjectURL(new Blob(CH.chunks, { type: CH.chunks[0].type || type || 'audio/webm' })); if (CH.result && state.practice === 'chrono') render(); }
+      };
+      CH.rec.start();
+    } catch (e) { chronoCleanup(false); toast('Micro indisponible : le chrono marche quand même, sans enregistrement.'); }
+  } else if (s.opts.record) toast('Ce téléphone ne permet pas l’enregistrement : le chrono marche quand même.');
+  CH.running = true; CH.t0 = performance.now();
+  render();
+  const goal = Number(s.opts.goal) || 0;
+  CH.timer = setInterval(() => {
+    const el = document.getElementById('chronoTime');
+    if (!el){ chronoCleanup(false); return; }     /* page quittée : on arrête tout */
+    const ms = performance.now() - CH.t0;
+    el.textContent = chronoFmt(ms);
+    const bar = document.getElementById('chronoBar');
+    if (bar && goal){ bar.style.width = Math.min(100, ms / goal / 10) + '%'; bar.classList.toggle('over', ms > goal * 1000); }
+  }, 100);
+}
+function chronoStop(){
+  if (!CH.running) return;
+  const ms = performance.now() - CH.t0;
+  clearInterval(CH.timer); CH.timer = null; CH.running = false;
+  try { if (CH.rec && CH.rec.state !== 'inactive') CH.rec.stop(); } catch (e) {}
+  if (CH.stream) CH.stream.getTracks().forEach(t => t.stop());
+  CH.stream = null; CH.rec = null;
+  const s = chronoStore(); const key = s.opts.label || 'Lecture';
+  s.times[key] = (s.times[key] || []).concat([{ at: Date.now(), ms: Math.round(ms) }]).slice(-20);
+  chronoSave(s);
+  CH.result = { ms };
+  render();
 }
 
 /* -- Translation (French → Arabic, written on paper, then compared with the correction) -- */
@@ -3541,6 +3709,7 @@ function setOpt(name, value){
   else if (name === 'lbperiod' || name === 'lbmetric'){ LB[name === 'lbperiod' ? 'period' : 'metric'] = value; lsSet(LS + name.replace('lb', 'lb-'), value); }
   else if (name === 'trsrc' || name === 'trcount'){ state.trOpts[name === 'trsrc' ? 'src' : 'count'] = value; lsSet(LS + 'tr', JSON.stringify(state.trOpts)); }
   else if (name === 'blanktimer'){ state.blankOpts.timer = value; lsSet(LS + 'blank', JSON.stringify(state.blankOpts)); }
+  else if (name === 'chgoal'){ const s = chronoStore(); const lab = document.getElementById('chronoLabel'); if (lab) s.opts.label = lab.value.trim().slice(0, 80); const rec = document.getElementById('chronoRec'); if (rec) s.opts.record = rec.checked; s.opts.goal = value; chronoSave(s); }
   else if (name === 'gsection'){ state.gramSection = value; lsSet(LS + 'gsection', value); }
   else if (name === 'glesson') setGLesson(value);
   else if (name === 'gmode' || name === 'gsecs'){ state.grammarOpts[name === 'gmode' ? 'mode' : 'secs'] = value; lsSet(LS + 'gopts', JSON.stringify(state.grammarOpts)); }
@@ -3634,7 +3803,10 @@ document.addEventListener('click', e => {
     case 'lplay': playSrc(t.dataset.src, t); break;
     case 'reader': setReader(t.dataset.value); break;
     case 'practice': openPractice(t.dataset.value); break;
-    case 'practice-back': openPractice(null); break;
+    case 'practice-back': chronoCleanup(false); CH.result = null; openPractice(null); break;
+    case 'chrono-start': chronoStart(); break;
+    case 'chrono-stop': chronoStop(); break;
+    case 'chrono-change': chronoCleanup(false); CH.result = null; render(); scrollTop(); break;
     case 'tr-start': startTranslation(); break;
     case 'tr-help': { const s = state.session; if (s && s.kind === 'translation'){ s.help = true; renderSession(); } break; }
     case 'tr-reveal': { const s = state.session; if (s && s.kind === 'translation'){ s.revealed = true; renderSession(); } break; }
@@ -3745,7 +3917,7 @@ function openLink(hash){
   else if (h === 'grammaire' || h === 'conjugaison' || h === 'lettres'){ base(); state.tab = 'grammar'; state.gramSection = h; }
   else if ((m = /^conjugaison-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; state.gramSection = 'conjugaison'; if (lookupItem(m[1])) state.conjVerb = m[1]; }
   else if (h === 'dictee' || h === 'alphabet'){ base(); state.tab = 'reader'; state.practice = readerWhich = h === 'dictee' ? 'dictee' : 'lettres'; lsSet(K_READER, readerWhich); }
-  else if (h === 'pratique' || h === 'traduction' || h === 'feuille-blanche'){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = h === 'traduction' ? 'traduction' : h === 'feuille-blanche' ? 'feuille' : null; }
+  else if (h === 'pratique' || h === 'traduction' || h === 'feuille-blanche' || h === 'chrono' || h === 'ressources'){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = h === 'traduction' ? 'traduction' : h === 'feuille-blanche' ? 'feuille' : h === 'chrono' ? 'chrono' : h === 'ressources' ? 'ressources' : null; }
   else if ((m = /^grammaire-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; if (grammarLessons().some(l => l.id === m[1])){ state.lessonId = m[1]; state.gramSection = lessonSection(m[1]); } }
   else done = false;
   if (done){

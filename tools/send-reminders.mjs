@@ -46,7 +46,7 @@ const WEEKDAY_FR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi
    (for example the blank sheet, the day after class). */
 function message(id, c, m){
   const hour = Number.isFinite(m.heure) ? m.heure : null;
-  return { id, title: m.titre || c.titre || 'Vocabulaire arabe', body: m.texte, url: APP_URL + (m.lien || ''), hour };
+  return { id, title: m.titre || c.titre || 'Révisions La Madrassa', body: m.texte, url: APP_URL + (m.lien || ''), hour };
 }
 function campaignFor(day){
   for (const c of campaigns){
@@ -122,7 +122,7 @@ for (const doc of snap.docs){
   const target = Number.isFinite(Number(notif.hour)) ? Number(notif.hour) : 19;
   const dirs = notif.dirs === 'arfr' ? ['arfr'] : notif.dirs === 'frar' ? ['frar'] : ['arfr', 'frar'];
 
-  let body, title = 'Vocabulaire arabe', url = APP_URL;
+  let body, title = 'Révisions La Madrassa', url = APP_URL;
   const campaign = TEST ? null : campaignFor(day);
   if (TEST){
     body = 'Test des rappels : les notifications fonctionnent.';

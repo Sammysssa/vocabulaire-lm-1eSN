@@ -52,7 +52,7 @@ await page.evaluate(() => document.querySelectorAll('#newFeature').forEach(e => 
 
 const res = await page.evaluate(() => {
   const T = window.__T; const out = [];
-  const lessons = T.state.grammar.lessons.map(l => l.id).concat(['sec:grammaire', 'sec:conjugaison', 'sec:lettres']);
+  const lessons = T.state.grammar.lessons.map(l => l.id).concat(['sec:grammaire', 'sec:conjugaison', 'sec:coran', 'sec:lettres']);
   let n = 0;
   for (const L of lessons) for (const num of (L === 'passe' ? ['s', 'd', 'p', 'all'] : ['all'])) for (let rep = 0; rep < 3; rep++){
     const { rules, app } = T.buildGrammarPool(L, { num });
@@ -94,6 +94,11 @@ await page.click('[data-action="quit"]');
 await page.click('.tabs button[data-tab="reader"]');
 await page.click('[data-action="practice"][data-value="feuille"]');
 await page.click('[data-action="blank-start"]'); await page.click('[data-action="blank-check"]'); await page.click('[data-action="blank-done"]'); await viewHasUndefined('feuille blanche');
+for (const p of ['ressources', 'chrono']){
+  await page.evaluate(h => { location.hash = h; }, '#' + p); await page.waitForTimeout(400);
+  if (!await page.$('[data-action="practice-back"]')) fail('page introuvable :', p);
+  await viewHasUndefined('pratique ' + p);
+}
 
 await browser.close(); server.close();
 console.log(`${audio.size} fichiers audio, ${res.n} questions, ${res.mixed} phrases générées, ${res.verbs.length} verbes vérifiés.`);

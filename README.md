@@ -1,4 +1,8 @@
-# Vocabulaire arabe
+# Révisions La Madrassa
+
+Application de révision des cours d’arabe de La Madrassa : vocabulaire, grammaire, conjugaison, Coran (signes d’arrêt et de liaison), lecture chronométrée et ressources (écoute du Coran, dictionnaires).
+
+(Anciennement « Vocabulaire arabe ». Le nom a changé en décembre 2026, quand la classe est passée en 2e année ; l’adresse du site et le dépôt `vocabulaire-lm-1eSN` restent les mêmes pour ne pas casser les applis installées.)
 
 Application web installable pour réviser le vocabulaire du cours d'arabe : révision espacée, défilement, examens (QCM ou réponse écrite), statistiques de progression et prononciation intégrée.
 
