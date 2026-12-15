@@ -3,12 +3,12 @@
      copie en cache en secours si le réseau ne répond pas.
    - Audio, polices et icônes : cache d'abord (ces fichiers ne changent pas).
    Pense à augmenter VERSION si tu supprimes ou renommes des fichiers. */
-const VERSION = 'v32';
+const VERSION = 'v33';
 const SHELL = 'vocab-shell-' + VERSION;
 const STATIC = 'vocab-static-' + VERSION;
 const SHELL_FILES = [
   './', './index.html', './style.css', './app.js', './cloud.js', './firebase-config.js', './words.json', './grammar.json', './devoirs.json', './manifest.webmanifest',
-  './fonts/fonts.css', './icons/icon-192.png', './icons/favicon-32.png'
+  './fonts/fonts.css', './icons/icon-192.png', './icons/favicon-32.png', './icons/badge-96.png'
 ];
 
 self.addEventListener('install', event => {
@@ -73,7 +73,7 @@ self.addEventListener('push', event => {
   const body = data.body || note.body || 'Des cartes t’attendent.';
   event.waitUntil(self.registration.showNotification(title, {
     body, lang: 'fr', tag: 'rappel-revision', renotify: true,
-    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+    icon: 'icons/icon-192.png', badge: 'icons/badge-96.png',
     data: { url: data.url || './' }
   }));
 });
