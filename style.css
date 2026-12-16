@@ -481,6 +481,10 @@ button.conj-cell.playing .conj-spk{ color:var(--ink); opacity:1; }
 
 /* Duel: four-way switch, three-column conjugation tables */
 .seg-4{ grid-template-columns:repeat(4,1fr); }
+/* 5 choix (Réviser : Vocabulaire, Grammaire, Conjugaison, Coran, Tarbiya) : deux lignes de 3 et 2. */
+.seg-5{ grid-template-columns:repeat(6,1fr); }
+.seg-5 button{ grid-column:span 2; font-size:13.5px; padding:8px 2px; }
+.seg-5 button:nth-child(n+4){ grid-column:span 3; }
 .seg-4 button{ font-size:13.5px; padding:8px 2px; }
 .conj-t.cols-3 .conj-corner{ width:22%; }
 .conj-t.cols-3 .conj-ar{ font-size:calc(20px * var(--ar-scale)); line-height:1.55; }
@@ -695,3 +699,11 @@ a.res-link{ text-decoration:none; }
 .chrono-list p{ display:flex; justify-content:space-between; margin:0; padding:8px 0; border-top:1px dashed var(--line); }
 .chrono-list p:first-child{ border-top:0; }
 .chrono-list b{ font-variant-numeric:tabular-nums; }
+
+/* Texte à apprendre par cœur (leçon Tarbiya) : une ligne par phrase, numérotée. */
+.arlines{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; counter-reset:arl; }
+.arline{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 14px 12px 46px; position:relative; counter-increment:arl; }
+.arline::before{ content:counter(arl); position:absolute; left:12px; top:14px; width:24px; height:24px; border-radius:50%; background:var(--ink-soft); color:var(--ink); font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; }
+.arline-ar{ font-size:calc(25px * var(--ar-scale)); line-height:1.9; margin:0; text-align:right; }
+.arline-fr{ color:var(--muted); margin:4px 0 0; font-size:15px; }
+.arlines-src{ color:var(--muted); font-size:14px; margin:6px 0 0; text-align:right; }

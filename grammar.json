@@ -1632,6 +1632,119 @@
           "text": "Le petit س : une courte pause, sans reprendre son souffle."
         }
       ]
+    },
+    {
+      "id": "arkan",
+      "section": "tarbiya",
+      "week": 11,
+      "added": "2026-12-16T08:00:00+01:00",
+      "title": "Les piliers de l’islam",
+      "short": "Les piliers de l’islam",
+      "subtitle": "Tarbiya (livre vert), leçon 1",
+      "intro": "La partie en gras du livre est à savoir par cœur et à écrire sans faute. C’est le hadith où le Prophète ﷺ donne les cinq piliers de l’islam.",
+      "blocks": [
+        {
+          "type": "h",
+          "text": "Le hadith à apprendre par cœur"
+        },
+        {
+          "type": "arlines",
+          "source": "Hadith rapporté par Muslim.",
+          "lines": [
+            {
+              "ar": "الْإِسْلَامُ أَنْ تَشْهَدَ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ وَأَنَّ مُحَمَّدًا رَسُولُ اللّٰهِ",
+              "fr": "L’islam, c’est que tu attestes qu’il n’y a de divinité qu’Allah et que Muhammad est le Messager d’Allah,"
+            },
+            {
+              "ar": "وَتُقِيمَ الصَّلَاةَ",
+              "fr": "que tu accomplisses la prière,"
+            },
+            {
+              "ar": "وَتُؤْتِيَ الزَّكَاةَ",
+              "fr": "que tu t’acquittes de la zakât,"
+            },
+            {
+              "ar": "وَتَصُومَ رَمَضَانَ",
+              "fr": "que tu jeûnes le mois de Ramadan,"
+            },
+            {
+              "ar": "وَتَحُجَّ الْبَيْتَ إِنِ اسْتَطَعْتَ إِلَيْهِ سَبِيلًا",
+              "fr": "et que tu fasses le pèlerinage à la Maison (la Kaaba), si tu en as les moyens."
+            }
+          ]
+        },
+        {
+          "type": "h",
+          "text": "Les cinq piliers"
+        },
+        {
+          "type": "arlines",
+          "lines": [
+            {
+              "ar": "الشَّهَادَتَانِ",
+              "fr": "Les deux attestations de foi"
+            },
+            {
+              "ar": "الصَّلَاةُ",
+              "fr": "La prière"
+            },
+            {
+              "ar": "الزَّكَاةُ",
+              "fr": "La zakât, l’aumône obligatoire"
+            },
+            {
+              "ar": "صَوْمُ رَمَضَانَ",
+              "fr": "Le jeûne du mois de Ramadan"
+            },
+            {
+              "ar": "الْحَجُّ",
+              "fr": "Le pèlerinage à La Mecque"
+            }
+          ]
+        },
+        {
+          "type": "h",
+          "text": "Pour l’écrire sans faute"
+        },
+        {
+          "type": "text",
+          "text": "الصَّلَاةَ et الزَّكَاةَ finissent par ة, avec ses deux points. Pas de ت ni de ه."
+        },
+        {
+          "type": "text",
+          "text": "وَتُؤْتِيَ s’écrit avec ؤ : la hamza est posée sur un و."
+        },
+        {
+          "type": "text",
+          "text": "إِلٰهَ se prononce « ilâh », mais le â ne s’écrit pas en entier : c’est le petit alif au-dessus du ل. On n’écrit pas إِلَاهَ."
+        },
+        {
+          "type": "text",
+          "text": "رَمَضَانَ s’écrit avec ض (ḍâd), l’une des lettres emphatiques vues le 7 décembre. Et اسْتَطَعْتَ s’écrit avec ط."
+        },
+        {
+          "type": "text",
+          "text": "مُحَمَّدًا et سَبِيلًا : le tanwîn ـً s’écrit avec un alif. Le livre pose les deux fathas sur le alif (مُحَمَّداً) : les deux façons sont justes."
+        },
+        {
+          "type": "note",
+          "text": "إِنِ اسْتَطَعْتَ : le ن prend une kasra pour éviter deux soukoun de suite, la même règle que تْ qui devient تِ devant ال."
+        }
+      ],
+      "retenir": [
+        {
+          "week": 11,
+          "text": "الْإِسْلَامُ أَنْ تَشْهَدَ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ وَأَنَّ مُحَمَّدًا رَسُولُ اللّٰهِ"
+        },
+        {
+          "week": 11,
+          "text": "وَتُقِيمَ الصَّلَاةَ وَتُؤْتِيَ الزَّكَاةَ"
+        },
+        {
+          "week": 11,
+          "text": "وَتَصُومَ رَمَضَانَ وَتَحُجَّ الْبَيْتَ إِنِ اسْتَطَعْتَ إِلَيْهِ سَبِيلًا"
+        }
+      ]
     }
   ],
   "verbs": [
@@ -3093,6 +3206,191 @@
         "Après chaque mot"
       ],
       "why": "La fin d’un verset (le rond numéroté) est un endroit normal pour s’arrêter."
+    },
+    {
+      "lesson": "arkan",
+      "q": "Combien l’islam a-t-il de piliers ?",
+      "a": "Cinq",
+      "wrong": [
+        "Trois",
+        "Quatre",
+        "Six"
+      ],
+      "why": "Le hadith en donne cinq : les deux attestations de foi, la prière, la zakât, le jeûne du Ramadan et le pèlerinage."
+    },
+    {
+      "lesson": "arkan",
+      "q": "Quel pilier le hadith cite-t-il en premier ?",
+      "a": "Les deux attestations de foi",
+      "wrong": [
+        "La prière",
+        "Le jeûne du Ramadan",
+        "Le pèlerinage"
+      ],
+      "why": "أَنْ تَشْهَدَ : que tu attestes qu’il n’y a de divinité qu’Allah et que Muhammad est Son Messager."
+    },
+    {
+      "lesson": "arkan",
+      "q": "Quel pilier vient juste après la prière ?",
+      "a": "La zakât",
+      "wrong": [
+        "Le pèlerinage",
+        "Le jeûne du Ramadan",
+        "Les deux attestations de foi"
+      ],
+      "why": "وَتُقِيمَ الصَّلَاةَ, puis وَتُؤْتِيَ الزَّكَاةَ."
+    },
+    {
+      "lesson": "arkan",
+      "q": "Quel pilier le hadith cite-t-il en dernier ?",
+      "a": "Le pèlerinage à la Maison",
+      "wrong": [
+        "La zakât",
+        "Le jeûne du Ramadan",
+        "La prière"
+      ],
+      "why": "وَتَحُجَّ الْبَيْتَ : que tu fasses le pèlerinage à la Maison."
+    },
+    {
+      "lesson": "arkan",
+      "q": "Que veut dire وَتُقِيمَ الصَّلَاةَ ?",
+      "a": "Que tu accomplisses la prière",
+      "wrong": [
+        "Que tu jeûnes",
+        "Que tu t’acquittes de la zakât",
+        "Que tu fasses le pèlerinage"
+      ],
+      "why": "تُقِيمَ : accomplir (établir). الصَّلَاةَ : la prière."
+    },
+    {
+      "lesson": "arkan",
+      "q": "Que veut dire إِنِ اسْتَطَعْتَ إِلَيْهِ سَبِيلًا ?",
+      "a": "Si tu en as les moyens",
+      "wrong": [
+        "Chaque année",
+        "Avec ta famille",
+        "Pendant le Ramadan"
+      ],
+      "why": "Mot à mot : si tu peux trouver un chemin vers elle (la Maison)."
+    },
+    {
+      "lesson": "arkan",
+      "q": "Quelle écriture est juste ?",
+      "a": "الصَّلَاةَ",
+      "wrong": [
+        "الصَّلَاتَ",
+        "الصَّلَاهَ",
+        "السَّلَاةَ"
+      ],
+      "why": "Avec ص, et un ة final.",
+      "ar": true
+    },
+    {
+      "lesson": "arkan",
+      "q": "Quelle écriture est juste ?",
+      "a": "الزَّكَاةَ",
+      "wrong": [
+        "الزَّكَاتَ",
+        "الذَّكَاةَ",
+        "الزَّقَاةَ"
+      ],
+      "why": "Avec ز et ك, et un ة final.",
+      "ar": true
+    },
+    {
+      "lesson": "arkan",
+      "q": "Quelle écriture est juste ?",
+      "a": "وَتُؤْتِيَ",
+      "wrong": [
+        "وَتُوتِيَ",
+        "وَتُأْتِيَ",
+        "وَتُءْتِيَ"
+      ],
+      "why": "La hamza est posée sur un و : ؤ.",
+      "ar": true
+    },
+    {
+      "lesson": "arkan",
+      "q": "Quelle écriture est juste ?",
+      "a": "رَمَضَانَ",
+      "wrong": [
+        "رَمَظَانَ",
+        "رَمَدَانَ",
+        "رَامَضَانَ"
+      ],
+      "why": "Avec ض (ḍâd).",
+      "ar": true
+    },
+    {
+      "lesson": "arkan",
+      "q": "Quelle écriture est juste ?",
+      "a": "إِلٰهَ",
+      "wrong": [
+        "إِلَاهَ",
+        "إِلَحَ",
+        "إِيلَهَ"
+      ],
+      "why": "Le â de « ilâh » est le petit alif au-dessus du ل : on ne l’écrit pas en entier.",
+      "ar": true
+    },
+    {
+      "lesson": "arkan",
+      "q": "Quelle écriture est juste ?",
+      "a": "اسْتَطَعْتَ",
+      "wrong": [
+        "اسْتَتَعْتَ",
+        "اسْتَطَأْتَ",
+        "اسْتَدَعْتَ"
+      ],
+      "why": "Avec ط puis ع.",
+      "ar": true
+    },
+    {
+      "lesson": "arkan",
+      "q": "Pourquoi le ن de إِنِ اسْتَطَعْتَ a-t-il une kasra ?",
+      "a": "Pour éviter deux soukoun de suite",
+      "wrong": [
+        "Parce que le mot est féminin",
+        "Pour marquer le pluriel",
+        "Parce que c’est une question"
+      ],
+      "why": "إِنْ + اسْتَطَعْتَ : deux soukoun se suivraient, le ن prend donc une kasra."
+    },
+    {
+      "lesson": "arkan",
+      "q": "Complète : وَتَحُجَّ … إِنِ اسْتَطَعْتَ إِلَيْهِ سَبِيلًا",
+      "a": "الْبَيْتَ",
+      "wrong": [
+        "الصَّلَاةَ",
+        "رَمَضَانَ",
+        "الزَّكَاةَ"
+      ],
+      "why": "وَتَحُجَّ الْبَيْتَ : que tu fasses le pèlerinage à la Maison.",
+      "ar": true
+    },
+    {
+      "lesson": "arkan",
+      "q": "Complète : وَتَصُومَ …",
+      "a": "رَمَضَانَ",
+      "wrong": [
+        "الْبَيْتَ",
+        "الصَّلَاةَ",
+        "سَبِيلًا"
+      ],
+      "why": "وَتَصُومَ رَمَضَانَ : que tu jeûnes le mois de Ramadan.",
+      "ar": true
+    },
+    {
+      "lesson": "arkan",
+      "q": "Complète : أَنْ لَا إِلٰهَ إِلَّا …",
+      "a": "اللّٰهُ",
+      "wrong": [
+        "رَسُولُ اللّٰهِ",
+        "مُحَمَّدًا",
+        "الْإِسْلَامُ"
+      ],
+      "why": "أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ : qu’il n’y a de divinité qu’Allah.",
+      "ar": true
     }
   ],
   "nouns": [

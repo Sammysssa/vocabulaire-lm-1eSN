@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-04",
+  "updated": "2026-12-16",
   "words": [
     {
       "id": "s1-kataba",
@@ -397,6 +397,294 @@
       "say": "نَبِيْيُنْ",
       "note": "Le ي porte une chadda : nabiyy-un.",
       "added": "2026-11-04T08:00:00+01:00"
+    },
+    {
+      "id": "s11-adab",
+      "week": 11,
+      "ar": "أَدَبٌ",
+      "fr": "la politesse, les bonnes manières",
+      "root": "أ د ب",
+      "type": "nom",
+      "note": "Dans le titre du texte : أَدَبُ الْأَكْلِ وَالشُّرْبِ, les bonnes manières à table.",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-adab.mp4"
+    },
+    {
+      "id": "s11-akl-shurb",
+      "week": 11,
+      "ar": "الْأَكْلُ وَالشُّرْبُ",
+      "fr": "le repas (manger et boire)",
+      "root": "أ ك ل ; ش ر ب",
+      "type": "expression",
+      "note": "Mot à mot : le fait de manger et le fait de boire. ش est une lettre solaire : on ne prononce pas le ل de وَالشُّرْبُ.",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-akl-shurb.mp4"
+    },
+    {
+      "id": "s11-kana",
+      "week": 11,
+      "ar": "كَانَ / يَكُونُ",
+      "fr": "être (il était)",
+      "root": "ك و ن",
+      "type": "verbe",
+      "say": "كَانَ، يَكُونُ",
+      "note": "كَانَ suivi d’un verbe au présent donne l’imparfait : كَانَ يَأْكُلُ veut dire « il mangeait ».",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-kana.mp4"
+    },
+    {
+      "id": "s11-ghulam",
+      "week": 11,
+      "ar": "غُلَامٌ",
+      "fr": "un garçon",
+      "root": "غ ل م",
+      "type": "nom",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-ghulam.mp4"
+    },
+    {
+      "id": "s11-saghir",
+      "week": 11,
+      "ar": "صَغِيرٌ",
+      "fr": "petit",
+      "root": "ص غ ر",
+      "type": "adjectif",
+      "plural": "صِغَارٌ",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-saghir.mp4"
+    },
+    {
+      "id": "s11-umm",
+      "week": 11,
+      "ar": "أُمٌّ",
+      "fr": "une mère",
+      "root": "أ م م",
+      "type": "nom",
+      "plural": "أُمَّهَاتٌ",
+      "added": "2026-12-16T08:00:00+01:00"
+    },
+    {
+      "id": "s11-hu-ha",
+      "week": 11,
+      "ar": "ـهُ / ـهَا",
+      "fr": "son, sa (à lui, à elle)",
+      "root": "",
+      "type": "pronom",
+      "note": "Avec un nom : son, sa. Par exemple يَدُهُ (sa main, à lui) et يَدُهَا (sa main, à elle). Avec un verbe : le, la, lui. Par exemple يُحِبُّهُ (il l’aime).",
+      "added": "2026-12-16T08:00:00+01:00"
+    },
+    {
+      "id": "s11-tazawwaja",
+      "week": 11,
+      "ar": "تَزَوَّجَ",
+      "fr": "épouser (il a épousé)",
+      "root": "ز و ج",
+      "type": "verbe",
+      "note": "Au présent : يَتَزَوَّجُ.",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-tazawwaja.mp4"
+    },
+    {
+      "id": "s11-baada",
+      "week": 11,
+      "ar": "بَعْدَ",
+      "fr": "après",
+      "root": "ب ع د",
+      "type": "préposition",
+      "added": "2026-12-16T08:00:00+01:00"
+    },
+    {
+      "id": "s11-wafat",
+      "week": 11,
+      "ar": "وَفَاةٌ",
+      "fr": "une mort, un décès",
+      "root": "و ف ي",
+      "type": "nom",
+      "noPoss": true,
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-wafat.mp4"
+    },
+    {
+      "id": "s11-zawj",
+      "week": 11,
+      "ar": "زَوْجٌ",
+      "fr": "un époux (ou une épouse)",
+      "root": "ز و ج",
+      "type": "nom",
+      "note": "Le même mot sert pour le mari et pour l’épouse. Dans le texte, Umm Salama est زَوْجَ النَّبِيِّ, l’épouse du Prophète ﷺ.",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-zawj.mp4"
+    },
+    {
+      "id": "s11-fi-hijr",
+      "week": 11,
+      "ar": "فِي حِجْرِ",
+      "fr": "être à la charge de…",
+      "root": "ح ج ر",
+      "type": "expression",
+      "note": "Mot à mot : dans le giron de… C’est-à-dire élevé et pris en charge par quelqu’un.",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-fi-hijr.mp4"
+    },
+    {
+      "id": "s11-kama",
+      "week": 11,
+      "ar": "كَمَا",
+      "fr": "comme",
+      "root": "",
+      "type": "particule",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-kama.mp4"
+    },
+    {
+      "id": "s11-walad",
+      "week": 11,
+      "ar": "وَلَدٌ",
+      "fr": "un enfant",
+      "root": "و ل د",
+      "type": "nom",
+      "plural": "أَوْلَادٌ",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-walad.mp4"
+    },
+    {
+      "id": "s11-maa",
+      "week": 11,
+      "ar": "مَعَ",
+      "fr": "avec",
+      "root": "",
+      "type": "préposition",
+      "added": "2026-12-16T08:00:00+01:00"
+    },
+    {
+      "id": "s11-yatim",
+      "week": 11,
+      "ar": "يَتِيمٌ",
+      "fr": "un orphelin",
+      "root": "ي ت م",
+      "type": "nom",
+      "noPoss": true,
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-yatim.mp4"
+    },
+    {
+      "id": "s11-mata",
+      "week": 11,
+      "ar": "مَاتَ / يَمُوتُ",
+      "fr": "mourir (il est mort)",
+      "root": "م و ت",
+      "type": "verbe",
+      "say": "مَاتَ، يَمُوتُ",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-mata.mp4"
+    },
+    {
+      "id": "s11-ahabba",
+      "week": 11,
+      "ar": "أَحَبَّ / يُحِبُّ",
+      "fr": "aimer (il a aimé)",
+      "root": "ح ب ب",
+      "type": "verbe",
+      "say": "أَحَبَّ، يُحِبُّ",
+      "note": "Verbe de 4 lettres (le ب compte double) : damma sur le préfixe au présent, يُحِبُّ.",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-ahabba.mp4"
+    },
+    {
+      "id": "s11-allama",
+      "week": 11,
+      "ar": "عَلَّمَ / يُعَلِّمُ",
+      "fr": "enseigner (il a enseigné)",
+      "root": "ع ل م",
+      "type": "verbe",
+      "say": "عَلَّمَ، يُعَلِّمُ",
+      "note": "Verbe de 4 lettres (le ل compte double) : damma sur le préfixe au présent, يُعَلِّمُ.",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-allama.mp4"
+    },
+    {
+      "id": "s11-marra",
+      "week": 11,
+      "ar": "مَرَّةٌ",
+      "fr": "une fois",
+      "root": "م ر ر",
+      "type": "nom",
+      "plural": "مَرَّاتٌ",
+      "noPoss": true,
+      "added": "2026-12-16T08:00:00+01:00"
+    },
+    {
+      "id": "s11-yad",
+      "week": 11,
+      "ar": "يَدٌ",
+      "fr": "une main",
+      "root": "ي د ي",
+      "type": "nom",
+      "plural": "أَيْدٍ",
+      "note": "يَدٌ est féminin, même sans ة.",
+      "added": "2026-12-16T08:00:00+01:00"
+    },
+    {
+      "id": "s11-dara",
+      "week": 11,
+      "ar": "دَارَ / يَدُورُ",
+      "fr": "tourner, aller d’un endroit à un autre",
+      "root": "د و ر",
+      "type": "verbe",
+      "say": "دَارَ، يَدُورُ",
+      "note": "Même racine que دَارٌ (une maison, semaine 2).",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-dara.mp4"
+    },
+    {
+      "id": "s11-sahfa",
+      "week": 11,
+      "ar": "صَحْفَةٌ",
+      "fr": "une assiette (un grand plat)",
+      "root": "ص ح ف",
+      "type": "nom",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-sahfa.mp4"
+    },
+    {
+      "id": "s11-min-huna",
+      "week": 11,
+      "ar": "مِنْ هُنَا وَهُنَاكَ",
+      "fr": "de-ci de-là",
+      "root": "",
+      "type": "expression",
+      "note": "هُنَا veut dire ici, et هُنَاكَ là-bas.",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-min-huna.mp4"
+    },
+    {
+      "id": "s11-kathir",
+      "week": 11,
+      "ar": "كَثِيرٌ",
+      "fr": "nombreux, beaucoup",
+      "root": "ك ث ر",
+      "type": "adjectif",
+      "added": "2026-12-16T08:00:00+01:00"
+    },
+    {
+      "id": "s11-kayfa",
+      "week": 11,
+      "ar": "كَيْفَ",
+      "fr": "comment",
+      "root": "",
+      "type": "particule",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-kayfa.mp4"
+    },
+    {
+      "id": "s11-kull-shay",
+      "week": 11,
+      "ar": "كُلُّ شَيْءٍ",
+      "fr": "toute chose, tout",
+      "root": "ك ل ل ; ش ي أ",
+      "type": "expression",
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-kull-shay.mp4"
     }
   ]
 }

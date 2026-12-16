@@ -29,12 +29,23 @@
     {
       "id": "atalamou-texte1",
       "titre": "Atalamou 3 (livre orange) : texte 1, 1re partie",
-      "detail": "Le texte أَدَبُ الْأَكْلِ وَالشُّرْبِ (les bonnes manières pour manger et boire) : lecture fluide et rapide, en moins d’une minute."
+      "detail": "Le texte أَدَبُ الْأَكْلِ وَالشُّرْبِ (les bonnes manières pour manger et boire) : lecture fluide et rapide, en moins d’une minute.",
+      "lien": "#chrono",
+      "lienTexte": "Chrono"
     },
     {
       "id": "tarbiya-lecon1",
       "titre": "Tarbiya (livre vert) : leçon 1, les piliers de l’islam",
-      "detail": "Lire la leçon et commencer à l’apprendre en arabe. S’entraîner à écrire les piliers correctement, sans faute d’orthographe."
+      "detail": "La partie en gras (le hadith) est à savoir par cœur et à écrire sans faute. La leçon et des questions d’orthographe sont dans l’app.",
+      "lien": "#grammaire-arkan",
+      "lienTexte": "Leçon"
+    },
+    {
+      "id": "vocab-tableau1",
+      "titre": "Vocabulaire : tableau 1 d’Atalamou 3 (page 8)",
+      "detail": "Les 28 mots du tableau, à apprendre dans les deux sens. Ils sont dans l’app, semaine 11 (أَكَلَ / يَأْكُلُ était déjà en semaine 4).",
+      "lien": "#semaine-11",
+      "lienTexte": "Réviser"
     }
   ]
 }

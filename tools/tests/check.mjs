@@ -52,7 +52,7 @@ await page.evaluate(() => document.querySelectorAll('#newFeature').forEach(e => 
 
 const res = await page.evaluate(() => {
   const T = window.__T; const out = [];
-  const lessons = T.state.grammar.lessons.map(l => l.id).concat(['sec:grammaire', 'sec:conjugaison', 'sec:coran', 'sec:lettres']);
+  const lessons = T.state.grammar.lessons.map(l => l.id).concat(['sec:grammaire', 'sec:conjugaison', 'sec:coran', 'sec:tarbiya', 'sec:lettres']);
   let n = 0;
   for (const L of lessons) for (const num of (L === 'passe' ? ['s', 'd', 'p', 'all'] : ['all'])) for (let rep = 0; rep < 3; rep++){
     const { rules, app } = T.buildGrammarPool(L, { num });

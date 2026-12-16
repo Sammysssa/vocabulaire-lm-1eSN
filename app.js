@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.15.1';
+const APP_VERSION = '1.16.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
@@ -144,7 +144,7 @@ const Store = {
       root: w.root || '', plural: w.plural || '', example: w.example || '', note: w.note || '',
       week: Number(w.week) || 1, audio: w.audio || '', createdAt: i,
       type: w.type || '', pc: w.pc || null, fr_plural: w.fr_plural || '', added: w.added || '', trans: !!w.trans,
-      pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null
+      pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss
     }));
     this.rebuild();
     await Promise.all([loadGrammar(), loadDevoirs()]);
@@ -1315,7 +1315,7 @@ window.addEventListener('online', () => { if (state.tab === 'reader' && READERS[
 
 /* Review home */
 function reviseSwitch(){
-  return '<div class="field">' + seg('revmode', state.reviseMode, [['vocab', 'Vocabulaire'], ['grammar', 'Grammaire'], ['conj', 'Conjugaison']].concat(activeSections().some(([k]) => k === 'coran') ? [['coran', 'Coran']] : [], activeSections().some(([k]) => k === 'lettres') ? [['lettres', 'Lettres']] : []), 'revModeL') + '<span class="sr" id="revModeL">Que réviser ?</span></div>';
+  return '<div class="field">' + seg('revmode', state.reviseMode, [['vocab', 'Vocabulaire'], ['grammar', 'Grammaire'], ['conj', 'Conjugaison']].concat(activeSections().some(([k]) => k === 'coran') ? [['coran', 'Coran']] : [], activeSections().some(([k]) => k === 'tarbiya') ? [['tarbiya', 'Tarbiya']] : [], activeSections().some(([k]) => k === 'lettres') ? [['lettres', 'Lettres']] : []), 'revModeL') + '<span class="sr" id="revModeL">Que réviser ?</span></div>';
 }
 function renderReview(){
   if (state.reviseMode !== 'vocab'){
@@ -2035,8 +2035,11 @@ function frDef(n){
 }
 
 function grammarLessons(){ return (state.grammar && state.grammar.lessons) || []; }
-function grammarNouns(){ return state.words.filter(w => w.type === 'nom' && frNoun(w)); }
-function grammarVerbs(){ return state.words.filter(w => w.type === 'verbe').concat((state.grammar && state.grammar.verbs) || []); }
+/* noPoss : nom à ne pas mettre au possessif dans les exercices (« ma mort », « ma fois »…). */
+function grammarNouns(){ return state.words.filter(w => w.type === 'nom' && !w.noPoss && frNoun(w)); }
+/* Verbes des exercices : seulement ceux dont la conjugaison est donnée (pc). Les verbes irréguliers du vocabulaire
+   (كَانَ / يَكُونُ, أَحَبَّ / يُحِبُّ…) restent des cartes de vocabulaire, sans exercice de conjugaison. */
+function grammarVerbs(){ return state.words.filter(w => w.type === 'verbe' && w.pc && w.pc['3m']).concat((state.grammar && state.grammar.verbs) || []); }
 function grammarExtraNouns(lid){ return ((state.grammar && state.grammar.nouns) || []).filter(n => frNoun(n) && (!n.lessons || n.lessons.includes(lid))); }
 function lookupItem(id){
   const g = state.grammar || {};
@@ -2600,8 +2603,8 @@ function lessonLabel(id){
 }
 
 /* ---- two parts in the Grammaire tab: grammar and conjugation (lessons with "section": "conjugaison") ---- */
-const SECTIONS = [['grammaire', 'Grammaire'], ['conjugaison', 'Conjugaison'], ['coran', 'Coran'], ['lettres', 'Lettres']];
-const REVISE_SEC = { grammar: 'grammaire', conj: 'conjugaison', coran: 'coran', lettres: 'lettres' };
+const SECTIONS = [['grammaire', 'Grammaire'], ['conjugaison', 'Conjugaison'], ['coran', 'Coran'], ['tarbiya', 'Tarbiya'], ['lettres', 'Lettres']];
+const REVISE_SEC = { grammar: 'grammaire', conj: 'conjugaison', coran: 'coran', tarbiya: 'tarbiya', lettres: 'lettres' };
 function lessonSection(id){ const l = grammarLessons().find(x => x.id === id); return l && SECTIONS.some(([k]) => k === l.section) ? l.section : 'grammaire'; }
 function lessonLetters(){ const l = grammarLessons().find(x => x.id === 'lettres'); return l ? l.blocks.filter(b => b.type === 'letter') : []; }
 /* Only the parts that have lessons are offered (the « Lettres » part appears when a lesson has "section": "lettres"). */
@@ -2629,6 +2632,7 @@ function setGLesson(value){
 }
 function prefixHighlight(pre, rest){ return '<span class="w">' + splitHtml([[pre, 'hl'], [rest, '']]) + '</span>'; }
 function sectionHero(sec){
+  if (sec === 'tarbiya') return ['أَرْكَانُ', 'الْإِسْلَامِ'].map(s => '<span class="w">' + esc(s) + '</span>').join(' ');
   if (sec === 'coran') return ['م', 'قلى', 'ج', 'صلى', 'لا'].map(s => '<span class="w">' + esc(s) + '</span>').join(' ');
   if (sec === 'lettres') return '<span class="w">' + splitHtml([['ال', ''], ['شَّ', 'hl'], ['مْسُ', '']]) + '</span> <span class="w">' + splitHtml([['الْ', 'hl'], ['قَمَرُ', '']]) + '</span>';
   return sec === 'conjugaison' ? highlight('دَرَسْ', 'تُ') + ' ' + highlight('دَرَسْ', 'تُمَا') + ' ' + prefixHighlight('يَ', 'دْرُسُ')
@@ -2828,6 +2832,10 @@ function lessonBlock(b){
       (b.letters || []).map(l => '<span class="ar' + (seen.has(l) ? ' seen' : '') + '">' + esc(l) + '</span>').join('') + '</div>';
   }
   if (b.type === 'ptable') return conjTable(b, ptableCell);
+  /* Texte à apprendre par cœur, ligne par ligne (hadith, verset) : numéro, arabe en grand, traduction. */
+  if (b.type === 'arlines') return '<ol class="arlines">' + (b.lines || []).map(l =>
+    '<li class="arline"><p class="ar arline-ar" lang="ar" dir="rtl">' + esc(l.ar) + '</p>' + (l.fr ? '<p class="arline-fr">' + arWrap(l.fr) + '</p>' : '') + '</li>').join('') + '</ol>' +
+    (b.source ? '<p class="arlines-src">' + arWrap(b.source) + '</p>' : '');
   /* Signes du mushaf (arrêt et liaison) : le signe dans une pastille colorée, rouge = s'arrêter, vert = continuer. */
   if (b.type === 'signs') return '<div class="signs">' + (b.items || []).map(s =>
     '<div class="sign sign-' + esc(s.tone || 'info') + '"><span class="sign-mark ar" lang="ar" dir="rtl" aria-hidden="true">' + esc(s.mark) + '</span>' +
@@ -3270,8 +3278,18 @@ function renderChrono(){
     '<div class="field"><span class="label" id="chGoalL">Objectif</span>' + seg('chgoal', o.goal, [['30', '30 s'], ['60', '1 min'], ['120', '2 min'], ['0', 'Sans']], 'chGoalL') + '</div>' +
     '<label class="check"><input type="checkbox" id="chronoRec"' + (o.record ? ' checked' : '') + '> <span>M’enregistrer pour me réécouter<br><small class="hint">L’enregistrement reste sur ton téléphone et disparaît quand tu quittes la page.</small></span></label>' +
     '<button type="button" class="btn primary big" data-action="chrono-start">Démarrer</button>' +
+    '<h2 class="h2">Pour bien lire</h2>' +
+    '<div class="sheet res-guide"><ul>' + READ_TIPS.map(t => '<li>' + arWrap(t) + '</li>').join('') + '</ul></div>' +
     '</section>');
 }
+/* Conseils de lecture, valables pour tous les textes du livre. */
+const READ_TIPS = [
+  'Le signe ﷺ après le nom du Prophète se lit en entier : صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ.',
+  'Le petit signe après le nom d’un Compagnon se lit رَضِيَ اللّٰهُ عَنْهُ, et pour une femme رَضِيَ اللّٰهُ عَنْهَا.',
+  'Le tanwîn ـً suivi d’un alif se lit «\u00a0an\u00a0» : le alif ne s’entend pas.',
+  'Devant une lettre solaire, le ل de ال ne se prononce pas : on double la lettre qui suit.',
+  'Lis d’abord lentement, mot par mot, puis accélère. Ne t’arrête qu’aux virgules et aux points.'
+];
 async function chronoStart(){
   const s = chronoStore();
   const lab = document.getElementById('chronoLabel'); const rec = document.getElementById('chronoRec');
