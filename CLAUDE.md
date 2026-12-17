@@ -169,5 +169,8 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?
 - Les cases du conjugueur restées muettes : réessayer avec d'autres réglages, ou les laisser ainsi.
-- Voix SILMA TTS (Hugging Face, arabe avec voyelles, voix clonable en 8 s, Apache-2.0) : à essayer quand huggingface.co sera accessible (bloqué dans la session du 15 décembre malgré l'autorisation de Sammy ; essayer dans une nouvelle session). Ne rien remplacer sans écoute de Sammy.
+- **Voix SILMA TTS : validée par Sammy le 17 décembre** (« nettement meilleure », essai sur la démo https://huggingface.co/spaces/silma-ai/silma-tts-v1-demo avec la voix de référence par défaut, sans enregistrer la sienne). Modèle `silma-ai/silma-tts` (150 M paramètres, F5-TTS, Apache-2.0), respecte les voyelles écrites. À faire dès que huggingface.co est accessible depuis la session (encore refusé le 17 décembre : domaines à autoriser `huggingface.co`, `*.huggingface.co`, `*.hf.co`) :
+  1. installer le modèle sur processeur, vérifier la licence de la voix de référence (sinon 8 s de la voix de Sammy) ;
+  2. régénérer les mots (dont les 7 muets de la semaine 11), les formes de leçon et le conjugueur (dont les 15 cases muettes), contrôle Whisper comme dans `best_of.py` ;
+  3. page d'écoute ancienne / nouvelle voix pour Sammy, puis remplacement seulement après son accord.
 - Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.
