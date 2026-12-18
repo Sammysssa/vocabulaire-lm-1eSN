@@ -170,8 +170,11 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?
 - Les cases du conjugueur restées muettes : réessayer avec d'autres réglages, ou les laisser ainsi.
-- **Voix SILMA TTS : validée par Sammy le 17 décembre** (« nettement meilleure », essai sur la démo https://huggingface.co/spaces/silma-ai/silma-tts-v1-demo avec la voix de référence par défaut, sans enregistrer la sienne). Modèle `silma-ai/silma-tts` (150 M paramètres, F5-TTS, Apache-2.0), respecte les voyelles écrites. À faire dès que huggingface.co est accessible depuis la session (encore refusé le 17 décembre : domaines à autoriser `huggingface.co`, `*.huggingface.co`, `*.hf.co`) :
-  1. installer le modèle sur processeur, vérifier la licence de la voix de référence (sinon 8 s de la voix de Sammy) ;
-  2. régénérer les mots (dont les 7 muets de la semaine 11), les formes de leçon et le conjugueur (dont les 15 cases muettes), contrôle Whisper comme dans `best_of.py` ;
-  3. page d'écoute ancienne / nouvelle voix pour Sammy, puis remplacement seulement après son accord.
+- **Voix SILMA TTS** : validée par Sammy le 17 décembre sur la démo (« nettement meilleure »). Accès à huggingface.co ouvert le 18 décembre (Paramètres de l'organisation Volta Groupe > Capacités > Exécution de code > Domaines supplémentaires autorisés : `huggingface.co`, `*.huggingface.co`, `*.hf.co`). Scripts dans `tools/silma/` (`gen.py` génère les prises, `pick.py` garde la meilleure avec Whisper et encode en AAC). Points appris :
+  - la voix de référence de la démo dure 8,5 s : SILMA la coupe et lance un gros Whisper (mémoire saturée) ; on utilise ses 4,8 premières secondes (`tools/silma/ref.wav`) ;
+  - le prétraitement de SILMA ajoute 1 s de silence après la référence, et la fin des mots isolés est alors coupée (كَتَبَتْ → « كتب ») : `gen.py` passe la référence telle quelle ;
+  - `force_tashkeel=False` et sans normaliseur : nos textes sont déjà vocalisés ;
+  - environ 20 s par prise sur 2 cœurs (16 étapes, comme la démo) ; tout régénérer (≈ 250 fichiers, 2 prises) prend environ 3 heures ;
+  - Whisper juge mal les mots isolés très courts (أُمٌّ entendu « أ ») : l'écoute de Sammy fait foi.
+  Le 18 décembre, page d'écoute de 20 exemples (artefact « Nouvelle voix arabe : écoute ») envoyée à Sammy. **En attente de son avis** avant de tout générer et de remplacer `audio/`. Si c'est validé : une prise séparée pour le passé et le présent des verbes du tableau 1 (champ à ajouter, par exemple `presAudio`, à lire dans `formsGrid`), au lieu d'un seul son qui dit les deux.
 - Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.
