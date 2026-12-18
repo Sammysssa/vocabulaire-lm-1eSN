@@ -44,13 +44,14 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 
-## L'app aujourd'hui (version 1.16.0)
+## L'app aujourd'hui (version 1.17.0)
 
 Nom affiché : **Révisions La Madrassa** (« Révisions LM » sous l'icône, مُرَاجَعَة dans l'en-tête), depuis le 15 décembre 2026. L'adresse et le dépôt gardent `vocabulaire-lm-1eSN`. Icône (choisie par Sammy le 15 décembre) : livre ouvert blanc avec marque-page rouge et « LM », sur fond bleu `#1F3E94` ; version maskable réduite dans le cercle central ; `icons/badge-96.png` = livre blanc sur fond transparent pour la barre de notification Android.
 
 Onglets : **Réviser** (révision espacée, examen, devoirs, sélecteur Vocabulaire / Grammaire / Conjugaison / Coran / Tarbiya), **Vocabulaire** (liste par semaine, fiches), **Leçons** (anciennement Grammaire ; quatre parties : Grammaire, Conjugaison avec le conjugueur, Coran, Tarbiya ; exercices en mode Entraînement ou Examen chronométré), **Pratique** (traduction sur feuille, feuille blanche, lecture chronométrée, alphabet, dictée, ressources), **Progrès** (statistiques, maîtrise des mots et de chaque leçon, travail sur feuille, classement).
 
 Autres éléments :
+- **cartes à deux formes** (demande de Sammy, 18 décembre) : un nom avec `plural` montre singulier et pluriel, un verbe avec `pres` passé et présent, côte à côte et en gros ; la forme à trouver est cachée sous un « ? » (la seconde en arabe → français, les deux en français → arabe). Même affichage sur la fiche du mot ; en petit dans la liste et la feuille blanche ;
 - comptes et synchronisation ; fonctionnement complet sans connexion (Réglages > « Sans connexion », tous les audios pré-téléchargés, envois en attente gardés par Firestore) ;
 - notifications à l'heure choisie par chaque élève, et le samedi à 9 h un rappel des devoirs ;
 - signalement d'erreurs (enregistré dans Firestore `reports`, les comptes de la collection `admins` sont prévenus par notification et les voient dans Réglages) ;
@@ -75,14 +76,14 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 **Vacances de Noël 2026** : pas de cours le 21 et le 28 décembre, reprise le lundi 4 janvier 2027. La classe passe en **2e année** : Coran (Al-Fâtiha, An-Nâs, An-Naba), Atalamou 3 (livre orange, textes de lecture), Tarbiya (livre vert).
 
 **2e année, semaine 11 (pour le 4 janvier)** :
-- vocabulaire : le tableau 1 (جَدْوَلٌ ١) d'Atalamou 3, page 8 : 28 mots, dont 27 nouveaux (`s11-…` ; أَكَلَ / يَأْكُلُ était déjà `s4-akala`). Les verbes irréguliers sont écrits comme dans le livre, passé et présent : كَانَ / يَكُونُ, مَاتَ / يَمُوتُ, أَحَبَّ / يُحِبُّ, عَلَّمَ / يُعَلِّمُ, دَارَ / يَدُورُ. Ils n'ont pas de `pc` : ce sont des cartes de vocabulaire, sans exercice de conjugaison (`grammarVerbs()` ne garde que les verbes qui ont `pc`). Pluriels dans `plural` ;
+- vocabulaire : le tableau 1 (جَدْوَلٌ ١) d'Atalamou 3, page 8 : 28 mots, dont 27 nouveaux (`s11-…` ; أَكَلَ / يَأْكُلُ était déjà `s4-akala`). Les verbes irréguliers ont leur passé dans `ar` et leur présent dans `pres` (كَانَ et يَكُونُ, مَاتَ et يَمُوتُ, أَحَبَّ et يُحِبُّ, عَلَّمَ et يُعَلِّمُ, دَارَ et يَدُورُ, تَزَوَّجَ et يَتَزَوَّجُ). Ils n'ont pas de `pc` : ce sont des cartes de vocabulaire, sans exercice de conjugaison (`grammarVerbs()` ne garde que les verbes qui ont `pc`). Pluriels dans `plural` ;
 - Tarbiya, leçon 1 (`arkan`) : le hadith des piliers de l'islam, en gras dans le livre, à savoir par cœur et à écrire sans faute. Bloc `arlines` (lignes numérotées : `ar`, `fr`, et `source` pour le bloc), pièges d'orthographe, 16 questions, `retenir` pour la feuille blanche ;
 - Atalamou 3, texte 1 (أَدَبُ الْأَكْلِ وَالشُّرْبِ, 1re partie) : lecture fluide en moins d'une minute. **Le texte du livre n'est pas recopié dans l'app** (droits d'auteur, et les élèves ont le livre) : le devoir renvoie au chrono de lecture, qui donne des conseils de lecture (`READ_TIPS` : ﷺ, رَضِيَ اللّٰهُ عَنْهُ, tanwîn ـًا, lettres solaires).
 
 ## Ajouter une semaine : la marche à suivre
 
 1. **Lire** les photos. Transcrire chaque mot **avec toutes les voyelles**, vérifier la racine et le sens, et repérer les erreurs.
-2. **`words.json`** : identifiant `sN-mot` (par exemple `s5-nahr`), `week`, `ar`, `fr` (« un/une … » pour les noms), `root`, `type`, `note` si utile, `plural` (pluriel, affiché sur la fiche), `noPoss: true` pour un nom à ne pas mettre au possessif dans les exercices (« ma mort », « ma fois »), et `added` à la date de publication (par exemple `"2026-11-04T08:00:00+01:00"`). Les noms en « un/une … » sans `noPoss` servent aux exercices de possessifs et de prépositions. Pour un verbe, ajouter aussi :
+2. **`words.json`** (un mot = une forme dans `ar` ; le pluriel va dans `plural`, le présent dans `pres`, car la carte de révision les demande à part) : identifiant `sN-mot` (par exemple `s5-nahr`), `week`, `ar`, `fr` (« un/une … » pour les noms), `root`, `type`, `note` si utile, `plural` (pluriel, affiché sur la fiche), `noPoss: true` pour un nom à ne pas mettre au possessif dans les exercices (« ma mort », « ma fois »), et `added` à la date de publication (par exemple `"2026-11-04T08:00:00+01:00"`). Les noms en « un/une … » sans `noPoss` servent aux exercices de possessifs et de prépositions. Pour un verbe, ajouter aussi :
    - `pc` : passé composé par personne ;
    - `pres` : la forme « il » au présent, avec la voyelle de la 3e lettre donnée par le professeur ;
    - `pr` : traductions pour `3m 3f 2m 2f 1 1p` ;

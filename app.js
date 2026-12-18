@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.17.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
@@ -144,7 +144,7 @@ const Store = {
       root: w.root || '', plural: w.plural || '', example: w.example || '', note: w.note || '',
       week: Number(w.week) || 1, audio: w.audio || '', createdAt: i,
       type: w.type || '', pc: w.pc || null, fr_plural: w.fr_plural || '', added: w.added || '', trans: !!w.trans,
-      pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss
+      pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss, say: w.say || ''
     }));
     this.rebuild();
     await Promise.all([loadGrammar(), loadDevoirs()]);
@@ -772,7 +772,7 @@ function reportFromSession(){
   return reportWord(w);
 }
 function reportWord(w){
-  openReport({ kind: 'vocabulaire', ref: w.id, questionLabel: 'Mot', question: w.ar, answerLabel: 'Traduction et détails affichés', answer: w.fr + (w.root ? ' (racine ' + w.root + ')' : '') + (w.plural ? ', pluriel ' + w.plural : ''), why: 'Pense aussi à vérifier les voyelles et la prononciation.' });
+  openReport({ kind: 'vocabulaire', ref: w.id, questionLabel: 'Mot', question: w.ar, answerLabel: 'Traduction et détails affichés', answer: w.fr + (w.root ? ' (racine ' + w.root + ')' : '') + (w.plural ? ', pluriel ' + w.plural : '') + (w.pres ? ', présent ' + w.pres : ''), why: 'Pense aussi à vérifier les voyelles et la prononciation.' });
 }
 function reportLesson(l){
   openReport({ kind: 'leçon', ref: l.id, questionLabel: 'Fiche', question: l.title + ' (semaine ' + l.week + ')' });
@@ -842,7 +842,7 @@ function askFromSession(){
 }
 function askWord(w, given){
   openAsk(askPrompt([
-    ['Mot', w.ar + ' = ' + w.fr], ['Racine', w.root], ['Pluriel', w.plural], ['Ma réponse', given]
+    ['Mot', w.ar + ' = ' + w.fr], ['Racine', w.root], ['Pluriel', w.plural], ['Présent', w.pres], ['Ma réponse', given]
   ], (given ? 'Je me suis trompé sur ce mot. ' : '') + 'Aide-moi à le retenir : explique sa racine, donne-moi une astuce de mémorisation et deux phrases très simples qui l’utilisent, avec leur traduction.'));
 }
 function askLesson(l){
@@ -1431,11 +1431,55 @@ function arBlock(w){
   return '<div class="ar-word"><p class="ar big" lang="ar" dir="rtl">' + esc(w.ar) + '</p>' + speakerHtml(w) + '</div>';
 }
 function frBlock(w){ return '<p class="fr big">' + esc(w.fr) + '</p>'; }
-function details(w){
-  const rows = [['Racine', w.root, 'ar'], ['Pluriel', w.plural, 'ar'], ['Exemple', w.example, 'auto'], ['Note', w.note, 'auto']].filter(r => r[1]);
+/* Two forms learned together, as in the book: singular and plural of a noun or adjective,
+   past and present of a verb (كَانَ / يَكُونُ). The card shows them side by side, in big,
+   and asks for the one that is hidden. */
+function wordForms(w){
+  if (w.type === 'verbe' && w.pres) return { verb: true, labels: ['Passé', 'Présent'], ar: [w.ar, w.pres] };
+  if (w.plural) return { verb: false, labels: ['Singulier', 'Pluriel'], ar: [w.ar, w.plural] };
+  return null;
+}
+/* One recording says both forms (كَانَ، يَكُونُ): its button only appears once both are shown. */
+function audioBoth(w){ return !!(w.audio && w.pres && w.say && w.say.includes(w.pres)); }
+function formsGrid(w, F, vis){
+  const both = audioBoth(w);
+  const cells = F.ar.map((ar, i) => {
+    let spk = '';
+    if (vis[i] && !both){
+      if (i === 0) spk = speakerHtml(w);
+      else if (F.verb){
+        const src = conjAudio(w, 'p3m');
+        if (src) spk = '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(src) + '" aria-label="Écouter le présent">' + ICON.speaker + '</button>';
+      }
+    }
+    return '<div class="form-cell' + (vis[i] ? '' : ' ask') + '"><span class="form-k" dir="ltr">' + F.labels[i] + '</span>' +
+      (vis[i] ? '<p class="ar form-ar" lang="ar" dir="rtl">' + esc(ar) + '</p>' + spk : '<p class="form-q"><span aria-hidden="true">?</span><span class="sr">À trouver</span></p>') + '</div>';
+  }).join('');
+  return '<div class="forms" dir="rtl">' + cells + '</div>' + (both && vis.every(Boolean) ? '<div class="forms-spk">' + speakerHtml(w) + '</div>' : '');
+}
+/* The second form in small, under the word (word list, blank sheet). */
+function form2Html(w){
+  const F = wordForms(w); if (!F) return '';
+  return '<small class="ar2" dir="ltr"><span class="ar2-k">' + F.labels[1].toLowerCase() + '</span> <bdi class="ar" lang="ar">' + esc(F.ar[1]) + '</bdi></small>';
+}
+/* Faces of a flash card. open: the answer is shown. */
+function cardFaces(w, dir, open){
+  const F = wordForms(w);
+  if (!F) return { q: dir === 'arfr' ? 'Que veut dire ce mot ?' : 'Comment dit-on en arabe ?',
+    front: dir === 'arfr' ? arBlock(w) : frBlock(w), back: (dir === 'arfr' ? frBlock(w) : arBlock(w)) + details(w) };
+  if (dir === 'arfr') return { forms: F, q: F.verb ? 'Son sens et son présent ?' : 'Son sens et son pluriel ?',
+    front: formsGrid(w, F, [true, open]), back: frBlock(w) + details(w, true) };
+  return { forms: F, q: F.verb ? 'Passé et présent ?' : 'Singulier et pluriel ?',
+    front: frBlock(w) + formsGrid(w, F, [open, open]), back: details(w, true) };
+}
+function details(w, noPlural){
+  const rows = [['Racine', w.root, 'ar'], ['Pluriel', noPlural ? '' : w.plural, 'ar'], ['Exemple', w.example, 'auto'], ['Note', w.note, 'auto']].filter(r => r[1]);
   if (!rows.length) return '';
-  return '<dl class="details">' + rows.map(([k, v, t]) =>
-    '<div><dt>' + k + '</dt><dd ' + (t === 'ar' ? 'class="ar" lang="ar" dir="rtl"' : 'dir="auto"') + '>' + esc(v) + '</dd></div>').join('') + '</dl>';
+  /* A French note that starts with an Arabic word must stay left to right (« يَدٌ est féminin… »). */
+  return '<dl class="details">' + rows.map(([k, v, t]) => {
+    const fr = t !== 'ar' && /[A-Za-zÀ-ÿ]/.test(v);
+    return '<div><dt>' + k + '</dt><dd ' + (fr ? 'dir="ltr">' + arWrap(v) : 'class="ar" lang="ar" dir="rtl">' + esc(v)) + '</dd></div>';
+  }).join('') + '</dl>';
 }
 function ratingButtons(w, card){
   const prev = cardState(w, card.dir);
@@ -1457,15 +1501,15 @@ function renderSession(){
   if (s.idx >= s.queue.length) return renderSrsEnd();
   const card = s.queue[s.idx]; const w = wordById(card.id);
   const left = s.queue.length - s.idx;
-  const front = card.dir === 'arfr' ? arBlock(w) : frBlock(w);
-  const back = card.dir === 'arfr' ? frBlock(w) : arBlock(w);
+  const f = cardFaces(w, card.dir, s.revealed);
+  const hint = s.revealed && f.forms ? '<p class="hint forms-hint">' + (card.dir === 'arfr' ? (f.forms.verb ? 'Présent oublié' : 'Pluriel oublié') : 'Une des deux formes oubliée') + ' ? Choisis « Difficile » ou « À revoir ».</p>' : '';
   setView('<section class="session">' +
     sessionTop(plural(left, 'carte restante', 'cartes restantes')) +
     progressBar(s.done / (s.done + left) * 100) +
-    '<div class="sheet card' + (s.revealed ? ' still' : '') + '"' + (s.revealed ? '' : ' data-action="reveal"') + '>' +
-      '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span><span>' + (card.dir === 'arfr' ? 'Que veut dire ce mot ?' : 'Comment dit-on en arabe ?') + '</span></p>' +
-      '<div class="face front">' + front + '</div>' +
-      (s.revealed ? '<div class="face back">' + back + details(w) + '</div>' : '') +
+    '<div class="sheet card' + (s.revealed ? ' still' : '') + (f.forms ? ' has-forms' : '') + '"' + (s.revealed ? '' : ' data-action="reveal"') + '>' +
+      '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span><span>' + f.q + '</span></p>' +
+      '<div class="face front">' + f.front + '</div>' +
+      (s.revealed && (f.back || hint) ? '<div class="face back">' + f.back + hint + '</div>' : '') +
     '</div>' +
     '<div class="answer-bar">' + (s.revealed ? ratingButtons(w, card) + reportLink('report-q', 'Signaler une erreur sur ce mot') : '<button type="button" class="btn primary big" data-action="reveal">Afficher la réponse</button>') + '</div>' +
     '</section>');
@@ -1518,16 +1562,15 @@ function renderBrowse(){
   if (s.ended || s.idx >= s.queue.length){ s.ended = true; return renderBrowseEnd(); }
   const c = s.queue[s.idx]; const w = wordById(c.id);
   const showBack = s.both || s.flipped;
-  const front = c.dir === 'arfr' ? arBlock(w) : frBlock(w);
-  const back = c.dir === 'arfr' ? frBlock(w) : arBlock(w);
+  const f = cardFaces(w, c.dir, showBack);
   const last = s.idx === s.queue.length - 1;
   setView('<section class="session">' +
     sessionTop((s.idx + 1) + ' sur ' + s.queue.length) +
     progressBar((s.idx + 1) / s.queue.length * 100) +
-    '<div class="sheet card' + (s.both ? ' still' : '') + '"' + (s.both ? '' : ' data-action="flip"') + '>' +
-      '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span><span>' + (c.dir === 'arfr' ? 'Que veut dire ce mot ?' : 'Comment dit-on en arabe ?') + '</span></p>' +
-      '<div class="face front">' + front + '</div>' +
-      (showBack ? '<div class="face back">' + back + details(w) + '</div>' : '') +
+    '<div class="sheet card' + (s.both ? ' still' : '') + (f.forms ? ' has-forms' : '') + '"' + (s.both ? '' : ' data-action="flip"') + '>' +
+      '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span><span>' + f.q + '</span></p>' +
+      '<div class="face front">' + f.front + '</div>' +
+      (showBack && f.back ? '<div class="face back">' + f.back + '</div>' : '') +
       (s.both ? '' : '<p class="flip-hint' + (s.flipped ? ' quiet' : '') + '">' + ICON.flip + (s.flipped ? 'Touche pour cacher' : 'Touche pour retourner') + '</p>') +
     '</div>' +
     '<div class="nav2">' +
@@ -1617,7 +1660,8 @@ function checkTyped(input, w, dir){
   const a = cleanAr(input); if (!a) return false;
   const b = cleanAr(w.ar);
   const noAl = x => x.replace(/^ال/, '');
-  return a === b || noAl(a) === noAl(b);
+  const F = wordForms(w);
+  return a === b || noAl(a) === noAl(b) || !!(F && a === cleanAr(F.ar.join(' ')));
 }
 function renderExam(){
   const s = state.session;
@@ -1750,7 +1794,7 @@ function renderListItems(){
   let html = '', shown = 0;
   for (const wk of ws.slice().reverse()){
     const items = sortWords(state.words.filter(w => weekOf(w) === wk))
-      .filter(w => !q || [w.ar, w.fr, w.root, w.plural, w.example, w.note].some(f => norm(f).includes(q)));
+      .filter(w => !q || [w.ar, w.fr, w.root, w.plural, w.pres, w.example, w.note].some(f => norm(f).includes(q)));
     if (!items.length) continue;
     shown += items.length;
     html += '<section class="week"><div class="week-head"><h2 class="h2">Semaine ' + wk + (items.some(isNewItem) ? ' <span class="new-chip">Nouveau</span>' : '') + '</h2><span class="muted">' + plural(items.length, 'mot', 'mots') + '</span>' +
@@ -1758,7 +1802,7 @@ function renderListItems(){
       '<ul class="rows">' + items.map(w =>
         '<li><button type="button" class="row" data-action="detail" data-id="' + esc(w.id) + '">' +
           '<span class="row-fr"><span>' + esc(w.fr) + '</span><small>' + esc(rowStatus(w)) + '</small></span>' +
-          '<span class="row-ar ar" lang="ar" dir="rtl">' + esc(w.ar) + '</span>' +
+          '<span class="row-ar"><span class="ar" lang="ar" dir="rtl">' + esc(w.ar) + '</span>' + form2Html(w) + '</span>' +
         '</button></li>').join('') + '</ul></section>';
   }
   box.innerHTML = shown ? html : '<p class="muted">Aucun mot ne correspond à « ' + esc(state.search.trim()) + ' ».</p>';
@@ -1770,8 +1814,8 @@ function renderDetail(){
     '<button type="button" class="btn text" data-action="close-detail">Retour</button>' +
     '<div class="sheet card still compact detail-card">' +
       '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span></p>' +
-      '<div class="face front">' + arBlock(w) + frBlock(w) + '</div>' +
-      details(w) +
+      (wordForms(w) ? '<div class="face front">' + formsGrid(w, wordForms(w), [true, true]) + frBlock(w) + '</div>' + details(w, true)
+        : '<div class="face front">' + arBlock(w) + frBlock(w) + '</div>' + details(w)) +
     '</div>' +
     '<div class="track"><span class="label">Prochaines révisions</span><ul>' +
       DIRS.map(d => '<li><span>' + (d === 'arfr' ? 'Arabe → FR' : 'FR → arabe') + '</span><span>' + esc(trackText(cardState(w, d))) + '</span></li>').join('') +
@@ -3606,7 +3650,7 @@ function renderBlank(){
   const words = s.items.filter(i => i.kind === 'word'), rules = s.items.filter(i => i.kind === 'rule');
   if (s.phase === 'check'){
     const box = it => '<li><button type="button" class="blank-item" role="checkbox" aria-checked="' + !!s.checked[it.k] + '" data-action="blank-toggle" data-k="' + esc(it.k) + '"><span class="bx" aria-hidden="true"></span>' +
-      (it.kind === 'word' ? '<span class="ar bi-ar" lang="ar" dir="rtl">' + esc(it.ar) + '</span><span class="bi-fr">' + esc(it.fr) + '</span>'
+      (it.kind === 'word' ? '<span class="bi-arw"><span class="ar bi-ar" lang="ar" dir="rtl">' + esc(it.ar) + '</span>' + (wordById(it.id) ? form2Html(wordById(it.id)) : '') + '</span><span class="bi-fr">' + esc(it.fr) + '</span>'
         : '<span class="bi-rule">' + arWrap(it.text) + '<small>' + esc(it.lesson) + '</small></span>') + '</button></li>';
     setView('<section class="session stack">' +
       sessionTop('<span id="blankCount">' + Object.keys(s.checked).length + '</span> / ' + s.items.length) +

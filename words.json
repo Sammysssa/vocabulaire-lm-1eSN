@@ -423,7 +423,8 @@
     {
       "id": "s11-kana",
       "week": 11,
-      "ar": "كَانَ / يَكُونُ",
+      "ar": "كَانَ",
+      "pres": "يَكُونُ",
       "fr": "être (il était)",
       "root": "ك و ن",
       "type": "verbe",
@@ -477,10 +478,10 @@
       "id": "s11-tazawwaja",
       "week": 11,
       "ar": "تَزَوَّجَ",
+      "pres": "يَتَزَوَّجُ",
       "fr": "épouser (il a épousé)",
       "root": "ز و ج",
       "type": "verbe",
-      "note": "Au présent : يَتَزَوَّجُ.",
       "added": "2026-12-16T08:00:00+01:00",
       "audio": "audio/s11-tazawwaja.mp4"
     },
@@ -570,7 +571,8 @@
     {
       "id": "s11-mata",
       "week": 11,
-      "ar": "مَاتَ / يَمُوتُ",
+      "ar": "مَاتَ",
+      "pres": "يَمُوتُ",
       "fr": "mourir (il est mort)",
       "root": "م و ت",
       "type": "verbe",
@@ -581,7 +583,8 @@
     {
       "id": "s11-ahabba",
       "week": 11,
-      "ar": "أَحَبَّ / يُحِبُّ",
+      "ar": "أَحَبَّ",
+      "pres": "يُحِبُّ",
       "fr": "aimer (il a aimé)",
       "root": "ح ب ب",
       "type": "verbe",
@@ -593,7 +596,8 @@
     {
       "id": "s11-allama",
       "week": 11,
-      "ar": "عَلَّمَ / يُعَلِّمُ",
+      "ar": "عَلَّمَ",
+      "pres": "يُعَلِّمُ",
       "fr": "enseigner (il a enseigné)",
       "root": "ع ل م",
       "type": "verbe",
@@ -627,7 +631,8 @@
     {
       "id": "s11-dara",
       "week": 11,
-      "ar": "دَارَ / يَدُورُ",
+      "ar": "دَارَ",
+      "pres": "يَدُورُ",
       "fr": "tourner, aller d’un endroit à un autre",
       "root": "د و ر",
       "type": "verbe",
