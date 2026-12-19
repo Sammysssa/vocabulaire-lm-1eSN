@@ -19,7 +19,13 @@ for it in items:
         h = asr(f); p = it.get('person')
         tgt = [it.get('check') or it['say']] + ([it['say']] if it.get('check') else [])
         s = max(bo.conj_score(h, t, p) if p else bo.strict(h, t) for t in tgt)
+        # Fin coupée (le son s'arrête encore fort) : la prise est pénalisée.
+        import soundfile as _sf, numpy as _np
+        x, sr = _sf.read(f); tail = x[-int(sr * 0.08):]
+        if _np.abs(x).max() < 0.02: continue  # prise muette (arrive parfois)
+        if len(tail) and 20 * _np.log10(_np.sqrt(_np.mean(tail ** 2)) + 1e-9) > -35: s *= 0.5
         if best is None or s > best[1]: best = (f, s, h)
+    if best is None: continue
     dst = os.path.join(out, it['id'] + '.mp4')
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', best[0], '-af',
                     'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,'

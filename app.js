@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.18.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
@@ -144,7 +144,7 @@ const Store = {
       root: w.root || '', plural: w.plural || '', example: w.example || '', note: w.note || '',
       week: Number(w.week) || 1, audio: w.audio || '', createdAt: i,
       type: w.type || '', pc: w.pc || null, fr_plural: w.fr_plural || '', added: w.added || '', trans: !!w.trans,
-      pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss, say: w.say || ''
+      pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss, say: w.say || '', presAudio: w.presAudio || ''
     }));
     this.rebuild();
     await Promise.all([loadGrammar(), loadDevoirs()]);
@@ -1137,7 +1137,7 @@ function offlineFiles(){
     if (Array.isArray(x)) x.forEach(walk);
     else if (x && typeof x === 'object') for (const v of Object.values(x)){ if (typeof v === 'string' && /^audio\/[\w.-]+\.mp4$/.test(v)) set.add(v); else walk(v); }
   };
-  state.words.forEach(w => { if (w.audio) set.add(w.audio); });
+  state.words.forEach(w => { if (w.audio) set.add(w.audio); if (w.presAudio) set.add(w.presAudio); });
   walk(state.grammar);
   return [...set].concat(FONT_FILES);
 }
@@ -1448,7 +1448,7 @@ function formsGrid(w, F, vis){
     if (vis[i] && !both){
       if (i === 0) spk = speakerHtml(w);
       else if (F.verb){
-        const src = conjAudio(w, 'p3m');
+        const src = w.presAudio || conjAudio(w, 'p3m');
         if (src) spk = '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(src) + '" aria-label="Écouter le présent">' + ICON.speaker + '</button>';
       }
     }
@@ -2986,9 +2986,9 @@ function playSrc(src, btn){
 }
 
 /* "New" announcement, shown once per announcement id (change ANNOUNCE.id for the next one). */
-const ANNOUNCE = { id: '2026-12-revisions', ar: 'مُرَاجَعَة', title: 'L’app devient « Révisions La Madrassa »',
-  text: 'Pour la 2e année : une partie Coran avec les signes d’arrêt et de liaison, une page de ressources (écoute du Coran, dictionnaires) et un chrono de lecture dans Pratique.',
-  tab: 'reader' };
+const ANNOUNCE = { id: '2026-12-voix', ar: 'مُرَاجَعَة', title: 'Une voix plus naturelle',
+  text: 'Les mots, les conjugaisons et les phrases ont une nouvelle voix. Les cartes de vocabulaire demandent aussi le pluriel des noms et le présent des verbes, chacun avec son propre son. Pour la 2e année : Coran, ressources et chrono de lecture dans Pratique.',
+  tab: 'list' };
 const K_ANNOUNCE = LS + 'announce-seen';
 function maybeAnnounceGrammar(){
   if (lsGet(K_ANNOUNCE) === ANNOUNCE.id || !grammarLessons().length || state.session) return;

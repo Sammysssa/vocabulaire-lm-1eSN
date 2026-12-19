@@ -428,10 +428,10 @@
       "fr": "être (il était)",
       "root": "ك و ن",
       "type": "verbe",
-      "say": "كَانَ، يَكُونُ",
       "note": "كَانَ suivi d’un verbe au présent donne l’imparfait : كَانَ يَأْكُلُ veut dire « il mangeait ».",
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-kana.mp4"
+      "audio": "audio/s11-kana.mp4",
+      "presAudio": "audio/s11-kana-pres.mp4"
     },
     {
       "id": "s11-ghulam",
@@ -462,7 +462,8 @@
       "root": "أ م م",
       "type": "nom",
       "plural": "أُمَّهَاتٌ",
-      "added": "2026-12-16T08:00:00+01:00"
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-umm.mp4"
     },
     {
       "id": "s11-hu-ha",
@@ -483,7 +484,8 @@
       "root": "ز و ج",
       "type": "verbe",
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-tazawwaja.mp4"
+      "audio": "audio/s11-tazawwaja.mp4",
+      "presAudio": "audio/s11-tazawwaja-pres.mp4"
     },
     {
       "id": "s11-baada",
@@ -492,7 +494,8 @@
       "fr": "après",
       "root": "ب ع د",
       "type": "préposition",
-      "added": "2026-12-16T08:00:00+01:00"
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-baada.mp4"
     },
     {
       "id": "s11-wafat",
@@ -555,7 +558,8 @@
       "fr": "avec",
       "root": "",
       "type": "préposition",
-      "added": "2026-12-16T08:00:00+01:00"
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-maa.mp4"
     },
     {
       "id": "s11-yatim",
@@ -576,9 +580,9 @@
       "fr": "mourir (il est mort)",
       "root": "م و ت",
       "type": "verbe",
-      "say": "مَاتَ، يَمُوتُ",
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-mata.mp4"
+      "audio": "audio/s11-mata.mp4",
+      "presAudio": "audio/s11-mata-pres.mp4"
     },
     {
       "id": "s11-ahabba",
@@ -588,10 +592,10 @@
       "fr": "aimer (il a aimé)",
       "root": "ح ب ب",
       "type": "verbe",
-      "say": "أَحَبَّ، يُحِبُّ",
       "note": "Verbe de 4 lettres (le ب compte double) : damma sur le préfixe au présent, يُحِبُّ.",
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-ahabba.mp4"
+      "audio": "audio/s11-ahabba.mp4",
+      "presAudio": "audio/s11-ahabba-pres.mp4"
     },
     {
       "id": "s11-allama",
@@ -601,10 +605,10 @@
       "fr": "enseigner (il a enseigné)",
       "root": "ع ل م",
       "type": "verbe",
-      "say": "عَلَّمَ، يُعَلِّمُ",
       "note": "Verbe de 4 lettres (le ل compte double) : damma sur le préfixe au présent, يُعَلِّمُ.",
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-allama.mp4"
+      "audio": "audio/s11-allama.mp4",
+      "presAudio": "audio/s11-allama-pres.mp4"
     },
     {
       "id": "s11-marra",
@@ -615,7 +619,8 @@
       "type": "nom",
       "plural": "مَرَّاتٌ",
       "noPoss": true,
-      "added": "2026-12-16T08:00:00+01:00"
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-marra.mp4"
     },
     {
       "id": "s11-yad",
@@ -626,7 +631,8 @@
       "type": "nom",
       "plural": "أَيْدٍ",
       "note": "يَدٌ est féminin, même sans ة.",
-      "added": "2026-12-16T08:00:00+01:00"
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-yad.mp4"
     },
     {
       "id": "s11-dara",
@@ -636,10 +642,10 @@
       "fr": "tourner, aller d’un endroit à un autre",
       "root": "د و ر",
       "type": "verbe",
-      "say": "دَارَ، يَدُورُ",
       "note": "Même racine que دَارٌ (une maison, semaine 2).",
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-dara.mp4"
+      "audio": "audio/s11-dara.mp4",
+      "presAudio": "audio/s11-dara-pres.mp4"
     },
     {
       "id": "s11-sahfa",
@@ -669,7 +675,8 @@
       "fr": "nombreux, beaucoup",
       "root": "ك ث ر",
       "type": "adjectif",
-      "added": "2026-12-16T08:00:00+01:00"
+      "added": "2026-12-16T08:00:00+01:00",
+      "audio": "audio/s11-kathir.mp4"
     },
     {
       "id": "s11-kayfa",

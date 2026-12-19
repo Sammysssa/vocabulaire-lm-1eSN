@@ -25,6 +25,10 @@ def _pre_keep(a, t, **k):
     REF_SECS[a] = _sf.info(a).duration
     return a, t
 _api.preprocess_ref_audio_text = _pre_keep
+# SILMA remplace la dernière voyelle du texte par un soukoun (prononciation de pause : كِتَابٌ → كِتَابْ).
+# Pour apprendre, on garde la voyelle finale écrite : بَخِلْتُ et بَخِلْتَ ne doivent pas se confondre.
+import silma_tts.infer.utils_infer as _ui
+_ui.normalize_last_word = lambda text: text
 
 import re
 LETTERS = re.compile(r'[\u0621-\u064A]')
@@ -42,14 +46,14 @@ REFS = {'short': (os.path.join(HERE, 'ref.wav'), "ويدقق النظر في ا�
 ap = argparse.ArgumentParser()
 ap.add_argument('out'); ap.add_argument('items')
 ap.add_argument('--takes', type=int, default=3); ap.add_argument('--nfe', type=int, default=32)
-ap.add_argument('--speed', type=float, default=1.0); ap.add_argument('--ref', default='short'); ap.add_argument('--rate', type=float, default=0.17); ap.add_argument('--trim', type=int, default=0); ap.add_argument('--fix', type=int, default=0); ap.add_argument('--only', nargs='*')
+ap.add_argument('--speed', type=float, default=0.75); ap.add_argument('--ref', default='short'); ap.add_argument('--rate', type=float, default=0.17); ap.add_argument('--trim', type=int, default=0); ap.add_argument('--fix', type=int, default=0); ap.add_argument('--only', nargs='*'); ap.add_argument('--k0', type=int, default=0); ap.add_argument('--seed0', type=int, default=1000)
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 items = json.load(open(a.items, encoding='utf-8'))
 if a.only: items = [i for i in items if i['id'] in a.only]
 tts = SilmaTTS(enable_normalizer=False, force_tashkeel=False, device='cpu')
 for it in items:
-    for k in range(a.takes):
+    for k in range(a.k0, a.k0 + a.takes):
         f = os.path.join(a.out, f"{it['id']}__{k}.wav")
         if os.path.exists(f): continue
         t = time.time()
@@ -58,7 +62,7 @@ for it in items:
         say = it['say'].strip()
         if not say.endswith(('.', '؟', '!')): say += '.'
         dur = REF_SECS[REF] + gen_secs(say, it.get('rate', a.rate)) if (it.get('fix', a.fix)) else None
-        tts.infer(ref_file=REF, ref_text=REF_TEXT, gen_text=say, file_wave=f, seed=1000 + k, fix_duration=dur,
+        tts.infer(ref_file=REF, ref_text=REF_TEXT, gen_text=say, file_wave=f, seed=a.seed0 + k, fix_duration=dur,
                   nfe_step=a.nfe, speed=it.get('speed', a.speed), normalize_numbers=False, force_tashkeel=False,
                   remove_silence=it.get('trim', a.trim), show_info=lambda *x: None)
         print(f"{it['id']} prise {k} : {time.time() - t:.1f} s", flush=True)

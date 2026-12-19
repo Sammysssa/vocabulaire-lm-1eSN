@@ -44,7 +44,7 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 
-## L'app aujourd'hui (version 1.17.0)
+## L'app aujourd'hui (version 1.18.0)
 
 Nom affiché : **Révisions La Madrassa** (« Révisions LM » sous l'icône, مُرَاجَعَة dans l'en-tête), depuis le 15 décembre 2026. L'adresse et le dépôt gardent `vocabulaire-lm-1eSN`. Icône (choisie par Sammy le 15 décembre) : livre ouvert blanc avec marque-page rouge et « LM », sur fond bleu `#1F3E94` ; version maskable réduite dans le cercle central ; `icons/badge-96.png` = livre blanc sur fond transparent pour la barre de notification Android.
 
@@ -137,24 +137,20 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 
 ## L'audio
 
-- Voix : **Piper « miro V2 »** (arabe), modifiée pour régler la durée de chaque son (`tools/generate_audio.py`, modèle téléchargé dans `tools/.models`). Prérequis : `espeak-ng`, `ffmpeg`, `pip install onnx onnxruntime soundfile numpy sherpa-onnx`.
-- Mots : `python tools/generate_audio.py` (ou avec des identifiants). Champ `say` quand la prononciation doit différer de l'écriture, par exemple `نَبِيٌّ` → `say: "نَبِيْيُنْ"`.
-- Phrases, formes de leçon, conjugaisons : `python tools/best_of.py <sortie> <éléments.json>` (format dans l'en-tête du script). Whisper réécoute chaque prise et garde la meilleure ; pour une forme conjuguée, ajouter `"person"` pour exiger que les lettres du sujet s'entendent. **Sous 0,86 : douteux**. Mieux vaut une case muette qu'une prononciation fausse.
-- Défauts connus de la voix :
-  - ر entendu ل : essayer `"r": [1.0, 1.5, 2.0]` ;
-  - voyelle avant une chadda perdue (le script remet la chadda d'abord) ;
-  - tanwîn mal lu (corrigé dans `spoken_text`) ;
-  - le تْ final parfois avalé.
-- Conjugueur : l'audio de chaque case est dans `grammar.json` → `conjugueur.audio`. Pour « il » au passé, c'est l'audio du mot.
-- La voix ne prononce pas bien ث (on entend « s ») : ne pas générer d'audio avec ث sans le faire valider.
-- Mots de la semaine 11 restés muets (prononciation douteuse) : أُمٌّ, يَدٌ, بَعْدَ, مَعَ, مَرَّةٌ (entendu « marrâtun », trop proche du pluriel), كَثِيرٌ (ث) et ـهُ / ـهَا. Pour les noms à tanwîn, `best_of.py` note mieux avec `"check"` écrit comme on l'entend (`"ولدن"` pour وَلَدٌ).
-- 15 cases du conjugueur sont muettes aujourd'hui :
-  - كَتَبَتْ ;
-  - كَسَرَ : tu (fille) au présent ;
-  - جَلَسَ : جَلَسَتَا, جَلَسْتُنَّ ;
-  - سَجَدَ : سَجَدْتَ, سَجَدْتُ, سَجَدُوا, سَجَدْتُنَّ ;
-  - مَسَحَ : مَسَحَا, مَسَحَتَا ;
-  - بَخِلَ : بَخِلَتْ, بَخِلْتُ, بَخِلْنَ, بَخِلْتُمْ, بَخِلْتُنَّ.
+- **Voix principale depuis le 19 décembre 2026 : SILMA TTS** (validée par Sammy), scripts dans `tools/silma/` :
+  - `python tools/silma/gen.py <prises> <éléments.json> --takes 2` : éléments `[{"id", "say", "person"?, "check"?}]`, une prise ≈ 17 à 25 s sur 2 cœurs ; `--k0 2 --seed0 1010` pour des prises de plus avec d'autres graines (une graine donnée redonne la même prise) ;
+  - `python tools/silma/pick.py <prises> <éléments.json> <sortie>` (avec `PYTHONPATH=tools`) : Whisper note chaque prise comme `best_of.py`, saute les prises muettes, pénalise une fin coupée, encode en AAC ;
+  - installation et accès réseau : en-tête de `gen.py` (Python 3.12 avec uv ; huggingface.co autorisé dans les paramètres de l'organisation Volta Groupe).
+- Réglages importants de `gen.py` :
+  - **voyelle finale gardée** : SILMA remplace par défaut la dernière voyelle par un soukoun (prononciation de pause), ce qui rendait كَتَبْتُ, كَتَبْتَ et كَتَبْتِ identiques ; `normalize_last_word` est neutralisé ;
+  - **vitesse 0,75** : sinon le tanwîn final (كِتَابٌ, أُمٌّ) est coupé, et c'est plus clair pour apprendre ;
+  - référence = 4,8 premières secondes de la voix de la démo + 0,3 s de silence (`tools/silma/ref.wav`), passée sans le prétraitement de SILMA (qui ajoute 1 s de silence et coupe la fin des mots isolés) ;
+  - textes déjà vocalisés : `force_tashkeel=False`, pas de normaliseur ; pour un tanwîn, `check` écrit comme on l'entend (`ولدن`).
+- Règle de remplacement (`tools/silma/apply.py`) : note ≥ 0,86 → nouvelle voix ; sinon, s'il existait un audio, la nouvelle voix doit faire au moins aussi bien que l'ancienne réécoutée par Whisper ; une case muette ne prend la nouvelle voix qu'à 0,67 pour un mot isolé, 0,86 pour une forme conjuguée.
+- Résultat du 19 décembre : 256 sons refaits avec SILMA, 33 gardent l'ancienne voix Piper (surtout le duel : كَتَبَا, سَجَدَتَا… entendus sans le ā final par Whisper ; et بَخِلَ, entendu avec ح), 8 cases du conjugueur restent muettes : جَلَسَتَا, مَسَحَا, مَسَحَتَا, بَخِلَتْ, بَخِلْتُ, بَخِلْنَ, بَخِلْتُمْ, بَخِلْتُنَّ. Les verbes du tableau 1 ont maintenant un son pour le passé (`audio`) et un pour le présent (`presAudio`) ; leur champ `say` (qui disait les deux) a été retiré.
+- Ancienne voix, en secours : **Piper « miro V2 »** (`tools/generate_audio.py`, `tools/best_of.py`). Prérequis : `espeak-ng`, `ffmpeg`, `pip install onnx onnxruntime soundfile numpy sherpa-onnx`. Champ `say` quand la prononciation doit différer de l'écriture pour cette voix (`دِيكُنْ`, `نَبِيْيُنْ`) ; SILMA lit `ar`. Défauts connus de Piper : ر entendu ل, voyelle avant une chadda perdue, tanwîn mal lu, تْ final avalé, ث entendu « s ».
+- Conjugueur : l'audio de chaque case est dans `grammar.json` → `conjugueur.audio` ; pour « il » au passé, c'est l'audio du mot. **Mieux vaut une case muette qu'une prononciation fausse.**
+- Toujours muet : ـهُ / ـهَا (suffixe seul, rien à prononcer).
 
 ## Notifications
 
@@ -169,12 +165,5 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 ## Questions en attente pour Sammy
 
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?
-- Les cases du conjugueur restées muettes : réessayer avec d'autres réglages, ou les laisser ainsi.
-- **Voix SILMA TTS** : validée par Sammy le 17 décembre sur la démo (« nettement meilleure »). Accès à huggingface.co ouvert le 18 décembre (Paramètres de l'organisation Volta Groupe > Capacités > Exécution de code > Domaines supplémentaires autorisés : `huggingface.co`, `*.huggingface.co`, `*.hf.co`). Scripts dans `tools/silma/` (`gen.py` génère les prises, `pick.py` garde la meilleure avec Whisper et encode en AAC). Points appris :
-  - la voix de référence de la démo dure 8,5 s : SILMA la coupe et lance un gros Whisper (mémoire saturée) ; on utilise ses 4,8 premières secondes (`tools/silma/ref.wav`) ;
-  - le prétraitement de SILMA ajoute 1 s de silence après la référence, et la fin des mots isolés est alors coupée (كَتَبَتْ → « كتب ») : `gen.py` passe la référence telle quelle ;
-  - `force_tashkeel=False` et sans normaliseur : nos textes sont déjà vocalisés ;
-  - environ 20 s par prise sur 2 cœurs (16 étapes, comme la démo) ; tout régénérer (≈ 250 fichiers, 2 prises) prend environ 3 heures ;
-  - Whisper juge mal les mots isolés très courts (أُمٌّ entendu « أ ») : l'écoute de Sammy fait foi.
-  Le 18 décembre, page d'écoute de 20 exemples (artefact « Nouvelle voix arabe : écoute ») envoyée à Sammy. **En attente de son avis** avant de tout générer et de remplacer `audio/`. Si c'est validé : une prise séparée pour le passé et le présent des verbes du tableau 1 (champ à ajouter, par exemple `presAudio`, à lire dans `formsGrid`), au lieu d'un seul son qui dit les deux.
+- Voix SILMA : Sammy n'a pas noté la page d'écoute, il a dit « Go pour la suite » (18 décembre). Lui signaler les 33 sons gardés en ancienne voix et les 8 cases muettes ; s'il entend un son faux, le refaire avec d'autres graines (`--k0`, `--seed0`) ou le remettre muet.
 - Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.
