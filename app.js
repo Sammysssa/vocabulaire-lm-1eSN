@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.18.1';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
@@ -144,7 +144,7 @@ const Store = {
       root: w.root || '', plural: w.plural || '', example: w.example || '', note: w.note || '',
       week: Number(w.week) || 1, audio: w.audio || '', createdAt: i,
       type: w.type || '', pc: w.pc || null, fr_plural: w.fr_plural || '', added: w.added || '', trans: !!w.trans,
-      pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss, say: w.say || '', presAudio: w.presAudio || ''
+      pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss, say: w.say || '', presAudio: w.presAudio || '', frPast: w.frPast || '', frPres: w.frPres || '', frPlural: w.frPlural || ''
     }));
     this.rebuild();
     await Promise.all([loadGrammar(), loadDevoirs()]);
@@ -1435,13 +1435,18 @@ function frBlock(w){ return '<p class="fr big">' + esc(w.fr) + '</p>'; }
    past and present of a verb (كَانَ / يَكُونُ). The card shows them side by side, in big,
    and asks for the one that is hidden. */
 function wordForms(w){
-  if (w.type === 'verbe' && w.pres) return { verb: true, labels: ['Passé', 'Présent'], ar: [w.ar, w.pres] };
-  if (w.plural) return { verb: false, labels: ['Singulier', 'Pluriel'], ar: [w.ar, w.plural] };
+  /* fr : la traduction exacte de chaque forme (« il était » et « il est », « une mère » et « des mères »). */
+  if (w.type === 'verbe' && w.pres) return { verb: true, labels: ['Passé', 'Présent'], ar: [w.ar, w.pres],
+    fr: [w.frPast || (w.pc && w.pc['3m']) || '', w.frPres || (w.pr && w.pr['3m']) || ''] };
+  if (w.plural) return { verb: false, labels: ['Singulier', 'Pluriel'], ar: [w.ar, w.plural], fr: [w.fr, w.frPlural || ''] };
   return null;
 }
+/* Sens général en haut de la carte : « être » plutôt que « être (il était) », chaque case ayant sa traduction. */
+function frMain(w, F){ return F && F.verb && F.fr[0] ? w.fr.replace(/\s*\([^)]*\)\s*$/, '') : w.fr; }
 /* One recording says both forms (كَانَ، يَكُونُ): its button only appears once both are shown. */
 function audioBoth(w){ return !!(w.audio && w.pres && w.say && w.say.includes(w.pres)); }
-function formsGrid(w, F, vis){
+function formsGrid(w, F, vis, frVis){
+  frVis = frVis || vis;
   const both = audioBoth(w);
   const cells = F.ar.map((ar, i) => {
     let spk = '';
@@ -1452,7 +1457,8 @@ function formsGrid(w, F, vis){
         if (src) spk = '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(src) + '" aria-label="Écouter le présent">' + ICON.speaker + '</button>';
       }
     }
-    return '<div class="form-cell' + (vis[i] ? '' : ' ask') + '"><span class="form-k" dir="ltr">' + F.labels[i] + '</span>' +
+    const fr = frVis[i] && F.fr[i] ? '<span class="form-fr" dir="ltr">' + esc(F.fr[i]) + '</span>' : '';
+    return '<div class="form-cell' + (vis[i] ? '' : ' ask') + '"><span class="form-k" dir="ltr">' + F.labels[i] + '</span>' + fr +
       (vis[i] ? '<p class="ar form-ar" lang="ar" dir="rtl">' + esc(ar) + '</p>' + spk : '<p class="form-q"><span aria-hidden="true">?</span><span class="sr">À trouver</span></p>') + '</div>';
   }).join('');
   return '<div class="forms" dir="rtl">' + cells + '</div>' + (both && vis.every(Boolean) ? '<div class="forms-spk">' + speakerHtml(w) + '</div>' : '');
@@ -1467,10 +1473,11 @@ function cardFaces(w, dir, open){
   const F = wordForms(w);
   if (!F) return { q: dir === 'arfr' ? 'Que veut dire ce mot ?' : 'Comment dit-on en arabe ?',
     front: dir === 'arfr' ? arBlock(w) : frBlock(w), back: (dir === 'arfr' ? frBlock(w) : arBlock(w)) + details(w) };
+  const main = '<p class="fr big">' + esc(frMain(w, F)) + '</p>';
   if (dir === 'arfr') return { forms: F, q: F.verb ? 'Son sens et son présent ?' : 'Son sens et son pluriel ?',
-    front: formsGrid(w, F, [true, open]), back: frBlock(w) + details(w, true) };
+    front: formsGrid(w, F, [true, open], [open, open]), back: main + details(w, true) };
   return { forms: F, q: F.verb ? 'Passé et présent ?' : 'Singulier et pluriel ?',
-    front: frBlock(w) + formsGrid(w, F, [open, open]), back: details(w, true) };
+    front: main + formsGrid(w, F, [open, open], [true, true]), back: details(w, true) };
 }
 function details(w, noPlural){
   const rows = [['Racine', w.root, 'ar'], ['Pluriel', noPlural ? '' : w.plural, 'ar'], ['Exemple', w.example, 'auto'], ['Note', w.note, 'auto']].filter(r => r[1]);
@@ -1814,7 +1821,7 @@ function renderDetail(){
     '<button type="button" class="btn text" data-action="close-detail">Retour</button>' +
     '<div class="sheet card still compact detail-card">' +
       '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span></p>' +
-      (wordForms(w) ? '<div class="face front">' + formsGrid(w, wordForms(w), [true, true]) + frBlock(w) + '</div>' + details(w, true)
+      (wordForms(w) ? '<div class="face front">' + formsGrid(w, wordForms(w), [true, true]) + '<p class="fr big">' + esc(frMain(w, wordForms(w))) + '</p></div>' + details(w, true)
         : '<div class="face front">' + arBlock(w) + frBlock(w) + '</div>' + details(w)) +
     '</div>' +
     '<div class="track"><span class="label">Prochaines révisions</span><ul>' +
