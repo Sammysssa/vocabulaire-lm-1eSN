@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.18.1';
+const APP_VERSION = '1.18.2';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
@@ -144,7 +144,7 @@ const Store = {
       root: w.root || '', plural: w.plural || '', example: w.example || '', note: w.note || '',
       week: Number(w.week) || 1, audio: w.audio || '', createdAt: i,
       type: w.type || '', pc: w.pc || null, fr_plural: w.fr_plural || '', added: w.added || '', trans: !!w.trans,
-      pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss, say: w.say || '', presAudio: w.presAudio || '', frPast: w.frPast || '', frPres: w.frPres || '', frPlural: w.frPlural || ''
+      pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss, say: w.say || '', presAudio: w.presAudio || '', pluralAudio: w.pluralAudio || '', frPast: w.frPast || '', frPres: w.frPres || '', frPlural: w.frPlural || ''
     }));
     this.rebuild();
     await Promise.all([loadGrammar(), loadDevoirs()]);
@@ -554,11 +554,20 @@ function parisParts(t){
   const p = {}; parts.forEach(x => { p[x.type] = x.value; });
   return { y: +p.year, m: +p.month, d: +p.day, h: +p.hour, min: +p.minute, s: +p.second, dow: WEEKDAYS.indexOf(p.weekday) };
 }
+/* Lundis sans cours (vacances) : la semaine ne repart pas ce jour-là, elle continue jusqu'au cours suivant.
+   Le classement et les badges « Nouveau » courent donc du 14 décembre 2026 au 4 janvier 2027. */
+const NO_CLASS_MONDAYS = ['2026-12-21', '2026-12-28'];
+function addDaysKey(key, n){
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
 function weekKey(t){
   const p = parisParts(t);
   let back = p.dow;
   if (p.dow === 0 && p.h < WEEK_START_HOUR) back = 7;
-  return new Date(Date.UTC(p.y, p.m - 1, p.d - back)).toISOString().slice(0, 10);
+  let key = new Date(Date.UTC(p.y, p.m - 1, p.d - back)).toISOString().slice(0, 10);
+  while (NO_CLASS_MONDAYS.includes(key)) key = addDaysKey(key, -7);
+  return key;
 }
 function parisTime(y, m, d, h){
   /* Timestamp of a Paris wall-clock time (handles summer and winter time). */
@@ -570,8 +579,10 @@ function parisTime(y, m, d, h){
   return guess;
 }
 function weekEnd(t){
-  const [y, m, d] = weekKey(t).split('-').map(Number);
-  return parisTime(y, m, d + 7, WEEK_START_HOUR);
+  let next = addDaysKey(weekKey(t), 7);
+  while (NO_CLASS_MONDAYS.includes(next)) next = addDaysKey(next, 7);
+  const [y, m, d] = next.split('-').map(Number);
+  return parisTime(y, m, d, WEEK_START_HOUR);
 }
 function fmtCountdown(ms){
   const min = Math.max(0, Math.round(ms / 60000));
@@ -670,7 +681,7 @@ function lbSection(){
     '<div class="field"><span class="label sr" id="lbPeriodL">Période</span>' + seg('lbperiod', LB.period, [['week', 'Cette semaine'], ['total', 'Depuis le début']], 'lbPeriodL') + '</div>' +
     '<div class="field"><span class="label sr" id="lbMetricL">Critère</span>' + seg('lbmetric', LB.metric, [['secs', 'Temps de révision'], ['points', 'Points']], 'lbMetricL') + '</div>' +
     list +
-    '<p class="hint">' + (LB.metric === 'points' ? '1 point par carte réussie en révision, 2 points par bonne réponse en examen et en grammaire. ' : 'Temps passé à réviser, faire défiler, passer des examens ou faire de la grammaire. ') + 'Le classement de la semaine s’arrête chaque lundi à 19 h (heure de Paris), puis repart à zéro.</p>' +
+    '<p class="hint">' + (LB.metric === 'points' ? '1 point par carte réussie en révision, 2 points par bonne réponse en examen et en grammaire. ' : 'Temps passé à réviser, faire défiler, passer des examens ou faire de la grammaire. ') + 'Le classement de la semaine s’arrête chaque lundi de cours à 19 h (heure de Paris), puis repart à zéro. Pendant les vacances, il continue jusqu’à la reprise.</p>' +
     '<p class="hint">' + (lbJoined() ? 'Tu apparais sous le pseudo « ' + esc(lbName()) + ' ». ' : 'Tu n’apparais pas dans le classement. ') + '<button type="button" class="btn text inline" data-action="go-lb-settings">Modifier dans les réglages</button></p>' +
     '</div>';
 }
@@ -1137,7 +1148,7 @@ function offlineFiles(){
     if (Array.isArray(x)) x.forEach(walk);
     else if (x && typeof x === 'object') for (const v of Object.values(x)){ if (typeof v === 'string' && /^audio\/[\w.-]+\.mp4$/.test(v)) set.add(v); else walk(v); }
   };
-  state.words.forEach(w => { if (w.audio) set.add(w.audio); if (w.presAudio) set.add(w.presAudio); });
+  state.words.forEach(w => { if (w.audio) set.add(w.audio); if (w.presAudio) set.add(w.presAudio); if (w.pluralAudio) set.add(w.pluralAudio); });
   walk(state.grammar);
   return [...set].concat(FONT_FILES);
 }
@@ -1452,9 +1463,9 @@ function formsGrid(w, F, vis, frVis){
     let spk = '';
     if (vis[i] && !both){
       if (i === 0) spk = speakerHtml(w);
-      else if (F.verb){
-        const src = w.presAudio || conjAudio(w, 'p3m');
-        if (src) spk = '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(src) + '" aria-label="Écouter le présent">' + ICON.speaker + '</button>';
+      else {
+        const src = F.verb ? (w.presAudio || conjAudio(w, 'p3m')) : w.pluralAudio;
+        if (src) spk = '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(src) + '" aria-label="Écouter ' + (F.verb ? 'le présent' : 'le pluriel') + '">' + ICON.speaker + '</button>';
       }
     }
     const fr = frVis[i] && F.fr[i] ? '<span class="form-fr" dir="ltr">' + esc(F.fr[i]) + '</span>' : '';

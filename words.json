@@ -49,6 +49,7 @@
       "frPlural": "des livres",
       "root": "ك ت ب",
       "audio": "audio/s1-kitab.mp4",
+      "pluralAudio": "audio/s1-kitab-pl.mp4",
       "type": "nom",
       "plural": "كُتُبٌ",
       "fr_plural": "livres"
@@ -456,7 +457,8 @@
       "type": "adjectif",
       "plural": "صِغَارٌ",
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-saghir.mp4"
+      "audio": "audio/s11-saghir.mp4",
+      "pluralAudio": "audio/s11-saghir-pl.mp4"
     },
     {
       "id": "s11-umm",
@@ -468,7 +470,8 @@
       "type": "nom",
       "plural": "أُمَّهَاتٌ",
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-umm.mp4"
+      "audio": "audio/s11-umm.mp4",
+      "pluralAudio": "audio/s11-umm-pl.mp4"
     },
     {
       "id": "s11-hu-ha",
@@ -557,7 +560,8 @@
       "type": "nom",
       "plural": "أَوْلَادٌ",
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-walad.mp4"
+      "audio": "audio/s11-walad.mp4",
+      "pluralAudio": "audio/s11-walad-pl.mp4"
     },
     {
       "id": "s11-maa",
@@ -635,7 +639,8 @@
       "plural": "مَرَّاتٌ",
       "noPoss": true,
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-marra.mp4"
+      "audio": "audio/s11-marra.mp4",
+      "pluralAudio": "audio/s11-marra-pl.mp4"
     },
     {
       "id": "s11-yad",
@@ -648,7 +653,8 @@
       "plural": "أَيْدٍ",
       "note": "يَدٌ est féminin, même sans ة.",
       "added": "2026-12-16T08:00:00+01:00",
-      "audio": "audio/s11-yad.mp4"
+      "audio": "audio/s11-yad.mp4",
+      "pluralAudio": "audio/s11-yad-pl.mp4"
     },
     {
       "id": "s11-dara",

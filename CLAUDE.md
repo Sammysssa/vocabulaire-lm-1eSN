@@ -44,7 +44,7 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 
-## L'app aujourd'hui (version 1.18.1)
+## L'app aujourd'hui (version 1.18.2)
 
 Nom affiché : **Révisions La Madrassa** (« Révisions LM » sous l'icône, مُرَاجَعَة dans l'en-tête), depuis le 15 décembre 2026. L'adresse et le dépôt gardent `vocabulaire-lm-1eSN`. Icône (choisie par Sammy le 15 décembre) : livre ouvert blanc avec marque-page rouge et « LM », sur fond bleu `#1F3E94` ; version maskable réduite dans le cercle central ; `icons/badge-96.png` = livre blanc sur fond transparent pour la barre de notification Android.
 
@@ -73,7 +73,7 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 
 - **Coran** (semaine 11) : leçon `waqf`, « Les signes d'arrêt et de liaison » (م، قلى، ج، صلى، لا, le petit س, les points ∴ ∴, ۩ et ۞), 14 questions. Bloc de leçon `signs` : `mark`, `tone` (`stop` rouge, `wait` orange, `go` vert, `pause` bleu, `info` gris), `name`, `ar`, `fr`.
 
-**Vacances de Noël 2026** : pas de cours le 21 et le 28 décembre, reprise le lundi 4 janvier 2027. La classe passe en **2e année** : Coran (Al-Fâtiha, An-Nâs, An-Naba), Atalamou 3 (livre orange, textes de lecture), Tarbiya (livre vert).
+**Vacances de Noël 2026** : pas de cours le 21 et le 28 décembre, reprise le lundi 4 janvier 2027. `NO_CLASS_MONDAYS` (app.js) liste les lundis sans cours : la semaine de l'app ne repart pas ces jours-là, donc le classement et les badges « Nouveau » courent du 14 décembre au 4 janvier 19 h (demande de Sammy du 20 décembre). À compléter à chaque vacances, en même temps que `sauf` dans `tools/campagnes.json`. La classe passe en **2e année** : Coran (Al-Fâtiha, An-Nâs, An-Naba), Atalamou 3 (livre orange, textes de lecture), Tarbiya (livre vert).
 
 **2e année, semaine 11 (pour le 4 janvier)** :
 - vocabulaire : le tableau 1 (جَدْوَلٌ ١) d'Atalamou 3, page 8 : 28 mots, dont 27 nouveaux (`s11-…` ; أَكَلَ / يَأْكُلُ était déjà `s4-akala`). Les verbes irréguliers ont leur passé dans `ar` et leur présent dans `pres` (كَانَ et يَكُونُ, مَاتَ et يَمُوتُ, أَحَبَّ et يُحِبُّ, عَلَّمَ et يُعَلِّمُ, دَارَ et يَدُورُ, تَزَوَّجَ et يَتَزَوَّجُ). Ils n'ont pas de `pc` : ce sont des cartes de vocabulaire, sans exercice de conjugaison (`grammarVerbs()` ne garde que les verbes qui ont `pc`). Pluriels dans `plural` ;
@@ -147,7 +147,7 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
   - référence = 4,8 premières secondes de la voix de la démo + 0,3 s de silence (`tools/silma/ref.wav`), passée sans le prétraitement de SILMA (qui ajoute 1 s de silence et coupe la fin des mots isolés) ;
   - textes déjà vocalisés : `force_tashkeel=False`, pas de normaliseur ; pour un tanwîn, `check` écrit comme on l'entend (`ولدن`).
 - Règle de remplacement (`tools/silma/apply.py`) : note ≥ 0,86 → nouvelle voix ; sinon, s'il existait un audio, la nouvelle voix doit faire au moins aussi bien que l'ancienne réécoutée par Whisper ; une case muette ne prend la nouvelle voix qu'à 0,67 pour un mot isolé, 0,86 pour une forme conjuguée.
-- Résultat du 19 décembre : 256 sons refaits avec SILMA, 33 gardent l'ancienne voix Piper (surtout le duel : كَتَبَا, سَجَدَتَا… entendus sans le ā final par Whisper ; et بَخِلَ, entendu avec ح), 8 cases du conjugueur restent muettes : جَلَسَتَا, مَسَحَا, مَسَحَتَا, بَخِلَتْ, بَخِلْتُ, بَخِلْنَ, بَخِلْتُمْ, بَخِلْتُنَّ. Les verbes du tableau 1 ont maintenant un son pour le passé (`audio`) et un pour le présent (`presAudio`) ; leur champ `say` (qui disait les deux) a été retiré.
+- Résultat du 19 décembre : 256 sons refaits avec SILMA, 33 gardent l'ancienne voix Piper (surtout le duel : كَتَبَا, سَجَدَتَا… entendus sans le ā final par Whisper ; et بَخِلَ, entendu avec ح), 8 cases du conjugueur restent muettes : جَلَسَتَا, مَسَحَا, مَسَحَتَا, بَخِلَتْ, بَخِلْتُ, بَخِلْنَ, بَخِلْتُمْ, بَخِلْتُنَّ. Les verbes du tableau 1 ont maintenant un son pour le passé (`audio`) et un pour le présent (`presAudio`) ; leur champ `say` (qui disait les deux) a été retiré. Le 20 décembre, les 6 pluriels ont reçu leur son (`pluralAudio`, `audio/<id>-pl.mp4`) : **chaque mot à deux formes doit avoir deux sons**, à vérifier à chaque nouveau mot (une forme sans son = remarque de Sammy).
 - Ancienne voix, en secours : **Piper « miro V2 »** (`tools/generate_audio.py`, `tools/best_of.py`). Prérequis : `espeak-ng`, `ffmpeg`, `pip install onnx onnxruntime soundfile numpy sherpa-onnx`. Champ `say` quand la prononciation doit différer de l'écriture pour cette voix (`دِيكُنْ`, `نَبِيْيُنْ`) ; SILMA lit `ar`. Défauts connus de Piper : ر entendu ل, voyelle avant une chadda perdue, tanwîn mal lu, تْ final avalé, ث entendu « s ».
 - Conjugueur : l'audio de chaque case est dans `grammar.json` → `conjugueur.audio` ; pour « il » au passé, c'est l'audio du mot. **Mieux vaut une case muette qu'une prononciation fausse.**
 - Toujours muet : ـهُ / ـهَا (suffixe seul, rien à prononcer).
