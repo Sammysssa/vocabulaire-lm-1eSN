@@ -222,7 +222,7 @@ Liens directs : `#pratique`, `#traduction`, `#feuille-blanche`, `#alphabet`, `#d
 
 Dans Pratique, « Les textes du livre » fait écouter un texte phrase par phrase (enchaîner, répéter, boucle, trois vitesses), le fait comprendre (traduction, sens de chaque mot bleu), puis le fait lire au chrono. Lien direct : `#lecture` ou `#lecture-<id>`.
 
-Le site et le dépôt sont publics, et ces textes viennent du livre : ils sont **chiffrés**. `lecture.json` ne contient que les titres, et `lecture/<id>.bin` (texte et sons) ne s'ouvre qu'avec le **code de classe**. L'élève le tape une fois, ou touche le lien d'invitation `…/#classe-XXXXX-XXXXX` ; l'accès suit ensuite son compte sur ses autres appareils. Sur iPhone, un lien ouvre Safari et non l'app installée : sans compte, le code se tape dans l'app.
+Le site et le dépôt sont publics, et ces textes viennent du livre : ils sont **chiffrés**. `lecture.json` ne contient que les titres, et `lecture/<id>.bin` (texte et sons) ne s'ouvre qu'avec le **code de classe**. L'app demande aussi d'**être connecté**. L'élève tape le code une fois, ou touche le lien d'invitation `…/#classe-XXXXX-XXXXX` (s'il n'est pas connecté, le code attend la connexion) ; l'accès est rangé dans son compte (`profile.classe`) et le suit sur tous ses appareils, y compris de Safari à l'app installée sur iPhone. La connexion est vérifiée par l'app, pas par le serveur : la vraie protection du fichier reste le chiffrement, donc le code.
 
 - **Ne mets jamais dans le dépôt** le code, ni le dossier source (texte en clair et sons).
 - Ajouter un texte : préparer un dossier hors du dépôt (`texte.json`, puis un son par phrase `p01.mp3`, `p02.mp3`…), lancer `CODE=XXXXX-XXXXX node tools/lecture.mjs <dossier>`, puis `node tools/empreintes.mjs`.

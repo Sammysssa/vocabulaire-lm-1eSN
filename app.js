@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.20.0';
+const APP_VERSION = '1.20.1';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g');   /* « g » : question de grammaire ratée, voir gramNote() */
@@ -252,7 +252,7 @@ const Cloud = {
     if (d.type === 'disabled') this.status = 'disabled';
     else if (d.type === 'unavailable') this.status = 'unavailable';
     else if (d.type === 'ready'){ this.status = 'ready'; detectPush(); }
-    else if (d.type === 'user'){ this.onUser(d.user); d.syncFrom = this.syncFrom(d.user); Reports.admin = false; Reports.list = null; if (d.user) setTimeout(checkAdmin, 500); }
+    else if (d.type === 'user'){ this.onUser(d.user); d.syncFrom = this.syncFrom(d.user); Reports.admin = false; Reports.list = null; if (d.user) setTimeout(checkAdmin, 500); setTimeout(lecOnUser, 0); }
     else if (d.type === 'progress'){ this.notif = d.notif || null; this.profile = d.profile || null; this.profileLoaded = true; ensureLbProfile(); lecFromAccount(); return this.onProgress(d.progress || {}, Number(d.resetAt) || 0); }
     else if (d.type === 'sessions') return this.onSessions(d.sessions || [], d);
     else if (d.type === 'savedat-refused'){ lsSet(K_SESS_SYNC, 'off'); return; }
@@ -260,7 +260,7 @@ const Cloud = {
     refreshCloudUi();
   },
   onUser(user){
-    this.user = user; this.linked = false; this.sessionsLinked = false; this.synced = false; this.notif = null; this.profile = null; this.profileLoaded = false; Push.refreshed = false; LB.list = null;
+    this.user = user; this.known = true; this.linked = false; this.sessionsLinked = false; this.synced = false; this.notif = null; this.profile = null; this.profileLoaded = false; Push.refreshed = false; LB.list = null;
     if (user){
       const last = lsGet(K_UID);
       this.replace = !!(last && last !== user.uid);
@@ -3165,7 +3165,7 @@ function playSrc(src, btn){
 
 /* "New" announcement, shown once per announcement id (change ANNOUNCE.id for the next one). */
 const ANNOUNCE = { id: '2026-12-v120', ar: 'اِقْرَأْ', title: 'L’app fait peau neuve',
-  text: 'Ta révision du jour est en haut de l’accueil. Tes erreurs de grammaire reviennent maintenant les jours suivants. Et le texte 1 d’Atalamou 3 s’écoute phrase par phrase dans Pratique, avec le code de la classe.',
+  text: 'Ta révision du jour est en haut de l’accueil. Tes erreurs de grammaire reviennent maintenant les jours suivants. Et le texte 1 d’Atalamou 3 s’écoute phrase par phrase dans Pratique, avec ton compte et le code de la classe.',
   tab: 'review' };
 const K_ANNOUNCE = LS + 'announce-seen';
 function maybeAnnounceGrammar(){
@@ -3559,7 +3559,9 @@ function chronoStop(){
 
 /* -- Les textes du livre (lecture.json, lecture/<id>.bin), réservés à la classe --
       Le site est public : le texte et ses sons sont chiffrés, et s'ouvrent avec le code de classe (tools/lecture.mjs).
-      La clé tirée du code reste sur l'appareil, et dans le compte de l'élève pour ses autres appareils. */
+      Il faut aussi être connecté (demande de Sammy, 23 décembre) : la clé tirée du code est rangée dans le compte de
+      l'élève, et l'accès le suit sur ses autres appareils. La connexion est contrôlée par l'app ; la vraie protection
+      du fichier, c'est le chiffrement. */
 const K_CLASSE = LS + 'classe', K_LECTURE = LS + 'lecture';
 const LEC = { list: null, key: lsGet(K_CLASSE) || '', busy: false, error: '', id: '', tab: 'ecouter', data: {}, on: false, cur: 0, wait: 0, heard: new Set(), au: null, gloss: '' };
 const LEC_RATES = { '0.8': 'lente', '1': 'normale', '1.17': 'rapide' };
@@ -3585,12 +3587,22 @@ async function loadLecture(){
   } catch (e) { LEC.list = LEC.list || { textes: [] }; }
 }
 function lecLock(){ LEC.key = ''; LEC.data = {}; lsSet(K_CLASSE, ''); if (state.practice === 'lecture') render(); }
+/* Connecté ? Tant que Firebase n'a pas répondu (hors connexion, démarrage), on se fie au dernier compte de l'appareil. */
+function lecSigned(){ return Cloud.status === 'disabled' || !!Cloud.user || (!Cloud.known && !!lsGet(K_UID)); }
+function lecOnUser(){
+  if (Cloud.user && Cloud.replace){ LEC.key = ''; LEC.data = {}; lsSet(K_CLASSE, ''); }   /* autre compte sur cet appareil */
+  if (!lecSigned()) lecStop();
+  const code = LEC.pending;
+  if (Cloud.user && code){ LEC.pending = ''; lecUnlock(code); return; }
+  if (state.loaded && state.tab === 'reader' && state.practice === 'lecture' && !state.session && !state.settings) render();
+}
 function lecTexts(){ return (LEC.list && LEC.list.textes) || []; }
 function lecFiles(){ return LEC.key ? lecTexts().map(x => 'lecture/' + x.id + '.bin') : []; }
 /* Le code tapé par l'élève (ou reçu dans un lien #classe-XXXXX-XXXXX) donne la clé ; le « témoin » dit s'il est bon. */
 async function lecUnlock(code){
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (LEC.busy) return false;
+  if (!lecSigned()){ LEC.pending = LEC.typed = code; if (state.practice === 'lecture') render(); return false; }
   if (code.length < 10){ LEC.error = 'Le code a 10 caractères, lettres et chiffres.'; render(); return false; }
   LEC.busy = true; LEC.error = ''; if (state.practice === 'lecture') render();
   try {
@@ -3599,7 +3611,7 @@ async function lecUnlock(code){
     const raw = toB64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unB64(LEC.list.sel), iterations: LEC.list.tours }, base, 256));
     await lecOpenBytes(unB64(LEC.list.temoin), raw);
     LEC.key = raw; lsSet(K_CLASSE, raw); lecToAccount(); warmAudioCache();
-    toast('Les textes de la classe sont ouverts sur cet appareil.');
+    toast('Les textes de la classe sont ouverts sur ton compte.');
     return true;
   } catch (e) {
     LEC.error = LEC.list && LEC.list.temoin ? 'Ce n’est pas le bon code. Vérifie chaque lettre, ou demande-le dans le groupe de la classe.' : 'Impossible de vérifier le code sans connexion.';
@@ -3633,16 +3645,18 @@ async function lecLoad(id){
 function lecTitle(x){ return x.livre + ', ' + x.court.replace(/^./, c => c.toLowerCase()); }
 function renderLecture(){
   const back = '<button type="button" class="btn text" data-action="practice-back">Retour</button>', texts = lecTexts();
-  if (!LEC.key){
+  const signed = lecSigned();
+  if (!LEC.key || !signed){
     const x = texts.find(y => y.id === LEC.id) || texts[0];
     setView('<section class="stack">' + back + '<h1 class="h1">Les textes du livre</h1>' +
       '<p class="lead">Écoute chaque phrase, comprends-la, puis lis le texte en moins d’une minute.</p>' +
       (x ? '<div class="sheet"><p class="sheet-meta"><span>' + esc(x.livre) + '</span><span>' + esc(x.court) + '</span></p><p class="ar lec-lock" lang="ar" dir="rtl">' + esc(x.titre) + '</p></div>' : '') +
+      (!signed ? '<p class="hint">Ces textes viennent du livre : ils sont réservés aux élèves de la classe. Connecte-toi' + (LEC.pending ? ' : ton code est gardé, tu n’auras pas à le retaper.' : ', puis tape le code de la classe.') + '</p><div class="field" id="accountBox">' + accountHtml() + '</div></section>' :
       '<form id="classeForm" class="field" novalidate><label class="label" for="classeCode">Code de la classe</label>' +
         '<input id="classeCode" class="input lec-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="XXXXX-XXXXX" value="' + esc(LEC.typed || '') + '">' +
         (LEC.error ? '<p class="err" role="alert">' + esc(LEC.error) + '</p>' : '') +
         '<button type="submit" class="btn primary big"' + (LEC.busy ? ' disabled' : '') + '>' + (LEC.busy ? 'Ouverture…' : 'Ouvrir les textes') + '</button></form>' +
-      '<p class="hint">Ces textes viennent du livre : ils sont réservés à la classe. Tu ne tapes le code qu’une fois. Si tu ne l’as pas, demande-le dans le groupe.</p></section>');
+      '<p class="hint">Tu ne tapes le code qu’une fois : ton compte le garde pour tous tes appareils. Si tu ne l’as pas, demande-le dans le groupe de la classe.</p></section>'));
     return;
   }
   if (!LEC.id && texts.length === 1) LEC.id = texts[0].id;

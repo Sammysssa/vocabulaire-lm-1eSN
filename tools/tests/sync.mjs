@@ -207,6 +207,14 @@ if (process.env.CODE){
   ok(!/classe/i.test(A.page.url()), 'le code disparaît de l’adresse');
   await B.open('u1');
   ok(await B.page.evaluate(() => !!window.__T.LEC.key), 'B les ouvre sans retaper le code');
+  const C = await device('C'); await C.open(null);
+  await C.page.evaluate(c => { localStorage.setItem('vocab-arabe-announce-seen', 'x'); document.querySelectorAll('#newFeature').forEach(e => e.remove()); window.__T.state.welcome = null; location.hash = '#classe-' + c; }, process.env.CODE); await C.page.waitForTimeout(2500);
+  ok(await C.page.evaluate(() => !window.__T.LEC.key && !!document.querySelector('#view #accountBox') && !document.querySelector('.lec-flow')), 'C, non connecté : le bon code ne suffit pas, l’app demande la connexion');
+  const event = user => C.page.evaluate(u => { window.dispatchEvent(new CustomEvent('vocab-cloud', { detail: { type: 'user', user: u } })); }, user);
+  await event({ uid: 'u3', email: 'u3@test', name: 'u3' }); await C.page.waitForSelector('.lec-flow', { timeout: 8000 }).catch(() => {});
+  ok(await C.page.evaluate(() => !!document.querySelector('.lec-flow')), 'C se connecte : le texte s’ouvre sans retaper le code');
+  await event(null); await C.page.waitForTimeout(400);
+  ok(await C.page.evaluate(() => !document.querySelector('.lec-flow') && !!document.querySelector('#view #accountBox')), 'C se déconnecte : le texte se referme');
 } else console.log('  (CODE=… pour tester aussi l’ouverture des textes)');
 
 await browser.close(); server.close();

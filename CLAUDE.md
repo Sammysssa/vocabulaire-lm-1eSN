@@ -47,7 +47,7 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 
-## L'app aujourd'hui (version 1.20.0)
+## L'app aujourd'hui (version 1.20.1)
 
 Nom affiché : **Révisions La Madrassa** (« Révisions LM » sous l'icône, مُرَاجَعَة dans l'en-tête), depuis le 15 décembre 2026. L'adresse et le dépôt gardent `vocabulaire-lm-1eSN`. Icône (choisie par Sammy le 15 décembre) : livre ouvert blanc avec marque-page rouge et « LM », sur fond bleu `#1F3E94` ; version maskable réduite dans le cercle central ; `icons/badge-96.png` = livre blanc sur fond transparent pour la barre de notification Android.
 
@@ -59,7 +59,7 @@ Depuis la 1.19 et la 1.20 (23 décembre, validées par Sammy : « Mets en place 
 - **erreurs de grammaire qui reviennent** : `gramNote`, `gramDue`, `startGrammarReview` ; clés `g:<leçon>:<question>` dans la progression, case `g` ; J+1, puis 3 et 7 jours, puis acquise. Séance de leçon `revue`. Le rappel du jour (`tools/send-reminders.mjs`) les compte et respecte le nombre de mots nouveaux (`notif.newPerDay`) ;
 - **premier accueil** (`renderWelcome`) : installer, compte, dix cartes ;
 - **Progrès** : série, niveau des mots, « À revoir », classement ; le reste dans « Voir le détail » (`#moreStats`) ;
-- **textes du livre** (Pratique, `renderLecture`, objet `LEC`) : Écouter, Comprendre, Chrono ; chiffrés, ouverts avec le code de classe ou le lien `#classe-<code>` ; la clé suit le compte (`profile.classe`). Premier texte : `a3-t1`.
+- **textes du livre** (Pratique, `renderLecture`, objet `LEC`) : Écouter, Comprendre, Chrono ; chiffrés, ouverts à un élève **connecté** (demande de Sammy, `lecSigned`) avec le code de classe ou le lien `#classe-<code>` ; la clé suit le compte (`profile.classe`). Premier texte : `a3-t1`.
 
 Autres éléments :
 - **cartes à deux formes** (demande de Sammy, 18 décembre) : un nom avec `plural` montre singulier et pluriel, un verbe avec `pres` passé et présent, côte à côte et en gros ; la forme à trouver est cachée sous un « ? » (la seconde en arabe → français, les deux en français → arabe). Chaque case porte sa traduction exacte (demande du 19 décembre) : `frPast` / `frPres` pour les verbes du tableau 1 (sinon `pc.3m` / `pr.3m`), `frPlural` pour les noms ; le haut de la carte montre le sens général sans parenthèse (« être »). Même affichage sur la fiche du mot ; en petit dans la liste et la feuille blanche ;
@@ -177,6 +177,6 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?
 - Voix SILMA : Sammy n'a pas noté la page d'écoute, il a dit « Go pour la suite » (18 décembre). Lui signaler les 33 sons gardés en ancienne voix et les 8 cases muettes ; s'il entend un son faux, le refaire avec d'autres graines (`--k0`, `--seed0`) ou le remettre muet.
-- Texte 1 d'Atalamou 3 : l'école est d'accord (Sammy, 23 décembre). Choix fait pour lui : fichier chiffré avec un code de classe plutôt que Firestore (pas de règles à changer, marche hors connexion, pas de lecture facturée) ; pas de compte obligatoire. Page privée d'origine : artefact « Texte 1 : lecture ». Lecture suivie avec SILMA : une phrase par prise, vitesse 0,88, fins de phrase à la pause (soukoun), formules ﷺ et رضي الله عنه écrites en entier.
+- Texte 1 d'Atalamou 3 : l'école est d'accord (Sammy, 23 décembre). Choix fait pour lui : fichier chiffré avec un code de classe plutôt que Firestore (pas de règles à changer, marche hors connexion, pas de lecture facturée). Connexion obligatoire en plus du code depuis la 1.20.1, contrôlée par l'app et non par le serveur. Page privée d'origine : artefact « Texte 1 : lecture ». Lecture suivie avec SILMA : une phrase par prise, vitesse 0,88, fins de phrase à la pause (soukoun), formules ﷺ et رضي الله عنه écrites en entier.
 - **À tester par Sammy sur un vrai iPhone** : ouverture, son en mode avion, premier accueil, lecture des textes. Tout a été vérifié sur téléphone simulé seulement.
 - Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.
