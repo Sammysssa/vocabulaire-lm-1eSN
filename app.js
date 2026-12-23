@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.22.0';
+const APP_VERSION = '1.22.1';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g');   /* « g » : question de grammaire ratée, voir gramNote() */
@@ -3727,10 +3727,10 @@ function lecWords(x, i, P, study){
   return h;
 }
 /* -- Réciter : l'élève lit à voix haute, l'app le suit mot à mot --
-      Le modèle d'écoute (ecoute/, 40 Mo) se télécharge une fois, à la demande, et tourne sur le téléphone : la voix
+      Le modèle d'écoute (ecoute/, 24 Mo à télécharger) se télécharge une fois, à la demande, et tourne sur le téléphone : la voix
       n'est ni envoyée ni gardée. Le calcul se fait dans un travailleur (ecoute/moteur.js), l'écran reste fluide. */
 const REC_FILES = { 'ecoute/modele.onnx': 24869045, 'ecoute/ort-wasm-simd-threaded.wasm': 14848852, 'ecoute/ort.wasm.min.mjs': 53684, 'ecoute/ort-wasm-simd-threaded.mjs': 24738, 'ecoute/modele.json': 4848 };
-const REC_FORM = { 'ﷺ': 'صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ' }, REC_MB = 40;
+const REC_FORM = { 'ﷺ': 'صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ' }, REC_MB = 24;      /* compressé par GitHub Pages ; 40 Mo une fois sur le téléphone */
 const REC = { have: null, pct: -1, w: null, ready: false, on: false, wait: false, mots: [], id: '', etat: null, fin: null, err: '', ctx: null, stream: null, lock: null, vol: 0, t0: 0 };
 const REC_MIC = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>', REC_STOP = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
 function recNow(){ return LEC.tab === 'reciter' ? lecNow() : null; }
@@ -3787,7 +3787,7 @@ function renderReciter(x, meta, top, P){
     setView('<section class="stack lecture"' + size + '>' + top + '<p class="lead">Lis le texte à voix haute : le mot que tu dis s’allume, et l’app note les mots à reprendre.</p>' +
       (REC.err ? '<p class="note" role="alert">' + esc(REC.err) + '</p>' : '') +
       (REC.pct >= 0 ? '<div class="rec-dl" role="status"><span class="dv-bar" aria-hidden="true"><span id="recBar" style="width:' + REC.pct + '%"></span></span><b>Téléchargement : <span id="recPct">' + REC.pct + ' %</span></b></div>' : '<button type="button" class="btn primary big" data-action="rec-dl">Télécharger l’écoute (' + REC_MB + ' Mo)</button>') +
-      '<p class="hint">Une seule fois, plutôt en Wi-Fi. Ensuite cela marche sans connexion, et ta voix reste sur ton téléphone : elle n’est ni envoyée ni gardée.</p>' + limits + '</section>');
+      '<p class="hint">Une seule fois, plutôt en Wi-Fi (40 Mo sur le téléphone). Ensuite cela marche sans connexion, et ta voix reste sur ton téléphone : elle n’est ni envoyée ni gardée.</p>' + limits + '</section>');
     return;
   }
   const tools = '<div class="lec-tools"><button type="button" class="btn small" data-action="lec-vow">' + (P.vow ? 'Sans voyelles' : 'Avec voyelles') + '</button>' +

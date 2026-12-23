@@ -44,20 +44,22 @@ function fbank(){
     pend = buf.slice(off); return out;
   };
 }
-/* 44,1 ou 48 kHz -> 16 kHz, avec un filtre pour ne pas replier les aigus. */
+/* 44,1 ou 48 kHz -> 16 kHz, avec un filtre pour ne pas replier les aigus. Les poids du filtre sont calculés une fois,
+   pour 64 décalages : sinon ce seul calcul prend autant de temps que le modèle. */
 function resampler(from){
   if (from === RATE) return x => x;
-  const ratio = from / RATE, cut = Math.min(1, RATE / from) * .95, taps = Math.ceil(16 / cut); let hist = new Float32Array(0), pos = 0;
+  const ratio = from / RATE, cut = Math.min(1, RATE / from) * .95, taps = Math.ceil(16 / cut), P = 64, W = 2 * taps; let hist = new Float32Array(0), pos = 0;
+  const poids = Array.from({ length: P + 1 }, (_, q) => { const w = new Float32Array(W); let n = 0; for (let i = 0; i < W; i++){ const d = i - taps + 1 - q / P, x = d * cut; n += w[i] = (x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x)) * (.5 + .5 * Math.cos(Math.PI * d / (taps + 1))); } return w.map(v => v / n); });
   return input => {
     const buf = new Float32Array(hist.length + input.length); buf.set(hist); buf.set(input, hist.length);
-    const out = [];
+    const out = new Float32Array(Math.max(0, Math.ceil((buf.length - taps - pos) / ratio))); let m = 0;
     for (; pos + taps < buf.length; pos += ratio){
-      const c = Math.floor(pos); let s = 0, n = 0;
-      for (let k = c - taps + 1; k <= c + taps; k++){ const x = (k - pos) * cut, h = (x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x)) * (.5 + .5 * Math.cos(Math.PI * (k - pos) / (taps + 1))); n += h; if (k >= 0) s += buf[k] * h; }
-      out.push(s / n);
+      const c = Math.floor(pos), w = poids[Math.round((pos - c) * P)], a = c - taps + 1; let s = 0;
+      for (let i = Math.max(0, -a); i < W; i++) s += buf[a + i] * w[i];
+      out[m++] = s;
     }
     const keep = Math.max(0, Math.floor(pos) - taps); hist = buf.slice(keep); pos -= keep;
-    return Float32Array.from(out);
+    return out.subarray(0, m);
   };
 }
 
