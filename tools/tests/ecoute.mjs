@@ -1,0 +1,39 @@
+/* Test du suivi de lecture (ecoute/suivi.js), avec des sons simulés : node tools/tests/ecoute.mjs
+   À lancer après toute modification de ecoute/. Les mesures sur de vraies voix sont dans le README. */
+import { readFile } from 'node:fs/promises';
+import { sons, mot, lecture, ids } from '../../ecoute/suivi.js';
+let bad = 0; const ok = (c, m) => { if (!c){ bad++; console.log('✗ ' + m); } };
+
+/* 1. Du texte aux sons. */
+const T = { 'كِتَابٌ': 'كiتAبuن كiتAب', 'كِتَابًا': 'كiتAبaن كiتAبA', 'مَدْرَسَةٌ': 'مaدرaسaتuن مaدرaسaه', 'الْقَلَمُ': 'لقaلaمu لقaلaم', 'الشَّمْسُ': 'شaمسu شaمس', 'وَالشَّمْسُ': 'وaشaمسu وaشaمس', 'بِالْقَلَمِ': 'بiلقaلaمi بiلقaلaم',
+  'اللَّهُ': 'لAهu لAه', 'لِلَّهِ': 'لiلAهi لiلAه', 'هَذَا': 'هAذA هAذA', 'ذَلِكَ': 'ذAلiكa ذAلiك', 'أُولَئِكَ': 'ءuلAءiكa ءuلAءiك', 'الرَّحْمَنِ': 'رaحمAنi رaحمAن', 'يَقُولُ': 'يaقUلu يaقUل', 'فِي': 'فI فI', 'بَيْتٌ': 'بaيتuن بaيت',
+  'كَتَبُوا': 'كaتaبU كaتaبU', 'آمَنَ': 'ءAمaنa ءAمaن', 'هُدًى': 'هuدaن هuدA', 'سَيِّدٌ': 'سaيiدuن سaيiد', 'هُوَ': 'هuوa هU', 'سَأَلَ': 'سaءaلa سaءaل' };
+for (const [w, x] of Object.entries(T)){ const m = mot(w); ok(m.plein + ' ' + m.arret === x, w + ' : ' + m.plein + ' ' + m.arret + ' au lieu de ' + x); }
+ok(mot('اذْهَبْ').debut === 'ءi' && mot('اكْتُبْ').debut === 'ءu' && mot('الْبَيْتُ').debut === 'ءa', 'alif d’union au début');
+ok(sons([['فِي', 'الْبَيْتِ']])[0][0][0] === 'فi', 'فِي devant ال : i court');
+
+/* 2. Le suivi. Une voix simulée : chaque son dure deux images, puis un court silence. */
+const P = ['أَكَلَ التَّاجِرُ الدَّجَاجَةَ', 'كَتَبَ الْكَاتِبُ كِتَابًا', 'فَتَحَ الْوَلَدُ الْبَابَ', 'ذَهَبَ الرَّجُلُ إِلَى السُّوقِ'].map(x => x.split(' ')), S = sons(P), M = P.flatMap((l, i) => l.map((w, j) => ({ w, formes: S[i][j] })));
+const img = k => { const r = new Float32Array(38).fill(-9); r[k] = -.02; return r; };
+const voix = txt => txt.split(' ').flatMap(x => x === '_' ? Array(15).fill(0).map(() => img(0)) : ids(x).flatMap(k => [img(k), img(k), img(0)]));
+const dit = L => L.map(i => M[i].formes[0]).join(' '), A = M.map((_, i) => i);
+const run = txt => { const L = lecture(M); let vus = []; for (const r of voix(txt)){ L.entendre(r); const e = L.etat(false); if (e.ici >= 0 && e.ici !== vus[vus.length - 1]) vus.push(e.ici); } const d = L.etat(false); return { o: L.etat(true).mots, vus, bout: d.bout }; };
+const etats = r => A.map(i => (r.o[i] || { s: 0 }).s).join('');
+const n = M.length, un = '1'.repeat(n); let r = run(dit(A) + ' _ _ _');
+ok(etats(r) === un, 'lecture juste : ' + etats(r)); ok(r.vus.join() === A.join(), 'surlignage dans l’ordre : ' + r.vus.join()); ok(r.bout, 'fin reconnue après un silence');
+r = run('_ ' + dit(A)); ok(r.vus[0] === 0 && etats(r) === un, 'silence avant de commencer');
+r = run(dit(A.filter(i => i !== 4))); ok(etats(r) === '1111311111111'.slice(0, n), 'mot sauté : ' + etats(r));
+r = run(dit(A.filter(i => i < 3 || i > 5))); ok(etats(r).startsWith('111333111'), 'phrase sautée : ' + etats(r));
+r = run(dit([3, 4, 5])); ok(etats(r) === '000111' + '0'.repeat(n - 6), 'commencer au milieu : ' + etats(r));
+r = run(dit([0, 1, 2, 3, 4]) + ' _ ' + dit([3, 4, 5, 6, 7, 8, 9, 10, 11, 12])); ok(etats(r) === un, 'phrase reprise du début : ' + etats(r));
+r = run(dit([0]) + ' تaت ' + dit(A.slice(1))); ok(etats(r) === un, 'hésitation avant un mot : ' + etats(r));
+r = run(dit([0, 1, 2, 3]) + ' مuعaلiمuنA ' + dit(A.slice(5))); ok(r.o[4] && r.o[4].s > 1 && etats(r).replace(/[234]/, '1') === un, 'mot remplacé par un autre : ' + etats(r));
+r = run(dit([0, 1, 2]) + ' كaتiبa ' + dit(A.slice(4))); ok(r.o[3].s === 2 && r.o[3].de === 'a' && r.o[3].a === 'i', 'voyelle fausse : ' + JSON.stringify(r.o[3]));
+r = run(dit([0]) + ' تAجiرa ' + dit(A.slice(2))); ok(r.o[1].s === 2, 'terminaison fausse : ' + JSON.stringify(r.o[1]));
+r = run('ءaكaل تAجiر دaجAجaه كaتaب ءaلكAتiب كiتAبA ' + dit(A.slice(6))); ok(etats(r) === un, 'mot à mot, avec arrêt sur chacun : ' + etats(r));
+
+/* 3. Les fichiers annoncés dans l'app existent, avec la bonne taille ; le modèle est l'original. */
+const root = new URL('../../', import.meta.url), app = await readFile(new URL('app.js', root), 'utf8'), list = eval('(' + /const REC_FILES = (\{[^}]*\})/.exec(app)[1] + ')');
+for (const [f, size] of Object.entries(list)){ const b = await readFile(new URL(f, root)).catch(() => null); ok(b && b.length === size, f + ' : ' + (b ? b.length : 'absent') + ' au lieu de ' + size); }
+const { createHash } = await import('node:crypto'), fiche = JSON.parse(await readFile(new URL('ecoute/modele.json', root))); ok(createHash('sha256').update(await readFile(new URL('ecoute/modele.onnx', root))).digest('hex') === fiche.sha256, 'empreinte du modèle');
+console.log(bad ? bad + ' erreur(s).' : 'Tout est bon.'); process.exit(bad ? 1 : 0);

@@ -856,3 +856,27 @@ main:has(.lec-dock) ~ .update-bar{ bottom:calc(160px + env(safe-area-inset-botto
 section.stack .cor-tools{ grid-template-columns:1fr auto; }
 .cor-li{ font-size:24px; color:var(--ink); white-space:nowrap; }
 #corTune .check{ margin-top:14px; }
+
+/* ---------- 1.22 : réciter, l'app suit la lecture ---------- */
+.rec-flow .w{ border-radius:7px; padding:.04em .06em; border-bottom:3px solid transparent; }
+.rec-flow .w.lu, .rec-flow .w.lu.fo{ color:var(--ink); }
+.rec-flow .w.ver{ color:var(--ink); border-bottom:3px dotted var(--margin); }
+.rec-flow .w.sau{ background:var(--margin-soft); border-bottom:3px dashed var(--margin); }
+.rec-flow .w.ici{ background:color-mix(in srgb, #F5D90A 42%, transparent); color:var(--text); }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rec-flow .w.ici{ background:color-mix(in srgb, #F5D90A 34%, transparent); } }
+:root[data-theme="dark"] .rec-flow .w.ici{ background:color-mix(in srgb, #F5D90A 34%, transparent); }
+.rec.on .rec-flow{ padding-top:8px; }
+.rec-row{ grid-template-columns:64px minmax(0,1fr); }
+.rec-row .go{ width:60px; height:60px; box-shadow:0 0 0 calc(var(--vol,0) * 9px) color-mix(in srgb, var(--ink) 28%, transparent); transition:box-shadow .12s linear; }
+.rec-row .go[data-k="stop"]{ background:var(--margin); border-color:var(--margin); color:#fff; box-shadow:0 0 0 calc(var(--vol,0) * 9px) color-mix(in srgb, var(--margin) 30%, transparent); }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rec-row .go[data-k="stop"]{ color:#10131A; } }
+:root[data-theme="dark"] .rec-row .go[data-k="stop"]{ color:#10131A; }
+.rec-dl{ display:grid; gap:8px; } .rec-dl .dv-bar span{ display:block; height:100%; transition:width .2s linear; }
+.rec-bilan{ background-image:none; padding:16px 18px; } .rec-bilan::before, .rec-bilan::after{ display:none; } .rec-bilan:focus{ outline:0; }
+.rec-bilan > p{ margin:6px 0 0; }
+.rec-list{ list-style:none; margin:10px 0 0; padding:0; }
+.rec-list li{ display:grid; grid-template-columns:44px minmax(0,1fr); gap:12px; align-items:center; border-top:1px solid var(--line); padding:8px 0; }
+.rec-list li p{ margin:0; line-height:1.35; display:flex; flex-wrap:wrap; align-items:center; gap:0 10px; }
+.rec-list .ar{ font-size:28px; line-height:1.7; color:var(--ink); }
+.rec-list span{ font-size:15px; }
+.rec-list .icon-btn.on{ background:var(--ink); color:var(--on-ink); border-color:var(--ink); }

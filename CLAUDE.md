@@ -45,10 +45,11 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `tools/best_of.py` | Plusieurs prises par texte, Whisper garde la plus claire (leçons, phrases, conjugaisons). |
 | `tools/send-reminders.mjs`, `tools/campagnes.json`, `.github/workflows/rappels.yml` | Notifications de rappel (GitHub Actions réveillé toutes les 15 min par cron-job.org ; la planification GitHub seule ne passait que ~3 fois par jour). |
 | `tools/tests/check.mjs` | Vérification automatique avant publication. |
+| `ecoute/`, `tools/tests/ecoute.mjs` | L'écoute de la lecture à voix haute (« Réciter ») et son test. Modèle Tilawa (MIT), sur le téléphone. Voir README, « Réciter ». |
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 
-## L'app aujourd'hui (version 1.21.0)
+## L'app aujourd'hui (version 1.22.0)
 
 Nom affiché : **Révisions La Madrassa** (« Révisions LM » sous l'icône, مُرَاجَعَة dans l'en-tête), depuis le 15 décembre 2026. L'adresse et le dépôt gardent `vocabulaire-lm-1eSN`. Icône (choisie par Sammy le 15 décembre) : livre ouvert blanc avec marque-page rouge et « LM », sur fond bleu `#1F3E94` ; version maskable réduite dans le cercle central ; `icons/badge-96.png` = livre blanc sur fond transparent pour la barre de notification Android.
 
@@ -62,6 +63,8 @@ Depuis la 1.19 et la 1.20 (23 décembre, validées par Sammy : « Mets en place 
 - **Progrès** : série, niveau des mots, « À revoir », classement ; le reste dans « Voir le détail » (`#moreStats`) ;
 - **textes du livre** (Pratique, `renderLecture`, objet `LEC`) : Écouter, Comprendre, Chrono ; chiffrés, ouverts à un élève **connecté** (demande de Sammy, `lecSigned`) avec le code de classe ou le lien `#classe-<code>` ; la clé suit le compte (`profile.classe`). Premier texte : `a3-t1` ;
 - **Coran au programme** (1.21, demande de Sammy du 23 décembre : tout avoir dans l'app plutôt que d'aller sur Muqri, avec Al-Husary et Al-Husary mu’allim seulement, sur les sourates des devoirs) : `renderCoran`, objet `COR`, liens `#coran-<id>`. Récitations lues sur everyayah.com verset par verset et gardées sur le téléphone (`coran-audio-1`). Muqri reste dans Ressources pour les autres sourates.
+
+- **Réciter** (1.22, demande de Sammy du 23 décembre, « un peu comme Tarteel ») : onglet des textes du livre, `renderReciter`, objet `REC`, liens `#reciter-<id>`. Suivi mot à mot par un modèle de 40 Mo téléchargé à la demande, sans envoyer la voix. Très fiable pour la place et les mots sautés, partiel pour les voyelles, faible pour les lettres proches : ne jamais promettre davantage dans l'app. Attention aux noms de classes CSS courts : `.rp` est la fenêtre de signalement. Suite possible, proposée à Sammy : la même chose sur les passages du Coran (la référence `ref-v3.json` de Tilawa donne les sons du mushaf).
 
 Autres éléments :
 - **cartes à deux formes** (demande de Sammy, 18 décembre) : un nom avec `plural` montre singulier et pluriel, un verbe avec `pres` passé et présent, côte à côte et en gros ; la forme à trouver est cachée sous un « ? » (la seconde en arabe → français, les deux en français → arabe). Chaque case porte sa traduction exacte (demande du 19 décembre) : `frPast` / `frPres` pour les verbes du tableau 1 (sinon `pc.3m` / `pr.3m`), `frPlural` pour les noms ; le haut de la carte montre le sens général sans parenthèse (« être »). Même affichage sur la fiche du mot ; en petit dans la liste et la feuille blanche ;
@@ -110,7 +113,7 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 6. **Audio** (voir plus bas). Chaque chemin `audio/...` cité dans les JSON doit exister.
 7. **Version** : augmenter `APP_VERSION` (`app.js`) et `VERSION` (`sw.js`) ; ajouter tout nouveau fichier à `SHELL_FILES` ; lancer `node tools/empreintes.mjs` (réécrit `assets.json`, sinon un son corrigé n'est pas repris par les téléphones).
 8. **Vérifier** :
-   - `node tools/tests/check.mjs` doit afficher « Tout est bon. » (et `erreurs.mjs` si on touche aux exercices) ;
+   - `node tools/tests/check.mjs` doit afficher « Tout est bon. » (et `erreurs.mjs` si on touche aux exercices, `ecoute.mjs` si on touche à `ecoute/`) ;
    - regarder les nouveaux écrans à 360-390 px de large, en thème clair et sombre (captures Playwright) ;
    - contrôler l'affichage de l'arabe dans le texte français.
 9. **README** à jour si le fonctionnement change.
@@ -180,5 +183,5 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?
 - Voix SILMA : Sammy n'a pas noté la page d'écoute, il a dit « Go pour la suite » (18 décembre). Lui signaler les 33 sons gardés en ancienne voix et les 8 cases muettes ; s'il entend un son faux, le refaire avec d'autres graines (`--k0`, `--seed0`) ou le remettre muet.
 - Texte 1 d'Atalamou 3 : l'école est d'accord (Sammy, 23 décembre). Choix fait pour lui : fichier chiffré avec un code de classe plutôt que Firestore (pas de règles à changer, marche hors connexion, pas de lecture facturée). Connexion obligatoire en plus du code depuis la 1.20.1, contrôlée par l'app et non par le serveur. Page privée de Sammy : artefact « Texte 1 : lecture », avec un onglet **Traduire** (23 décembre) : il écrit sa traduction phrase par phrase, Claude la corrige sur son propre compte (indices d'abord, réponses sur demande). C'est volontairement hors de l'app : une correction par IA n'y est pas possible sans clé ni coût. Lui proposer la même chose pour chaque nouveau texte. Lecture suivie avec SILMA : une phrase par prise, vitesse 0,88, fins de phrase à la pause (soukoun), formules ﷺ et رضي الله عنه écrites en entier.
-- **À tester par Sammy sur un vrai iPhone** : ouverture, son en mode avion, premier accueil, lecture des textes. Tout a été vérifié sur téléphone simulé seulement.
+- **À tester par Sammy sur un vrai iPhone** : ouverture, son en mode avion, premier accueil, lecture des textes, et surtout « Réciter » (micro, vitesse, chaleur du téléphone, avec sa propre voix). Tout a été vérifié sur téléphone simulé seulement.
 - Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.

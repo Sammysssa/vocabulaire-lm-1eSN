@@ -109,7 +109,9 @@ Elle est enregistrée dans le navigateur de chaque appareil. Dans Réglages, « 
 | `coran.json`, `tools/coran.mjs` | Les passages du Coran au programme, et l'outil qui les écrit |
 | `lecture.json`, `lecture/` | Les textes du livre, chiffrés (voir « Textes du livre ») |
 | `tools/lecture.mjs` | Le chiffrement des textes du livre |
+| `ecoute/` | L'écoute de la lecture à voix haute (voir « Réciter ») ; licences dans `ecoute/LICENCES.txt` |
 | `tools/tests/check.mjs` | La vérification automatique avant publication |
+| `tools/tests/ecoute.mjs` | Le test du suivi de lecture |
 | `tools/tests/sync.mjs`, `tools/tests/erreurs.mjs` | Les tests de la synchronisation et du retour des erreurs de grammaire |
 | `CLAUDE.md` | Les consignes pour Claude Code |
 | `tools/send-reminders.mjs`, `.github/workflows/rappels.yml` | L'envoi des rappels de révision |
@@ -221,7 +223,7 @@ Liens directs : `#pratique`, `#traduction`, `#feuille-blanche`, `#alphabet`, `#d
 
 ## Textes du livre (lecture)
 
-Dans Pratique, « Les textes du livre » fait écouter un texte phrase par phrase (enchaîner, répéter, boucle, trois vitesses), le fait comprendre (traduction, sens de chaque mot bleu), puis le fait lire au chrono. Lien direct : `#lecture` ou `#lecture-<id>`.
+Dans Pratique, « Les textes du livre » fait écouter un texte phrase par phrase (enchaîner, répéter, boucle, trois vitesses), le fait comprendre (traduction, sens de chaque mot bleu), écoute l'élève le lire (« Réciter »), puis le fait lire au chrono. Lien direct : `#lecture` ou `#lecture-<id>`.
 
 Le site et le dépôt sont publics, et ces textes viennent du livre : ils sont **chiffrés**. `lecture.json` ne contient que les titres, et `lecture/<id>.bin` (texte et sons) ne s'ouvre qu'avec le **code de classe**. L'app demande aussi d'**être connecté**. L'élève tape le code une fois, ou touche le lien d'invitation `…/#classe-XXXXX-XXXXX` (s'il n'est pas connecté, le code attend la connexion) ; l'accès est rangé dans son compte (`profile.classe`) et le suit sur tous ses appareils, y compris de Safari à l'app installée sur iPhone. La connexion est vérifiée par l'app, pas par le serveur : la vraie protection du fichier reste le chiffrement, donc le code.
 
@@ -229,6 +231,16 @@ Le site et le dépôt sont publics, et ces textes viennent du livre : ils sont *
 - Ajouter un texte : préparer un dossier hors du dépôt (`texte.json`, puis un son par phrase `p01.mp3`, `p02.mp3`…), lancer `CODE=XXXXX-XXXXX node tools/lecture.mjs <dossier>`, puis `node tools/empreintes.mjs`.
 - Retrouver un texte pour le corriger : `CODE=XXXXX-XXXXX node tools/lecture.mjs --ouvrir a3-t1 <dossier de sortie>`.
 - Le code protège autant que ceux qui le connaissent : si un élève le partage, il faut le changer (mode d'emploi en tête du script).
+
+## Réciter : l'app suit la lecture
+
+Dans un texte du livre, l'onglet « Réciter » écoute l'élève lire à voix haute : le mot en cours s'allume, les mots lus passent en bleu, et un bilan liste les mots sautés, pas reconnus ou à vérifier. Lien direct : `#reciter-<id>`.
+
+- **Sur le téléphone** : la voix n'est ni envoyée ni gardée. Le modèle d'écoute (40 Mo) se télécharge une fois, quand l'élève le demande ; ensuite cela marche sans connexion. La page le range elle-même dans le cache `vocab-files-1` (`recDownload` dans `app.js`) ; `sw.js` ne fait que le servir.
+- **Fichiers** : `ecoute/modele.onnx` (Tilawa v3 lite, licence MIT, fait pour la récitation du Coran et accepté sur un texte ordinaire), ONNX Runtime Web pour le calcul, `moteur.js` (travailleur : son du micro vers sons de l'arabe), `suivi.js` (texte vers sons attendus, place dans le texte, jugement des mots), `micro.js`. Si la taille d'un fichier change, corriger `REC_FILES` dans `app.js`.
+- **Aucune donnée à préparer** : les sons attendus sont calculés à partir du texte vocalisé. Un nouveau texte marche tout de suite, à condition que toutes les voyelles soient écrites. Les formules (`{ "f": … }`) sont facultatives : les sauter n'est pas une faute.
+- **Ce que l'app entend, mesuré le 23 décembre 2026** : place dans le texte et mots sautés, très fiable (phrase sautée, reprise, retour en arrière). Fausses alertes : 0,2 % des mots sur 1 697 mots du Coran lus par des apprenants (`sobolev210/quran-recitation-errors`), 3,2 % sur une voix rapide d'arabe classique (`MBZUAI/ClArTTS`). Fautes volontaires de voyelles ou de mots dans le texte 1, lues par une voix de synthèse : 9 signalées sur 16. Mais sur 52 vraies fautes annotées dans des récitations du Coran, surtout des lettres mal articulées, 5 seulement ont été entendues : l'app ne remplace pas le professeur, et l'écran le dit.
+- **Réglage** : les seuils sont dans `seuils()` (`suivi.js`). Les baisser trouve plus de fautes mais en invente aussi. Test : `node tools/tests/ecoute.mjs`.
 
 ## Le Coran au programme
 

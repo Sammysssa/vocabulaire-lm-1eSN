@@ -1,0 +1,213 @@
+/* Suivre une lecture à voix haute, mot à mot. Sans dépendance : testé par tools/tests/ecoute.mjs.
+   1. sons()      : du texte arabe vocalisé vers les sons attendus, avec toutes les façons admises de dire un mot
+                    (lié au suivant, arrêt en soukoun, reprise après une pause, avec ou sans voyelle finale) ;
+   2. suiveur()   : le meilleur chemin (Viterbi) dans ce texte, image par image (40 ms). Entre deux mots, on peut
+                    enchaîner, sauter, revenir en arrière, ou dire autre chose (hésitation, mot faux) ;
+   3. juger()     : le mot dit ressemble-t-il plus au mot écrit, ou au même mot avec un son changé ?
+   Les sons sont ceux du modèle (inventaire « tilawa-atomic-v3 ») : une consonne doublée = un seul signe,
+   a i u voyelles courtes, A I U longues, ء pour toute hamza. */
+
+/* ---------- 1. Du texte aux sons ---------- */
+const VOW = { '\u064E': 'a', '\u0650': 'i', '\u064F': 'u' }, TAN = { '\u064B': 'a', '\u064D': 'i', '\u064C': 'u' };
+const LONG = { a: 'A', i: 'I', u: 'U' }, SHORT = { A: 'a', I: 'i', U: 'u' }, SUN = 'تثدذرزسشصضطظلن';
+const CONS = { 'أ': 'ء', 'إ': 'ء', 'ؤ': 'ء', 'ئ': 'ء', 'ة': 'ت' }, SK = '\u0652', SH = '\u0651', DAG = '\u0670';
+const MARKS = /[\u064B-\u0652\u0670]/;
+export const nu = s => s.replace(/[\u064B-\u0652\u0670]/g, '');
+/* Un alif long se prononce sans s'écrire dans quelques mots : هَذَا، ذَلِكَ، لَكِنْ، أُولَئِكَ، الرَّحْمَنِ، إِلَهٌ. Le nombre : groupes à compter. */
+const HIDDEN = [[/^([وفبلك]?)(ه)(ذا|ذه|ذان|ذين|ؤلاء)$/, 2], [/^([وف]?[بلك]?)(ذ)(لك|لكم)$/, 2], [/^([وف]?)(ل)(كن|كنه|كنها|كنهم|كني|كنا)$/, 2], [/^([وف]?)(أول)(ئك)$/, 2], [/^([وفب]?ا?ل?رحم)()(ن)$/, 1], [/^([وفبلأ]?إل)()(ه|هي|هنا|هكم|هه)$/, 1]];
+const uniq = x => [...new Set(x.filter(Boolean))];
+export function mot(w){
+  const L = []; for (const c of w) if (MARKS.test(c)){ if (L.length) L[L.length - 1].m += c; } else if (/[\u0621-\u064A]/.test(c) && c !== 'ـ') L.push({ c, m: '' });
+  if (!L.length) return null;
+  const B = L.map(x => x.c).join(''), allah = /^([وفبت]?ا?ل?لل?ه|ل?لله)$/.test(B) && B.includes('لله') || B === 'لله' || /^[وف]?لله$/.test(B);
+  let hid = -1; for (const [re, g] of HIDDEN){ const m = re.exec(B); if (m){ hid = m[1].length + (g === 2 ? m[2].length : 0) - 1; break; } }
+  let out = '', debut = '', wasl = false, i = 0, tail = '', arret = null;
+  const pre = L.length > 2 && L[1].c === 'ا' && !L[1].m && 'وفبك'.includes(L[0].c) && VOW[L[0].m] && (L[2].c === 'ل' || L[2].m.includes(SK)) ? 1 : 0;
+  if (L[0].c === 'ا'){                                   /* alif d'union : article, ou ابْن، اذْهَبْ */
+    wasl = true; i = 1;
+    debut = 'ء' + (VOW[L[0].m] || (L[1] && L[1].c === 'ل' && !VOW[L[1].m] ? 'a' : L[2] && L[2].m.includes('\u064F') ? 'u' : 'i'));
+  }
+  for (; i < L.length; i++){
+    if (pre && i === 1) continue;
+    const { c, m } = L[i], prev = out.slice(-1), last = i === L.length - 1, sh = m.includes(SH), v = [...m].map(x => VOW[x]).find(Boolean), t = [...m].map(x => TAN[x]).find(Boolean);
+    if (c === 'آ'){ out += 'ءA'; continue; }
+    if (c === 'ا' || c === 'ى'){
+      if (t){ tail = 'n'; if (prev === 'a') out = out.slice(0, -1); arret = out + 'A'; out += 'aن'; }
+      else if (!(prev === 'ن' && tail === 'n') && prev === 'a') out = out.slice(0, -1) + 'A';     /* sinon muet : ًا، وا */
+      continue;
+    }
+    if (c === 'ل' && !m && L[i + 1] && L[i + 1].m.includes(SH) && (wasl || pre || i <= 2) && SUN.includes(L[i + 1].c)) continue;   /* lettre solaire */
+    if (c === 'و' && !m && /^[وف]?أول(ئك|ئكم|و|ي)$/.test(B)) continue;                              /* أُولَئِكَ : و écrit, pas prononcé */
+    if (c === 'و' && !sh && !v && !t && prev === 'u'){ out = out.slice(0, -1) + 'U'; continue; }
+    if (c === 'ي' && !sh && !v && !t && prev === 'i'){ out = out.slice(0, -1) + 'I'; continue; }
+    out += CONS[c] || c;
+    if (t){ arret = c === 'ة' ? out.slice(0, -1) + 'ه' : t === 'a' ? out + 'A' : out; out += t + 'ن'; tail = 'n'; continue; }
+    if (v){
+      if (last){ arret = c === 'ة' ? out.slice(0, -1) + 'ه' : out; tail = v; }
+      out += m.includes(DAG) || (allah && c === 'ل' && sh) ? LONG[v] : i === hid ? 'A' : v;
+    } else if (m.includes(DAG)) out += 'A';
+    else if (c === 'ة' && last) out = out.slice(0, -1) + 'ه';
+  }
+  if (arret !== null && tail && tail !== 'n' && !L[L.length - 1].m.includes(SH)) arret = arret.replace(/iي$/, 'I').replace(/uو$/, 'U');
+  return { plein: out, debut, wasl, arret: arret === null ? out : arret };
+}
+/* phrases : [['كَانَ', 'عُمَرُ', …], …] -> pour chaque mot, la liste de ses prononciations, la plus attendue d'abord. */
+export function sons(phrases){
+  return phrases.map(P => { const W = P.map(mot); return W.map((x, i) => {
+    if (!x) return null;
+    const nx = W[i + 1]; let lie = x.plein;
+    if (nx && nx.wasl && SHORT[lie.slice(-1)]) lie = lie.slice(0, -1) + SHORT[lie.slice(-1)];   /* فِي الصَّحْفَةِ : le i long s'abrège */
+    const f = [lie, x.arret, x.plein, x.plein.replace(/([هك])u$/, '$1U').replace(/هi$/, 'هI')].concat(x.debut ? [x.debut + x.arret, x.debut + x.plein] : []);
+    return uniq(i === W.length - 1 ? [x.arret].concat(f) : f);
+  }); });
+}
+
+/* ---------- 2. Le chemin dans le texte ---------- */
+export const TK = '|ءبتثجحخدذرزسشصضطظعغفقكلمنهويںaiuAIU~';
+const ID = Object.fromEntries([...TK].map((c, i) => [c, i + 1])), BAS = -1e9, NUN = ID['ن'], IKHFA = ID['ں'];
+export const ids = s => [...s].map(c => ID[c]).filter(Boolean);
+/* Une ligne du modèle (38 scores) ; la frontière « | » compte comme un silence, le n nasal comme un n. */
+export function ligne(r){
+  const e = new Float32Array(38); let b = 0, v = BAS; e.set(r.subarray(0, 38)); e[0] = Math.max(r[0], r[1]); e[NUN] = Math.max(r[NUN], r[IKHFA]);
+  for (let k = 2; k < 38; k++) if (e[k] > v){ v = e[k]; b = k; }
+  e.top = v; e.id = b; return e;
+}
+const COUT = { saut: 7, sautPlus: 2, libre: .5, encore: 5, retour: 7, loin: 16, autre: 4, autreSon: 2.6, remplace: 1 };
+/* mots : [{ formes: ['كAنa', …], libre: vrai si on peut l'omettre (ﷺ) }] */
+export function suiveur(mots){
+  const N = mots.length, F = [], C = COUT;
+  mots.forEach((m, w) => m.formes.forEach((s, f) => { const p = ids(s); if (p.length){ const n = 2 * p.length + 1; F.push({ w, f, p, sc: new Float64Array(n).fill(BAS), st: new Int32Array(n), pv: new Int32Array(n).fill(-1) }); } }));
+  const autre = { sc: new Float64Array(N + 1).fill(BAS), st: new Int32Array(N + 1), pv: new Int32Array(N + 1).fill(-1), id: new Int32Array(N + 1) };
+  const fin = new Float64Array(N), finF = new Int32Array(N), en = new Float64Array(N + 1), enR = new Int32Array(N + 1);
+  const cum = new Float64Array(N + 1); for (let i = 0; i < N; i++) cum[i + 1] = cum[i] + (mots[i].libre ? 0 : 1);
+  const trou = (a, b) => { const n = cum[b] - cum[a]; return n ? C.saut + (n - 1) * C.sautPlus : b > a ? C.libre : 0; };
+  let R = [], t = 0, best = null;
+  function pas(e){
+    let top = t ? BAS : 0, topI = -1; fin.fill(BAS); finF.fill(-1);
+    F.forEach((x, k) => { const n = x.sc.length, v = Math.max(x.sc[n - 1], x.sc[n - 2]); if (v > fin[x.w]){ fin[x.w] = v; finF[x.w] = k; } });
+    for (let i = 0; i < N; i++) if (fin[i] > top){ top = fin[i]; topI = i; }
+    const seuil = (best ? best.score : 0) - 60, memo = new Map();
+    const note = i => { if (i < 0) return -1; if (!memo.has(i)){ const x = F[finF[i]], n = x.sc.length, k = x.sc[n - 1] >= x.sc[n - 2] ? n - 1 : n - 2; R.push({ w: i, f: x.f, s: x.st[k], e: t, prev: x.pv[k] }); memo.set(i, R.length - 1); } return memo.get(i); };
+    const noteA = j => { const k = -2 - j; if (!memo.has(k)){ R.push({ w: -1, at: j, s: autre.st[j], e: t, prev: autre.pv[j] }); memo.set(k, R.length - 1); } return memo.get(k); };
+    for (let j = 0; j <= N; j++){
+      let v = t ? top - C.loin : j ? -Math.min(trou(0, j), C.loin * .6) : 0, r = t ? topI : -1;
+      for (let i = Math.max(0, j - 9); i < Math.min(N, j + 14); i++) if (fin[i] > BAS){ const s = fin[i] - (i < j ? trou(i + 1, j) : i === j ? C.encore : C.retour); if (s > v){ v = s; r = i; } }
+      en[j] = v; enR[j] = r;
+    }
+    const a0 = autre.sc.slice(), enA = new Int32Array(N + 1).fill(-1);
+    for (let j = 0; j < N; j++) if (a0[j] > en[j]){ en[j] = a0[j]; enA[j] = j; }
+    for (let j = 1; j < N; j++) if (a0[j - 1] - C.remplace > en[j]){ en[j] = a0[j - 1] - C.remplace; enA[j] = j - 1; }
+    const prevOf = j => enA[j] >= 0 ? noteA(enA[j]) : note(enR[j]);
+    const prevs = new Int32Array(N + 1).fill(-9), prev = j => prevs[j] === -9 ? (prevs[j] = prevOf(j)) : prevs[j];
+    let bs = BAS; best = null;
+    const silence = e[0] >= e.top;
+    for (let j = 0; j <= N; j++){
+      let v = a0[j]; if (enA[j] < 0 && en[j] - C.autre > v && en[j] > seuil){ v = en[j] - C.autre; autre.st[j] = t; autre.pv[j] = prev(j); }
+      if (v < BAS / 2){ autre.sc[j] = BAS; continue; }
+      autre.sc[j] = v + (silence ? e[0] : e.top - (autre.id[j] === e.id ? 0 : C.autreSon)); autre.id[j] = silence ? 0 : e.id;
+      if (autre.sc[j] > bs){ bs = autre.sc[j]; best = { w: -1, at: j, k: 0, score: bs, s: autre.st[j], prev: autre.pv[j] }; }
+    }
+    for (const x of F){
+      const { p, sc, st, pv } = x, n = sc.length, v0 = en[x.w];
+      for (let s = n - 1; s >= 0; s--){
+        let v = sc[s], from = s;
+        if (s > 0 && sc[s - 1] > v){ v = sc[s - 1]; from = s - 1; }
+        if (s > 1 && s % 2 && p[(s - 1) >> 1] !== p[(s - 3) >> 1] && sc[s - 2] > v){ v = sc[s - 2]; from = s - 2; }
+        if (s < 2 && v0 > v && v0 > seuil){ v = v0; st[s] = t; pv[s] = prev(x.w); } else if (from !== s){ st[s] = st[from]; pv[s] = pv[from]; }
+        if (v < BAS / 2){ sc[s] = BAS; continue; }
+        sc[s] = v + (s % 2 ? e[p[(s - 1) >> 1]] : e[0]);
+        if (sc[s] > bs){ bs = sc[s]; best = { w: x.w, f: x.f, k: s, n, score: bs, s: st[s], prev: pv[s] }; }
+      }
+    }
+    t++; if (R.length > 30000) range();
+  }
+  /* Ne garder que les étapes encore utiles à un chemin. */
+  function range(){
+    const m = new Int32Array(R.length).fill(-1), keep = [], see = r => { const q = []; while (r >= 0 && m[r] < 0){ m[r] = -2; q.push(r); r = R[r].prev; } while (q.length){ const k = q.pop(); m[k] = keep.length; keep.push(R[k]); } };
+    for (const x of F) x.pv.forEach((r, k) => { if (x.sc[k] > BAS / 2) see(r); else x.pv[k] = -1; });
+    autre.pv.forEach((r, k) => { if (autre.sc[k] > BAS / 2) see(r); else autre.pv[k] = -1; });
+    for (const r of keep) if (r.prev >= 0) r.prev = m[r.prev];
+    for (const x of F) for (let k = 0; k < x.pv.length; k++) if (x.pv[k] >= 0) x.pv[k] = m[x.pv[k]];
+    for (let k = 0; k <= N; k++) if (autre.pv[k] >= 0) autre.pv[k] = m[autre.pv[k]];
+    if (best && best.prev >= 0) best.prev = m[best.prev];
+    R = keep;
+  }
+  /* [{ w, f, s, e }] dans l'ordre dit, e exclu ; w = -1 : autre chose, avant le mot « at ». */
+  function chemin(){ if (!best) return []; const out = [{ w: best.w, f: best.f, at: best.at, s: best.s, e: t }]; let r = best.prev; while (r >= 0){ out.push(R[r]); r = R[r].prev; } return out.reverse(); }
+  return { pas, chemin, get best(){ return best; }, get t(){ return t; }, get taille(){ return R.length; } };
+}
+
+/* ---------- 3. Le mot est-il bien dit ? ---------- */
+/* Score du meilleur alignement d'une suite de sons sur les images s à e. */
+export function score(E, s, e, p){
+  const n = 2 * p.length + 1, a = new Float64Array(n).fill(BAS);
+  for (let t = s; t < e; t++){ const m = E[t];
+    for (let k = n - 1; k >= 0; k--){
+      let v = a[k]; if (k > 0 && a[k - 1] > v) v = a[k - 1]; if (k > 1 && k % 2 && p[(k - 1) >> 1] !== p[(k - 3) >> 1] && a[k - 2] > v) v = a[k - 2];
+      if (t === s && k < 2) v = 0; a[k] = v + (k % 2 ? m[p[(k - 1) >> 1]] : m[0]);
+    } }
+  return Math.max(a[n - 1], a[n - 2]);
+}
+const PROCHES = {}; for (const g of ['aiu', 'AIU', 'aA', 'iI', 'uU', 'قك', 'صس', 'ضد', 'طت', 'حه', 'عء', 'ذزد', 'ثست', 'ظذزض', 'خحغ', 'شس', 'هء']) for (const a of g) for (const b of g) if (a !== b) (PROCHES[a] = PROCHES[a] || new Set()).add(b);
+export function voisins(f){ const out = []; [...f].forEach((c, i) => { for (const b of PROCHES[c] || []) out.push({ i, de: c, a: b, s: f.slice(0, i) + b + f.slice(i + 1) }); }); return out; }
+/* ecart > 0 : la voix ressemble davantage au voisin « v » qu'au mot écrit. flou : distance à ce que le modèle entend. */
+export function juger(E, s, e, formes){
+  let A = BAS * 2, f = ''; for (const x of formes){ const v = score(E, s, e, ids(x)); if (v > A){ A = v; f = x; } }
+  let libre = 0; for (let t = s; t < e; t++) libre += Math.max(E[t][0], E[t].top);
+  const ok = new Set(formes); let V = BAS * 2, b = null;
+  for (const x of voisins(f)) if (!ok.has(x.s)){ const v = score(E, s, e, ids(x.s)); if (v > V){ V = v; b = x; } }
+  return { forme: f, ecart: V - A, v: b, flou: (libre - A) / Math.max(1, f.length) };
+}
+/* La terminaison (عُمَرُ dit عُمَرَ, يَدُهُ dit يَدُهَا). Elle touche le mot suivant : on juge les deux ensemble.
+   suite = { e: fin du mot suivant, forme } ou null. Ne rien dire à la fin (arrêt) et allonger la voyelle sont admis. */
+const FINS = ['a', 'i', 'u', 'A', 'I', 'U', 'aن', 'iن', 'uن'];
+export function jugerFin(E, s, e, formes, suite){
+  const vues = formes.map(f => /^(.*?)([aiu]ن|[aiuIU]|)$/.exec(f)), court = vues.map(m => m[1]).sort((a, b) => a.length - b.length)[0], racines = uniq(vues.filter(m => m[2]).map(m => m[1]));
+  if (!racines.length || !court) return { ecart: BAS, a: '' };
+  const fin = suite ? suite.e : e, p2 = suite ? suite.forme : ''; let A = BAS * 2, B = BAS * 2, a = '';
+  for (const f of formes) A = Math.max(A, score(E, s, fin, ids(f + p2)));
+  for (const r of racines){
+    const ok = new Set(vues.filter(m => m[1] === r).map(m => m[2])); for (const v of 'aiu') if (ok.has(v) || ok.has(v + 'ن')){ ok.add(LONG[v]); ok.add(v); }
+    for (const x of ok) A = Math.max(A, score(E, s, fin, ids(r + x + p2)));
+    for (const x of FINS) if (!ok.has(x)){ const v = score(E, s, fin, ids(r + x + p2)); if (v > B){ B = v; a = x; } }
+  }
+  return { ecart: B - A, a };
+}
+/* Plus on lit vite, moins le modèle est sûr : on exige davantage avant de signaler. debit en sons par seconde.
+   Mieux vaut laisser passer une faute que d'en inventer une : mesures dans le README. */
+export const seuils = debit => { const mot = Math.max(3.6, Math.min(7.5, 3.6 + (debit - 7) * .9)); return { mot, fin: 2.8 + (mot - 3.6) * .5, flou: 5 }; };      /* une voyelle longue ou courte : 1,5 de plus, plus loin */
+
+/* ---------- Une lecture : le suivi et l'état de chaque mot ---------- */
+/* mots : [{ formes, libre }]. entendre(ligne du modèle) à chaque image, puis etat(fini).
+   État d'un mot : s = 1 bien lu, 2 à vérifier (de -> a : son écrit, son entendu ; fin : c'est la terminaison), 3 sauté,
+   4 pas reconnu ; absent = pas encore lu. Un mot repris compte pour sa meilleure lecture. */
+export function lecture(mots){
+  const suivi = suiveur(mots), E = [], memo = new Map(), J = new Map();
+  const jug = x => { const k = x.w + ':' + x.s + ':' + x.e; if (!J.has(k)) J.set(k, juger(E, x.s, x.e, mots[x.w].formes)); return J.get(k); };
+  function etat(fini){
+    const c = suivi.chemin(), b = suivi.best, out = {}, n = c.length; if (!n) return { ici: -1, mots: out, bout: false, calme: 0, t: 0 };
+    const dits = c.filter((x, i) => x.w >= 0 && (fini || i < n - 1)); let sons = 0, tps = 0; for (const x of dits){ sons += jug(x).forme.length; tps += Math.min(x.e - x.s, 40) * .04; }
+    const T = seuils(tps ? sons / tps : 6); let ici = -1, haut = -1, prev = null, pi = -1;
+    c.forEach((x, i) => {
+      if (x.w < 0) return;
+      const der = i === n - 1, y = c[i + 1]; if (der && !b.k) return;               /* pas encore commencé : on attend */
+      ici = x.w; let v = null;
+      if (der && !fini){ if (b.k >= b.n - 2) v = { s: 1 }; }                       /* mot en cours : pas encore de jugement */
+      else if (i === n - 2 && !fini) v = { s: 1 };
+      else {
+        /* Un son bref entre deux mots est souvent la terminaison du premier : on le juge avec lui. */
+        const j = jug(x), bref = y && y.w < 0 && y.e - y.s <= 6, z = bref ? c[i + 2] : y, e = bref ? y.e : x.e, suite = z && z.w === x.w + 1 && (fini || i + (bref ? 2 : 1) < n - 1) ? { e: z.e, forme: jug(z).forme } : null, k = x.w + ':' + x.s + ':' + e + ':' + (suite ? suite.e : '');
+        if (!memo.has(k)) memo.set(k, jugerFin(E, x.s, e, mots[x.w].formes, suite)); const f = memo.get(k);
+        v = j.v && j.ecart > T.mot + (LONG[j.v.de] === j.v.a || LONG[j.v.a] === j.v.de ? 1.5 : 0) ? { s: 2, de: j.v.de, a: j.v.a } : f.ecart > T.fin ? { s: 2, fin: true, a: f.a } : j.flou > T.flou ? { s: 2 } : { s: 1 };
+      }
+      if (v){ const o = out[x.w]; if (!o || o.s > 2 || v.s < o.s) out[x.w] = v; }
+      /* Les mots passés entre le précédent et celui-ci. */
+      if (prev && x.w > prev.w + 1 && (!der || fini || b.k > 3)) for (let w = prev.w + 1; w < x.w; w++) if (!out[w] && !mots[w].libre) out[w] = { s: x.w - prev.w === 2 && i - pi === 2 && c[i - 1].e - c[i - 1].s > 4 ? 4 : 3 };
+      prev = x; pi = i; haut = Math.max(haut, x.w);
+    });
+    let calme = 0; for (let t = E.length - 1; t >= 0 && E[t][0] >= E[t].top; t--) calme++;
+    /* Fin : le dernier mot du texte est dit, puis un silence. */
+    return { ici, mots: out, bout: haut === mots.length - 1 && b.w === haut && b.k >= b.n - 2 && calme * 40 > 1300, calme: calme * 40, t: E.length * 40 };
+  }
+  return { entendre(r){ const e = ligne(r); E.push(e); suivi.pas(e); }, etat };
+}

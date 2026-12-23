@@ -5,12 +5,12 @@
    - Sons, polices, icônes et Firebase : cache permanent. assets.json (tools/empreintes.mjs) donne l'empreinte
      de chaque fichier ; à la mise à jour, seuls ceux qui ont changé sont retéléchargés.
    Augmenter VERSION à chaque publication. */
-const VERSION = 'v43';
+const VERSION = 'v44';
 const SHELL = 'vocab-shell-' + VERSION;
 const STATIC = 'vocab-files-1';
 const SHELL_FILES = [
   './', './index.html', './style.css', './app.js', './cloud.js', './firebase-config.js', './words.json', './grammar.json', './devoirs.json', './lecture.json', './coran.json', './manifest.webmanifest',
-  './assets.json', './fonts/fonts.css'
+  './assets.json', './fonts/fonts.css', './ecoute/moteur.js', './ecoute/suivi.js', './ecoute/micro.js'
 ];
 
 self.addEventListener('install', event => {
@@ -36,6 +36,9 @@ async function cleanUp(){
 self.addEventListener('activate', event => event.waitUntil(cleanUp().then(() => self.clients.claim())));
 
 function isStatic(url){ return /\/(audio|fonts|icons|lecture)\//.test(url.pathname) && !url.pathname.endsWith('.css'); }
+/* Modèle d'écoute (40 Mo) : la page le télécharge et le range elle-même, à la demande de l'élève (app.js, recDownload).
+   Ici on sert la copie gardée ; sinon on laisse passer, sans rien garder. */
+function isEcoute(url){ return /\/ecoute\/[^/]+\.(onnx|wasm|mjs|json)$/.test(url.pathname); }
 
 /* Le lecteur audio demande des morceaux de fichier (en-tête Range) : on les découpe dans la copie gardée,
    sinon le son repart chercher le réseau, et il n'y a pas de son en mode avion. */
@@ -71,6 +74,7 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
+  if (isEcoute(url)){ event.respondWith(caches.open(STATIC).then(c => c.match(url.href)).then(hit => hit || fetch(request))); return; }
   event.respondWith(isStatic(url) ? fromFiles(request) : fromShell(request));
 });
 
