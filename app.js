@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.19.0';
+const APP_VERSION = '1.19.1';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
@@ -1386,8 +1386,8 @@ function renderReview(){
     '</details>' +
     devoirsHtml() + blankNudge() +
     '<h2 class="h2">S’entraîner aussi</h2>' +
-    '<div class="tiles">' + [['grammar', 'Grammaire', 'grammaire'], ['conj', 'Conjugaison', 'conjugaison'], ['coran', 'Coran', 'coran'], ['tarbiya', 'Tarbiya', 'tarbiya']].filter(x => x[2] === 'grammaire' || sectionLessons(x[2]).length).map(([v, l, s]) =>
-      '<button type="button" class="tile" data-action="opt" data-name="revmode" data-value="' + v + '"><b>' + l + '</b><span>' + plural(sectionLessons(s).length, 'leçon', 'leçons') + '</span></button>').join('') + '</div>' +
+    '<div class="go-tiles">' + [['grammar', 'Grammaire', 'grammaire'], ['conj', 'Conjugaison', 'conjugaison'], ['coran', 'Coran', 'coran'], ['tarbiya', 'Tarbiya', 'tarbiya']].filter(x => x[2] === 'grammaire' || sectionLessons(x[2]).length).map(([v, l, s]) =>
+      '<button type="button" class="go-tile" data-action="opt" data-name="revmode" data-value="' + v + '"><b>' + l + '</b><span>' + plural(sectionLessons(s).length, 'leçon', 'leçons') + '</span></button>').join('') + '</div>' +
     '<div class="modes">' +
       '<button type="button" class="mode" data-action="setup" data-mode="exam"><span class="mode-text"><b>Examen</b><span>Un test noté, en QCM ou en réponse écrite.</span></span>' + ICON.chevron + '</button>' +
       '<button type="button" class="mode" data-action="setup" data-mode="browse"><span class="mode-text"><b>Défilement</b><span>Tous les mots à la suite, sans évaluation.</span></span>' + ICON.chevron + '</button>' +

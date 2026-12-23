@@ -723,7 +723,7 @@ a.res-link{ text-decoration:none; }
 
 /* ---------- 1.19 : accueil, séance, onglets ---------- */
 .tab-new{ display:none; position:absolute; top:8px; left:50%; transform:translateX(9px); width:9px; height:9px; border-radius:50%; background:var(--margin); box-shadow:0 0 0 2px var(--surface); }
-.today .hero-words{ gap:0 22px; flex-wrap:nowrap; overflow:hidden; font-size:calc(44px * var(--ar-scale)); line-height:72px; }
+.today .hero-words{ gap:0 22px; flex-wrap:wrap; height:72px; overflow:hidden; font-size:calc(44px * var(--ar-scale)); line-height:72px; }
 .today-n{ display:grid; margin:4px 0 14px; }
 .today-n b{ font-size:30px; line-height:1.2; letter-spacing:-.01em; }
 .today-n span{ color:var(--muted); font-size:15.5px; }
@@ -737,10 +737,10 @@ a.res-link{ text-decoration:none; }
 .tune select{ width:100%; margin-top:6px; }
 .tune .seg{ margin-top:6px; }
 .seg-4 button{ padding:8px 4px; }
-.tiles{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px !important; }
-.tile{ display:grid; gap:1px; text-align:left; padding:12px 14px; min-height:64px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--text); font:inherit; cursor:pointer; touch-action:manipulation; }
-.tile b{ font-size:16px; } .tile span{ font-size:13.5px; color:var(--muted); }
-.tiles + .modes{ margin-top:10px; }
+.go-tiles{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px !important; }
+.go-tile{ display:grid; gap:1px; text-align:left; padding:12px 14px; min-height:64px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--text); font:inherit; cursor:pointer; touch-action:manipulation; }
+.go-tile b{ font-size:16px; } .go-tile span{ font-size:13.5px; color:var(--muted); }
+.go-tiles + .modes{ margin-top:10px; }
 .dv-link{ min-height:44px; display:inline-flex; align-items:center; }
 
 /* Séance plein écran : la carte prend la place, les boutons restent sous le pouce. */
