@@ -44,7 +44,7 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 
-## L'app aujourd'hui (version 1.18.2)
+## L'app aujourd'hui (version 1.19.0)
 
 Nom affiché : **Révisions La Madrassa** (« Révisions LM » sous l'icône, مُرَاجَعَة dans l'en-tête), depuis le 15 décembre 2026. L'adresse et le dépôt gardent `vocabulaire-lm-1eSN`. Icône (choisie par Sammy le 15 décembre) : livre ouvert blanc avec marque-page rouge et « LM », sur fond bleu `#1F3E94` ; version maskable réduite dans le cercle central ; `icons/badge-96.png` = livre blanc sur fond transparent pour la barre de notification Android.
 
@@ -95,7 +95,7 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
    - `rules` : questions sur les règles (`lesson`, `q`, `a`, `wrong`, `why`, `ar`, `num` pour le passé).
 5. **`devoirs.json`** : nouvel `id`, date `pour` (le lundi suivant, 19 h) et `items`.
 6. **Audio** (voir plus bas). Chaque chemin `audio/...` cité dans les JSON doit exister.
-7. **Version** : augmenter `APP_VERSION` (`app.js`) et `VERSION` (`sw.js`) ; ajouter tout nouveau fichier à `SHELL_FILES`.
+7. **Version** : augmenter `APP_VERSION` (`app.js`) et `VERSION` (`sw.js`) ; ajouter tout nouveau fichier à `SHELL_FILES` ; lancer `node tools/empreintes.mjs` (réécrit `assets.json`, sinon un son corrigé n'est pas repris par les téléphones).
 8. **Vérifier** :
    - `node tools/tests/check.mjs` doit afficher « Tout est bon. » ;
    - regarder les nouveaux écrans à 360-390 px de large, en thème clair et sombre (captures Playwright) ;
@@ -167,5 +167,5 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?
 - Voix SILMA : Sammy n'a pas noté la page d'écoute, il a dit « Go pour la suite » (18 décembre). Lui signaler les 33 sons gardés en ancienne voix et les 8 cases muettes ; s'il entend un son faux, le refaire avec d'autres graines (`--k0`, `--seed0`) ou le remettre muet.
 - Texte 1 d'Atalamou 3 : Sammy dit que l'école est d'accord (23 décembre) et veut d'abord travailler sur une page privée : artefact « Texte 1 : lecture » (texte, traduction, audio par phrase, chrono ; à lui seul). Avant de mettre le texte dans l'app : le site et le dépôt sont publics, donc proposer de le réserver aux élèves connectés avec un code de classe (Firestore), jamais dans le dépôt. **En attente de sa décision.** Lecture suivie avec SILMA : une phrase par prise, vitesse 0,88, fins de phrase à la pause (soukoun), formules ﷺ et رضي الله عنه écrites en entier.
-- **Audit du 23 décembre** (artefact « Audit de l'app et version 1.19 »). Une version d'essai est prête sur la branche `essai-1.19`, **non publiée, en attente de l'accord de Sammy** : ouverture depuis le cache (32 s → 0,2 s quand le réseau ne répond pas), cache de sons permanent avec empreintes (`assets.json`, `node tools/empreintes.mjs` avant chaque publication), sons servis hors connexion (en-tête Range), bandeau de mise à jour, accueil qui commence par la révision du jour, 10 mots nouveaux par jour (réglable), séance plein écran, leçons avant l'entraînement, points rouges au lieu des étiquettes « Nouveau ». Vérifié : check.mjs, sync.mjs, mise à jour d'une version à l'autre. À la publication : fusionner, mettre à jour README et ce fichier, faire tester sur un vrai iPhone. Suites conseillées : texte de lecture, grammaire en révision espacée, premier accueil, écran Progrès plus court.
+- **Audit du 23 décembre** (artefact « Audit de l'app et version 1.19 »). Version 1.19.0 publiée le 23 décembre avec l'accord de Sammy. À faire tester sur un vrai iPhone. Les quatre suites conseillées ont aussi été validées (« mets aussi en place les suggestions ») : grammaire en révision espacée, premier accueil, écran Progrès plus court, texte de lecture réservé à la classe.
 - Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.

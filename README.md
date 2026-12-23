@@ -69,7 +69,7 @@ Pour ne rien casser :
 
 - **Garde la même adresse** (même compte GitHub). La progression est liée à l'adresse du site : changer de pseudo GitHub ou d'hébergeur la ferait repartir de zéro.
 - **Ne renomme pas les clés de stockage** définies en haut de `app.js` (`vocab-arabe-…`).
-- **Si tu supprimes ou renommes des fichiers**, augmente `VERSION` dans `sw.js` pour vider les anciens caches.
+- **À chaque publication** : augmente `APP_VERSION` (`app.js`) et `VERSION` (`sw.js`), puis lance `node tools/empreintes.mjs`, qui réécrit `assets.json` (l'empreinte de chaque son, police et icône). Sans nouvelle `VERSION`, les élèves gardent l'ancienne app ; sans nouvelles empreintes, un son corrigé n'est pas repris.
 
 Avec Claude Code, il suffit d'ouvrir le dépôt et de décrire la modification voulue : Claude modifie les fichiers, tu testes, puis tu pousses. Le fichier `CLAUDE.md` lui donne tout le contexte du projet (marche à suivre de chaque semaine, choix pédagogiques, pièges, questions en attente).
 
@@ -78,6 +78,8 @@ Avant de publier, lance la vérification automatique : `node tools/tests/check.m
 Pour les phrases et les formes conjuguées, `tools/best_of.py` fait plusieurs prises de prononciation et garde la plus claire grâce à la reconnaissance vocale (mode d'emploi en tête du script).
 
 ## Sans connexion
+
+L'app s'ouvre toujours depuis le téléphone, sans attendre le réseau. Une nouvelle version se télécharge en arrière-plan : un bandeau « Nouvelle version prête » propose de l'appliquer, et elle s'applique seule quand on revient dans l'app en dehors d'une séance. Les sons, polices et icônes restent dans un cache permanent (`vocab-files-1`) : seuls ceux dont l'empreinte a changé sont retéléchargés.
 
 L'app marche sans réseau (avion, métro). Le service worker garde l'app, le vocabulaire et les leçons ; au démarrage, l'app télécharge aussi en arrière-plan tous les fichiers audio (mots, leçons, conjugueur, phrases) et les polices. Dans Réglages, le bloc « Sans connexion » indique si tout est prêt et propose « Tout télécharger maintenant ». Hors connexion, un badge le signale en haut de l'écran.
 
@@ -101,7 +103,7 @@ Elle est enregistrée dans le navigateur de chaque appareil. Dans Réglages, « 
 | `fonts/` | Les polices, hébergées avec l'app pour fonctionner hors connexion |
 | `icons/`, `manifest.webmanifest` | L'icône et les informations d'installation |
 | `cloud.js`, `firebase-config.js` | La sauvegarde en ligne (Firebase) |
-| `sw.js` | Le fonctionnement hors connexion |
+| `sw.js`, `assets.json` | Le fonctionnement hors connexion, et les empreintes des sons (`tools/empreintes.mjs`) |
 | `tools/generate_audio.py` | La génération de la prononciation |
 | `tools/best_of.py` | La prononciation « au meilleur de plusieurs prises » (phrases, conjugaisons) |
 | `tools/tests/check.mjs` | La vérification automatique avant publication |
@@ -215,6 +217,7 @@ Liens directs : `#pratique`, `#traduction`, `#feuille-blanche`, `#alphabet`, `#d
 
 ## Révision espacée
 
+- Mots nouveaux : 10 par jour par défaut (5, 10, 20 ou tous, au choix de l'élève), pour qu'un chapitre ne tombe pas d'un coup. « Commencer » prend d'abord les cartes à revoir, puis les nouvelles.
 - « À revoir » remet la carte à zéro (plus aucune maîtrise) et la représente dans la séance.
 - Juste après un échec, les intervalles sont courts : Difficile = 10 min, Bien = 1 jour, Facile = 2 jours.
 - Ensuite, Difficile, Bien et Facile proposent toujours trois durées différentes et croissantes.

@@ -1,66 +1,77 @@
-/* Service worker : rend l'app disponible hors connexion.
-   - Pages, scripts, styles et vocabulaire : réseau d'abord (les mises à jour arrivent tout de suite),
-     copie en cache en secours si le réseau ne répond pas.
-   - Audio, polices et icônes : cache d'abord (ces fichiers ne changent pas).
-   Pense à augmenter VERSION si tu supprimes ou renommes des fichiers. */
-const VERSION = 'v38';
+/* Service worker : l'app s'ouvre depuis le téléphone, sans attendre le réseau.
+   - Pages, scripts, styles, vocabulaire et leçons : tout un lot par VERSION, servi depuis le cache. Une nouvelle
+     version se télécharge en arrière-plan, puis remplace l'ancienne d'un bloc (bouton « Mettre à jour »,
+     ou au retour dans l'app). Les fichiers de deux versions ne se mélangent donc jamais.
+   - Sons, polices, icônes et Firebase : cache permanent. assets.json (tools/empreintes.mjs) donne l'empreinte
+     de chaque fichier ; à la mise à jour, seuls ceux qui ont changé sont retéléchargés.
+   Augmenter VERSION à chaque publication. */
+const VERSION = 'v39';
 const SHELL = 'vocab-shell-' + VERSION;
-const STATIC = 'vocab-static-' + VERSION;
+const STATIC = 'vocab-files-1';
 const SHELL_FILES = [
   './', './index.html', './style.css', './app.js', './cloud.js', './firebase-config.js', './words.json', './grammar.json', './devoirs.json', './manifest.webmanifest',
-  './fonts/fonts.css', './icons/icon-192.png', './icons/favicon-32.png', './icons/badge-96.png'
+  './assets.json', './fonts/fonts.css'
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  /* cache: 'reload' : jamais une copie gardée 10 minutes par le navigateur. */
+  event.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES.map(f => new Request(f, { cache: 'reload' })))));
 });
+self.addEventListener('message', event => { if (event.data === 'skip-waiting') self.skipWaiting(); });
 
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith('vocab-') && k !== SHELL && k !== STATIC).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-function isStatic(url){ return /\/(audio|fonts|icons)\//.test(url.pathname); }
-
-async function cacheFirst(request){
-  const cached = await caches.match(request);
-  if (cached) return cached;
-  const response = await fetch(request);
-  if (response.ok){ const c = await caches.open(STATIC); c.put(request, response.clone()); }
-  return response;
-}
-
-async function networkFirst(request){
-  const cache = await caches.open(SHELL);
-  try {
-    /* no-cache : revalidate with the server instead of reusing the browser's HTTP copy (GitHub Pages
-       allows 10 minutes), so a new index.html never runs with an old app.js after an update. */
-    const fresh = new Request(request.url, { cache: 'no-cache', credentials: 'same-origin' });
-    const response = await Promise.race([
-      fetch(fresh),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000))
-    ]);
-    if (response.ok) cache.put(request, response.clone());
-    return response;
-  } catch (e) {
-    const cached = await cache.match(request, { ignoreSearch: true });
-    if (cached) return cached;
-    if (request.mode === 'navigate'){ const index = await cache.match('./index.html'); if (index) return index; }
-    throw e;
+async function readJson(name){ const r = name && await (await caches.open(name)).match('./assets.json'); return r ? r.json() : null; }
+async function cleanUp(){
+  const keys = await caches.keys();
+  const old = keys.filter(k => k.startsWith('vocab-shell-') && k !== SHELL);
+  const next = await readJson(SHELL) || {};
+  const files = await caches.open(STATIC);
+  let prev = null; for (const k of old) prev = (await readJson(k)) || prev;
+  for (const req of await files.keys()){
+    const u = new URL(req.url); if (u.origin !== self.location.origin) continue;
+    const path = u.href.slice(self.registration.scope.length);
+    if (!next[path] || (prev && prev[path] !== next[path])) await files.delete(req);
   }
+  await Promise.all(keys.filter(k => k.startsWith('vocab-') && k !== SHELL && k !== STATIC).map(k => caches.delete(k)));
+}
+self.addEventListener('activate', event => event.waitUntil(cleanUp().then(() => self.clients.claim())));
+
+function isStatic(url){ return /\/(audio|fonts|icons)\//.test(url.pathname) && !url.pathname.endsWith('.css'); }
+
+/* Le lecteur audio demande des morceaux de fichier (en-tête Range) : on les découpe dans la copie gardée,
+   sinon le son repart chercher le réseau, et il n'y a pas de son en mode avion. */
+async function fromFiles(request){
+  const files = await caches.open(STATIC);
+  let full = await files.match(request.url);
+  if (!full){
+    const r = await fetch(request.url, { cache: 'no-cache' });
+    if (!r.ok) return r;
+    await files.put(request.url, r.clone()); full = r;
+  }
+  const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '');
+  if (!m) return full;
+  const blob = await full.blob(), size = blob.size;
+  const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2] || 0)), end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  if (start >= size) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+  return new Response(blob.slice(start, end + 1), { status: 206, headers: {
+    'Content-Type': full.headers.get('Content-Type') || 'audio/mp4', 'Accept-Ranges': 'bytes',
+    'Content-Length': String(end - start + 1), 'Content-Range': 'bytes ' + start + '-' + end + '/' + size } });
+}
+async function fromShell(request){
+  const shell = await caches.open(SHELL);
+  const hit = await shell.match(request, { ignoreSearch: true }) || (request.mode === 'navigate' && await shell.match('./index.html'));
+  return hit || fetch(request);
 }
 
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')){ event.respondWith(cacheFirst(request)); return; }
-  if (url.origin !== self.location.origin) return;
-  if (request.headers.has('range')) return; // lecture audio en streaming : laisser passer au réseau
-  event.respondWith(isStatic(url) ? cacheFirst(request) : networkFirst(request));
+  if (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')){
+    event.respondWith(caches.open(STATIC).then(async c => { const hit = await c.match(request); if (hit) return hit; const r = await fetch(request); if (r.ok) c.put(request, r.clone()); return r; }));
+    return;
+  }
+  if (url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
+  event.respondWith(isStatic(url) ? fromFiles(request) : fromShell(request));
 });
 
 /* Rappels de révision : affichage des notifications envoyées par tools/send-reminders.mjs */

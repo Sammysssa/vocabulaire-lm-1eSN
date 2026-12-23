@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.18.2';
+const APP_VERSION = '1.19.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
@@ -950,14 +950,29 @@ function intervalLabel(prev, r){
   return ns.ivl === 0 ? '10 min' : fmtIvl(ns.ivl);
 }
 
-function dueStats(){
-  const now = Date.now(); let due = 0, fresh = 0;
-  for (const w of state.words){
+/* New words are introduced a few at a time (10 words a day by default, a setting of the Réviser screen):
+   without this, a whole chapter falls due at once. The words already seen are never limited. */
+const K_NEWLIMIT = LS + 'new-per-day', K_NEWDAY = LS + 'new-today';
+function newLimit(){ const v = lsGet(K_NEWLIMIT); return v === 'all' ? Infinity : Number(v) || 10; }
+function newToday(){ try { const d = JSON.parse(lsGet(K_NEWDAY) || 'null'); return d && d.day === dayKey(Date.now()) ? d : null; } catch(e){ return null; } }
+function noteNew(id){ const d = newToday() || { day: dayKey(Date.now()), ids: [], extra: 0 }; if (!d.ids.includes(id)){ d.ids.push(id); lsSet(K_NEWDAY, JSON.stringify(d)); } }
+function moreNew(){ const d = newToday() || { day: dayKey(Date.now()), ids: [], extra: 0 }; d.extra += 10; lsSet(K_NEWDAY, JSON.stringify(d)); }
+/* Today's cards: everything due, plus the new cards of the words allowed today. */
+function todayQueue(){
+  const now = Date.now(), d = newToday() || { ids: [], extra: 0 };
+  let left = newLimit() + d.extra - d.ids.length;
+  const q = [], newWords = new Set(); let fresh = 0, waiting = 0, again = 0;
+  for (const w of sortWords(state.words)){
     if (!inScope(w)) continue;
-    for (const d of activeDirs()){ const s = cardState(w, d); if (!s){ due++; fresh++; } else if (isDue(s, now)) due++; }
+    const unseen = activeDirs().filter(x => !cardState(w, x)), started = DIRS.some(x => cardState(w, x)) || d.ids.includes(w.id);
+    for (const x of activeDirs()) if (cardState(w, x) && isDue(cardState(w, x), now)){ q.push({ id: w.id, dir: x }); again++; }
+    if (!unseen.length) continue;
+    if (!started){ if (left <= 0){ waiting++; continue; } left--; newWords.add(w.id); }
+    unseen.forEach(x => { q.push({ id: w.id, dir: x }); fresh++; });
   }
-  return { due, fresh };
+  return { q, due: q.length, fresh, again, words: newWords.size, waiting };
 }
+function dueStats(){ return todayQueue(); }
 function nextDue(all){
   const now = Date.now(); const pick = w => all || inScope(w);
   let min = Infinity;
@@ -1263,7 +1278,7 @@ function seg(name, current, options, labelId){
     '</div>';
 }
 function sessionTop(right){
-  return '<div class="session-top"><button type="button" class="btn text" data-action="quit">Terminer</button><span class="count">' + right + '</span></div>';
+  return '<div class="session-top"><button type="button" class="quit" data-action="quit" aria-label="Terminer la séance"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="count">' + right + '</span></div>';
 }
 function progressBar(pct){ return '<div class="progress" aria-hidden="true"><span data-w="' + Math.max(0, Math.min(100, Math.round(pct))) + '"></span></div>'; }
 function emptyVocab(){
@@ -1347,41 +1362,44 @@ function renderReview(){
   if (!state.words.length){ setView('<section class="stack"><h1 class="h1">Réviser</h1>' + notes() + emptyVocab() + '</section>'); return; }
   const ws = weeks();
   if (state.scope !== 'all' && !ws.includes(Number(state.scope))) state.scope = 'all';
-  const shownWeek = state.scope === 'all' ? latestWeek() : Number(state.scope);
-  const weekWords = sortWords(state.words.filter(w => weekOf(w) === shownWeek));
-  const { due, fresh } = dueStats();
-  const nd = nextDue();
-  const status1 = due > 0
-    ? plural(due, 'carte', 'cartes') + ' à réviser aujourd’hui' + (fresh ? ' (' + fresh + (fresh > 1 ? ' nouvelles' : ' nouvelle') + ')' : '') + '.'
-    : 'Rien à réviser aujourd’hui.';
-  const status2 = nd ? (due > 0 ? 'Ensuite : ' : 'Prochaine révision : ') + fmtDay(nd.day) + ', ' + plural(nd.count, 'carte', 'cartes') + '.' : '';
-  const extra = weekWords.length > 10 ? '<p class="sheet-more">et ' + (weekWords.length - 10) + ' autres</p>' : '';
-
-  setView('<section class="stack">' +
-    '<h1 class="h1">Réviser</h1>' + notes() + (installHint() || accountHint()) + devoirsHtml() + blankNudge() + reviseSwitch() +
-    '<div class="sheet">' +
-      '<p class="sheet-meta"><span>Semaine ' + shownWeek + (weekWords.some(isNewItem) ? ' <span class="new-chip">Nouveau</span>' : '') + '</span><span>' + plural(weekWords.length, 'mot', 'mots') + '</span></p>' +
-      '<p class="hero-words ar" lang="ar" dir="rtl">' + weekWords.slice(0, 10).map(w => '<span>' + esc(w.ar) + '</span>').join('') + '</p>' + extra +
+  const T = todayQueue(), nd = nextDue(), streak = streakDays();
+  const peek = [...new Set(T.q.map(c => c.id))].slice(0, 3).map(wordById);
+  const mins = Math.max(1, Math.round(T.due * 12 / 60));
+  const parts = [T.again ? T.again + ' à revoir' : '', T.fresh ? plural(T.fresh, 'nouvelle', 'nouvelles') : ''].filter(Boolean).join(', ');
+  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  setView('<section class="stack">' + '<h1 class="sr">Réviser</h1>' + notes() +
+    '<div class="sheet today">' +
+      '<p class="sheet-meta"><span>' + today.replace(/^./, c => c.toUpperCase()) + '</span><span>' + (streak > 1 ? streak + ' jours d’affilée' : '') + '</span></p>' +
+      (T.due
+        ? '<p class="hero-words ar" lang="ar" dir="rtl">' + peek.map(w => '<span>' + esc(w.ar) + '</span>').join('') + '</p>' +
+          '<p class="today-n"><b>' + plural(T.due, 'carte', 'cartes') + '</b><span>' + parts + '. Environ ' + mins + ' min.</span></p>' +
+          '<button type="button" class="btn primary big" data-action="start-srs">Commencer</button>'
+        : '<p class="end-ar" lang="ar" dir="rtl">أَحْسَنْتَ</p><p class="today-n"><b>À jour pour aujourd’hui</b><span>' + (nd ? 'Prochaine révision ' + esc(fmtDay(nd.day)) + ', ' + plural(nd.count, 'carte', 'cartes') + '.' : '') + '</span></p>' +
+          (T.waiting ? '<button type="button" class="btn ghost big" data-action="more-new">Apprendre 10 mots de plus</button>' : '')) +
     '</div>' +
-    '<div><p class="lead">' + esc(status1) + '</p>' +
-      '<div class="status-line">' + (status2 ? '<p class="lead muted">' + esc(status2) + '</p>' : '') +
-      '<button type="button" class="btn text" data-action="go-planning">Voir le planning</button></div></div>' +
-    '<label class="field"><span class="label">Mots à réviser</span><select id="scopeSel">' +
-      '<option value="all"' + (state.scope === 'all' ? ' selected' : '') + '>Toutes les semaines</option>' +
-      ws.slice().reverse().map(n => '<option value="' + n + '"' + (String(state.scope) === String(n) ? ' selected' : '') + '>Semaine ' + n + '</option>').join('') +
-    '</select></label>' +
-    '<div class="field"><span class="label" id="dirLabel">Sens des cartes</span>' +
-      seg('dir', state.dir, [['arfr', 'Arabe → FR'], ['frar', 'FR → Arabe'], ['both', 'Les deux']], 'dirLabel') + '</div>' +
+    '<details class="tune"' + (state.tuneOpen ? ' open' : '') + '><summary><span>' + (state.scope === 'all' ? 'Toutes les semaines' : 'Semaine ' + state.scope) + ', ' + (state.dir === 'both' ? 'les deux sens' : DIR_LABEL[state.dir]) + (T.waiting ? ', ' + plural(T.waiting, 'mot nouveau en attente', 'mots nouveaux en attente') : '') + '</span><b>Régler</b></summary>' +
+      '<label class="field"><span class="label">Mots à réviser</span><select id="scopeSel">' +
+        '<option value="all"' + (state.scope === 'all' ? ' selected' : '') + '>Toutes les semaines</option>' +
+        ws.slice().reverse().map(n => '<option value="' + n + '"' + (String(state.scope) === String(n) ? ' selected' : '') + '>Semaine ' + n + '</option>').join('') + '</select></label>' +
+      '<div class="field"><span class="label" id="dirLabel">Sens des cartes</span>' + seg('dir', state.dir, [['arfr', 'Arabe → FR'], ['frar', 'FR → Arabe'], ['both', 'Les deux']], 'dirLabel') + '</div>' +
+      '<div class="field"><span class="label" id="newLabel">Mots nouveaux par jour</span>' + seg('newlimit', lsGet(K_NEWLIMIT) || '10', [['5', '5'], ['10', '10'], ['20', '20'], ['all', 'Tous']], 'newLabel') + '</div>' +
+    '</details>' +
+    devoirsHtml() + blankNudge() +
+    '<h2 class="h2">S’entraîner aussi</h2>' +
+    '<div class="tiles">' + [['grammar', 'Grammaire', 'grammaire'], ['conj', 'Conjugaison', 'conjugaison'], ['coran', 'Coran', 'coran'], ['tarbiya', 'Tarbiya', 'tarbiya']].filter(x => x[2] === 'grammaire' || sectionLessons(x[2]).length).map(([v, l, s]) =>
+      '<button type="button" class="tile" data-action="opt" data-name="revmode" data-value="' + v + '"><b>' + l + '</b><span>' + plural(sectionLessons(s).length, 'leçon', 'leçons') + '</span></button>').join('') + '</div>' +
     '<div class="modes">' +
-      '<button type="button" class="mode" data-action="start-srs"' + (due ? '' : ' disabled') + '>' +
-        '<span class="mode-text"><b>Révision du jour</b><span>Les cartes prévues aujourd’hui, avec évaluation. Planifie les prochaines révisions.</span></span>' +
-        (due ? '<span class="badge">' + due + '</span>' : '<span class="badge zero">à jour</span>') + '</button>' +
-      '<button type="button" class="mode" data-action="setup" data-mode="browse">' +
-        '<span class="mode-text"><b>Défilement</b><span>Tous les mots à la suite, sans évaluation.</span></span>' + ICON.chevron + '</button>' +
-      '<button type="button" class="mode" data-action="setup" data-mode="exam">' +
-        '<span class="mode-text"><b>Examen</b><span>Un test noté, en QCM ou en réponse écrite.</span></span>' + ICON.chevron + '</button>' +
-    '</div>' +
+      '<button type="button" class="mode" data-action="setup" data-mode="exam"><span class="mode-text"><b>Examen</b><span>Un test noté, en QCM ou en réponse écrite.</span></span>' + ICON.chevron + '</button>' +
+      '<button type="button" class="mode" data-action="setup" data-mode="browse"><span class="mode-text"><b>Défilement</b><span>Tous les mots à la suite, sans évaluation.</span></span>' + ICON.chevron + '</button>' +
+    '</div>' + (installHint() || accountHint()) +
     '</section>');
+}
+function streakDays(){
+  const act = {}; state.history.forEach(h => { if (h.at) act[dayKey(h.at)] = 1; });
+  const d = new Date(startOfDay(Date.now())); let n = 0;
+  if (!act[dayKey(d.getTime())]) d.setDate(d.getDate() - 1);
+  while (act[dayKey(d.getTime())]){ n++; d.setDate(d.getDate() - 1); }
+  return n;
 }
 
 /* Setup screens */
@@ -1427,11 +1445,7 @@ function spreadPairs(q){
   return q;
 }
 function startSrs(){
-  const now = Date.now(); const q = [];
-  for (const w of sortWords(state.words)){
-    if (!inScope(w)) continue;
-    for (const d of activeDirs()) if (isDue(cardState(w, d), now)) q.push({ id: w.id, dir: d });
-  }
+  const q = todayQueue().q;
   if (!q.length){ toast('Rien à réviser dans cette sélection.'); return; }
   spreadPairs(shuffle(q));
   state.session = { kind: 'srs', queue: q, idx: 0, revealed: false, done: 0, again: 0, answers: 0, startedAt: Date.now(), histId: newId('h') };
@@ -1522,7 +1536,7 @@ function renderSession(){
   const f = cardFaces(w, card.dir, s.revealed);
   const hint = s.revealed && f.forms ? '<p class="hint forms-hint">' + (card.dir === 'arfr' ? (f.forms.verb ? 'Présent oublié' : 'Pluriel oublié') : 'Une des deux formes oubliée') + ' ? Choisis « Difficile » ou « À revoir ».</p>' : '';
   setView('<section class="session">' +
-    sessionTop(plural(left, 'carte restante', 'cartes restantes')) +
+    sessionTop(plural(left, 'carte', 'cartes')) +
     progressBar(s.done / (s.done + left) * 100) +
     '<div class="sheet card' + (s.revealed ? ' still' : '') + (f.forms ? ' has-forms' : '') + '"' + (s.revealed ? '' : ' data-action="reveal"') + '>' +
       '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span><span>' + f.q + '</span></p>' +
@@ -1553,6 +1567,7 @@ function rate(r){
   const s = state.session; if (!s || s.kind !== 'srs' || !s.revealed || s.idx >= s.queue.length) return;
   const card = s.queue[s.idx]; const w = wordById(card.id);
   const ns = w ? schedule(cardState(w, card.dir), r) : null;
+  if (w && DIRS.every(d => !cardState(w, d))) noteNew(w.id);
   if (w) Store.setSrs(w.id, card.dir, ns);
   s.answers++;
   if (r === 'again'){ s.again++; s.queue.splice(Math.min(s.queue.length, s.idx + 4), 0, card); }
@@ -2723,12 +2738,11 @@ function renderGrammar(){
       (otherNew.length ? '<p class="hint sec-new">Du nouveau aussi : ' + otherNew.join(' et ') + '.</p>' : '') + '</div>' +
     '<div class="sheet gram-hero"><p class="sheet-meta"><span>' + plural(list.length, 'leçon', 'leçons') + '</span><span>' + (sec !== 'grammaire' ? sectionMeta(sec) : esc(list.map(l => 'semaine ' + l.week).filter((v, i, a) => a.indexOf(v) === i).join(', '))) + '</span></p>' +
       '<p class="ar gram-hero-ar" lang="ar" dir="rtl">' + sectionHero(sec) + '</p></div>' +
-    '<h2 class="h2">S’entraîner</h2>' + grammarTrainHtml(sec) +
-    '<h2 class="h2">Leçons</h2>' +
     '<div class="modes">' + list.map(l =>
       '<button type="button" class="mode" data-action="lesson" data-id="' + esc(l.id) + '"><span class="mode-text"><b>' + esc(l.title) + (isSpotlit(l) ? ' <span class="new-chip">Nouveau</span>' : '') + '</b><span>' + arWrap(l.subtitle) + ', semaine ' + l.week + '</span></span>' + ICON.chevron + '</button>').join('') +
     '</div>' +
     (conj ? conjugatorHtml() : '') +
+    '<h2 class="h2">S’entraîner</h2>' + grammarTrainHtml(sec) +
     '</section>');
 }
 
@@ -3735,7 +3749,8 @@ function devoirsHtml(){
   const d = devoirsActive(); if (!d) return '';
   const done = devoirsDone(d);
   const n = d.items.filter(i => done[i.id]).length, total = d.items.length;
-  const open = state.devoirsOpen == null ? n < total : state.devoirsOpen;
+  const open = !!state.devoirsOpen;
+  const next = d.items.find(i => !done[i.id] && !i.facultatif) || d.items.find(i => !done[i.id]);
   const due = Date.parse(d.pour || '');
   const when = isNaN(due) ? '' : ' pour ' + new Date(due).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   return '<section class="devoirs' + (n === total ? ' all-done' : '') + '">' +
@@ -3743,11 +3758,11 @@ function devoirsHtml(){
       '<span class="dv-title"><b>Devoirs' + esc(when) + '</b><small>' + (n === total ? 'Tout est fait, bravo !' : n + ' sur ' + total + ' faits') + '</small></span>' +
       '<span class="dv-bar" aria-hidden="true"><span data-w="' + Math.round(n / total * 100) + '"></span></span>' + ICON.chevron +
     '</button>' +
-    (open ? '<ul class="devoirs-list">' + d.items.map(i =>
+    (open || next ? '<ul class="devoirs-list">' + (open ? d.items : [next]).map(i =>
       '<li><button type="button" class="dv-check" role="checkbox" aria-checked="' + !!done[i.id] + '" data-action="devoir" data-id="' + esc(i.id) + '"><span class="bx" aria-hidden="true"></span>' +
         '<span class="dv-text"><b>' + arWrap(i.titre || '') + (i.facultatif ? ' <em>facultatif</em>' : '') + '</b>' + (i.detail ? '<small>' + arWrap(i.detail) + '</small>' : '') + '</span></button>' +
         (i.lien ? '<a class="dv-link" href="' + esc(i.lien) + '"' + (/^https?:/.test(i.lien) ? ' target="_blank" rel="noopener"' : '') + '>' + esc(i.lienTexte || 'Ouvrir') + '</a>' : '') + '</li>').join('') + '</ul>' +
-      (d.note ? '<p class="hint dv-note">' + arWrap(d.note) + '</p>' : '') : '') +
+      (open && d.note ? '<p class="hint dv-note">' + arWrap(d.note) + '</p>' : '') : '') +
     '</section>';
 }
 function toggleDevoir(id){
@@ -3780,6 +3795,7 @@ function switchTab(t){
   render(); scrollTop();
 }
 function setOpt(name, value){
+  if (name === 'newlimit'){ lsSet(K_NEWLIMIT, value); state.tuneOpen = true; render(); return; }
   if (name === 'dir'){ state.dir = value; lsSet(LS + 'dir', value); if (pushOn()){ const api = Cloud.api(); if (api) api.updateNotifSettings({ dirs: value }).catch(() => {}); } }
   else if (name === 'order' || name === 'faces'){ state.browseOpts[name] = value; lsSet(LS + 'browse', JSON.stringify(state.browseOpts)); }
   else if (name === 'format'){ state.examOpts.format = value; lsSet(LS + 'exam', JSON.stringify(state.examOpts)); }
@@ -3817,6 +3833,8 @@ document.addEventListener('click', e => {
   switch (t.dataset.action){
     case 'opt': setOpt(t.dataset.name, t.dataset.value); break;
     case 'start-srs': startSrs(); break;
+    case 'more-new': moreNew(); render(); break;
+    case 'app-update': applyUpdate(); break;
     case 'setup': state.setup = t.dataset.mode; render(); scrollTop(); break;
     case 'setup-back': state.setup = null; render(); scrollTop(); break;
     case 'start-browse': startBrowse(); break;
@@ -3902,7 +3920,7 @@ document.addEventListener('click', e => {
     case 'blank-go': state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); openPractice('feuille'); refreshGrammarBadge(); break;
     case 'blank-later': lsSet(K_BLANKLATER, dayKey(Date.now())); renderReview(); break;
     case 'devoir': toggleDevoir(t.dataset.id); break;
-    case 'devoirs-toggle': { const d = devoirsActive(); if (d){ const done = devoirsDone(d); const open = state.devoirsOpen == null ? d.items.some(i => !done[i.id]) : state.devoirsOpen; state.devoirsOpen = !open; renderReview(); } break; }
+    case 'devoirs-toggle': { const d = devoirsActive(); if (d){ const done = devoirsDone(d); state.devoirsOpen = !state.devoirsOpen; renderReview(); } break; }
     case 'nf-open': closeAnnouncement(true); break;
     case 'nf-close': closeAnnouncement(false); break;
     case 'notif-off': disableReminders(); break;
@@ -4015,9 +4033,31 @@ if ('serviceWorker' in navigator){
   });
 }
 
+function applyUpdate(){ if (window.applyAppUpdate) window.applyAppUpdate(); }
+
 /* ---------- start ---------- */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* A new version is downloaded in the background, then offered with a button (or applied when the app comes
+     back to the foreground, outside a session). The files of one version always run together. */
+  let reg = null, reloading = false, hadController = !!navigator.serviceWorker.controller;
+  const offer = () => {
+    if (!reg || !reg.waiting || !navigator.serviceWorker.controller || $('#updateBar')) return;
+    const el = document.createElement('div'); el.id = 'updateBar'; el.className = 'update-bar'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span>Nouvelle version prête</span><button type="button" class="btn primary" data-action="app-update">Mettre à jour</button>';
+    document.body.appendChild(el);
+  };
+  window.applyAppUpdate = () => { if (reg && reg.waiting) reg.waiting.postMessage('skip-waiting'); else location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloading){ reloading = true; location.reload(); } hadController = true; });
+  navigator.serviceWorker.register('sw.js').then(r => {
+    reg = r; offer();
+    r.addEventListener('updatefound', () => { const w = r.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') offer(); }); });
+  }).catch(() => {});
+  let lastCheck = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !reg) return;
+    if (reg.waiting && !state.session && !state.setup){ window.applyAppUpdate(); return; }
+    if (Date.now() - lastCheck > 15 * 60000){ lastCheck = Date.now(); reg.update().catch(() => {}); }
+  });
 }
 if (navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(() => {}); }
 

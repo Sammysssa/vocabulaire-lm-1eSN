@@ -339,7 +339,6 @@ label.btn{ cursor:pointer; }
 
 /* "New" badge on the Grammar tab */
 .tabs button{ position:relative; }
-.tab-new{ display:none; position:absolute; top:3px; left:50%; transform:translateX(4px); padding:1px 6px; border-radius:999px; font-size:9.5px; font-weight:700; letter-spacing:.02em; color:#fff; background:linear-gradient(110deg, var(--margin) 0%, #E8833A 40%, #fff3 50%, #E8833A 60%, var(--margin) 100%); background-size:250% 100%; animation:shine 2.4s linear infinite; }
 .tabs button.has-new .tab-new{ display:block; }
 
 /* "New" announcement */
@@ -376,11 +375,6 @@ label.btn{ cursor:pointer; }
 .new-chip{ display:inline-block; vertical-align:middle; margin-left:6px; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:700; color:#fff; background:linear-gradient(110deg, var(--margin) 0%, #E8833A 40%, #ffffff66 50%, #E8833A 60%, var(--margin) 100%); background-size:250% 100%; animation:shine 2.4s linear infinite; }
 
 /* Grammar tab spotlight (special colour while a new lesson is highlighted) */
-.tabs button.spotlight{ color:#B4520F; font-weight:700; }
-.tabs button.spotlight::before{ content:""; position:absolute; inset:5px 8px; border-radius:14px; background:linear-gradient(135deg, color-mix(in srgb, #F5D90A 45%, transparent), color-mix(in srgb, #E8833A 35%, transparent)); z-index:-1; animation:glow 2.6s ease-in-out infinite; }
-.tabs button.spotlight svg{ color:#C2410C; }
-:root[data-theme="dark"] .tabs button.spotlight{ color:#FDBA74; }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .tabs button.spotlight{ color:#FDBA74; } :root:not([data-theme="light"]) .tabs button.spotlight svg{ color:#FDBA74; } }
 .tabs button{ isolation:isolate; }
 @keyframes glow{ 0%, 100%{ opacity:.75; } 50%{ opacity:1; } }
 
@@ -726,3 +720,40 @@ a.res-link{ text-decoration:none; }
 .arline-ar{ font-size:calc(25px * var(--ar-scale)); line-height:1.9; margin:0; text-align:right; }
 .arline-fr{ color:var(--muted); margin:4px 0 0; font-size:15px; }
 .arlines-src{ color:var(--muted); font-size:14px; margin:6px 0 0; text-align:right; }
+
+/* ---------- 1.19 : accueil, séance, onglets ---------- */
+.tab-new{ display:none; position:absolute; top:8px; left:50%; transform:translateX(9px); width:9px; height:9px; border-radius:50%; background:var(--margin); box-shadow:0 0 0 2px var(--surface); }
+.today .hero-words{ gap:0 22px; flex-wrap:nowrap; overflow:hidden; font-size:calc(44px * var(--ar-scale)); line-height:72px; }
+.today-n{ display:grid; margin:4px 0 14px; }
+.today-n b{ font-size:30px; line-height:1.2; letter-spacing:-.01em; }
+.today-n span{ color:var(--muted); font-size:15.5px; }
+.today .btn.big{ width:calc(100% + 32px); min-height:54px; font-size:17px; position:relative; z-index:1; }
+.tune{ margin-top:0 !important; }
+.tune summary{ display:flex; justify-content:space-between; gap:12px; align-items:center; min-height:44px; padding:0 2px; font-size:14.5px; color:var(--muted); cursor:pointer; list-style:none; }
+.tune summary::-webkit-details-marker{ display:none; }
+.tune summary b{ color:var(--ink); }
+.tune[open]{ padding-bottom:4px; }
+.tune .field{ margin-top:12px; display:block; }
+.tune select{ width:100%; margin-top:6px; }
+.tune .seg{ margin-top:6px; }
+.seg-4 button{ padding:8px 4px; }
+.tiles{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px !important; }
+.tile{ display:grid; gap:1px; text-align:left; padding:12px 14px; min-height:64px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--text); font:inherit; cursor:pointer; touch-action:manipulation; }
+.tile b{ font-size:16px; } .tile span{ font-size:13.5px; color:var(--muted); }
+.tiles + .modes{ margin-top:10px; }
+.dv-link{ min-height:44px; display:inline-flex; align-items:center; }
+
+/* Séance plein écran : la carte prend la place, les boutons restent sous le pouce. */
+body.in-session .top{ display:none; }
+body.in-session main{ min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; padding-top:6px; padding-bottom:10px; }
+body.in-session .session{ flex:1; display:flex; flex-direction:column; }
+body.in-session .session > .card:not(.end){ flex:1; }
+body.in-session .answer-bar{ position:sticky; bottom:0; background:var(--paper); padding:10px 0 2px; margin-top:4px; }
+.session-top{ min-height:48px; }
+.session-top .quit{ width:48px; height:48px; margin-left:-12px; display:grid; place-items:center; border:0; background:none; color:var(--muted); cursor:pointer; }
+.progress{ height:6px; }
+.rate-btn{ min-height:64px; touch-action:manipulation; }
+.form-ar{ padding-top:.22em; }
+.update-bar{ position:fixed; left:16px; right:16px; bottom:calc(72px + env(safe-area-inset-bottom,0px)); max-width:528px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 8px 8px 16px; border-radius:14px; background:var(--text); color:var(--paper); z-index:21; font-size:15px; }
+body.in-session .update-bar{ display:none; }
+.nudge .btn.primary{ background:var(--ink-soft); color:var(--ink); }
