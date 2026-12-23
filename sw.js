@@ -5,11 +5,11 @@
    - Sons, polices, icônes et Firebase : cache permanent. assets.json (tools/empreintes.mjs) donne l'empreinte
      de chaque fichier ; à la mise à jour, seuls ceux qui ont changé sont retéléchargés.
    Augmenter VERSION à chaque publication. */
-const VERSION = 'v40';
+const VERSION = 'v41';
 const SHELL = 'vocab-shell-' + VERSION;
 const STATIC = 'vocab-files-1';
 const SHELL_FILES = [
-  './', './index.html', './style.css', './app.js', './cloud.js', './firebase-config.js', './words.json', './grammar.json', './devoirs.json', './manifest.webmanifest',
+  './', './index.html', './style.css', './app.js', './cloud.js', './firebase-config.js', './words.json', './grammar.json', './devoirs.json', './lecture.json', './manifest.webmanifest',
   './assets.json', './fonts/fonts.css'
 ];
 
@@ -35,7 +35,7 @@ async function cleanUp(){
 }
 self.addEventListener('activate', event => event.waitUntil(cleanUp().then(() => self.clients.claim())));
 
-function isStatic(url){ return /\/(audio|fonts|icons)\//.test(url.pathname) && !url.pathname.endsWith('.css'); }
+function isStatic(url){ return /\/(audio|fonts|icons|lecture)\//.test(url.pathname) && !url.pathname.endsWith('.css'); }
 
 /* Le lecteur audio demande des morceaux de fichier (en-tête Range) : on les découpe dans la copie gardée,
    sinon le son repart chercher le réseau, et il n'y a pas de son en mode avion. */

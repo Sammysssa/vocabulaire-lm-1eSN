@@ -3,9 +3,10 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.19.1';
+const APP_VERSION = '1.20.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
+const SLOTS = DIRS.concat('g');   /* « g » : question de grammaire ratée, voir gramNote() */
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
 const LS = 'vocab-arabe-';
 const K_PROGRESS = LS + 'progress-v1';
@@ -31,6 +32,8 @@ const ICON = {
   speaker: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   flip: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>',
   pen: '<svg class="pen" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  share: '<svg class="ico-in" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4"/><path d="M8 10H6v10.5h12V10h-2"/></svg>',
+  back: '<svg class="pen" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5"/></svg>',
   chevron: '<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
 };
 
@@ -93,10 +96,10 @@ const state = {
   installDismissed: lsGet(LS + 'install-dismissed') === '1',
   accountDismissed: lsGet(LS + 'account-dismissed') === '1',
   grammar: null, grammarError: '', lessonId: null,
-  reviseMode: ['grammar', 'conj', 'lettres'].includes(lsGet(LS + 'revise-mode')) ? lsGet(LS + 'revise-mode') : 'vocab',
+  reviseMode: ['grammar', 'conj', 'coran', 'tarbiya', 'lettres'].includes(lsGet(LS + 'revise-mode')) ? lsGet(LS + 'revise-mode') : 'vocab',
   gramSection: ['conjugaison', 'lettres'].includes(lsGet(LS + 'gsection')) ? lsGet(LS + 'gsection') : 'grammaire', conjVerb: null,
   grammarOpts: lsJson(LS + 'gopts', { lesson: 'all', count: 10, num: 'all' }),
-  practice: null, devoirs: null, devoirsOpen: null,
+  practice: null, devoirs: null, devoirsOpen: null, welcome: null, statsMore: false,
   trOpts: lsJson(LS + 'tr', { src: 'cours', count: 5 }),
   blankOpts: lsJson(LS + 'blank', { week: 'last', timer: '10' })
 };
@@ -147,7 +150,7 @@ const Store = {
       pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss, say: w.say || '', presAudio: w.presAudio || '', pluralAudio: w.pluralAudio || '', frPast: w.frPast || '', frPres: w.frPres || '', frPlural: w.frPlural || ''
     }));
     this.rebuild();
-    await Promise.all([loadGrammar(), loadDevoirs()]);
+    await Promise.all([loadGrammar(), loadDevoirs(), loadLecture()]);
   },
   rebuild(){ state.words = this.base.map(w => Object.assign({}, w, { srs: this.progress[w.id] || null })); },
   saveProgress(){ if (!lsSet(K_PROGRESS, JSON.stringify(this.progress))) storageFailed(); },
@@ -180,7 +183,7 @@ const Store = {
       const imp = prog[id]; if (!imp || typeof imp !== 'object') continue;
       const cur = Object.assign({}, this.progress[id] || {});
       let changed = false;
-      for (const d of DIRS){
+      for (const d of SLOTS){
         const s = imp[d];
         if (s && typeof s === 'object' && typeof s.due === 'number' && (!cur[d] || (s.last || 0) > (cur[d].last || 0))){ cur[d] = s; changed = true; }
       }
@@ -212,7 +215,7 @@ function mergeProgress(local, remote){
   for (const id of ids){
     const l = (local && local[id]) || {}, r = (remote && remote[id]) || {};
     const out = {};
-    for (const d of DIRS){
+    for (const d of SLOTS){
       const ls = validState(l[d]) ? l[d] : null, rs = validState(r[d]) ? r[d] : null;
       if (ls && (!rs || (ls.last || 0) > (rs.last || 0))){ out[d] = ls; (upload[id] = upload[id] || {})[d] = ls; }
       else if (rs) out[d] = rs;
@@ -250,7 +253,7 @@ const Cloud = {
     else if (d.type === 'unavailable') this.status = 'unavailable';
     else if (d.type === 'ready'){ this.status = 'ready'; detectPush(); }
     else if (d.type === 'user'){ this.onUser(d.user); d.syncFrom = this.syncFrom(d.user); Reports.admin = false; Reports.list = null; if (d.user) setTimeout(checkAdmin, 500); }
-    else if (d.type === 'progress'){ this.notif = d.notif || null; this.profile = d.profile || null; this.profileLoaded = true; ensureLbProfile(); return this.onProgress(d.progress || {}, Number(d.resetAt) || 0); }
+    else if (d.type === 'progress'){ this.notif = d.notif || null; this.profile = d.profile || null; this.profileLoaded = true; ensureLbProfile(); lecFromAccount(); return this.onProgress(d.progress || {}, Number(d.resetAt) || 0); }
     else if (d.type === 'sessions') return this.onSessions(d.sessions || [], d);
     else if (d.type === 'savedat-refused'){ lsSet(K_SESS_SYNC, 'off'); return; }
     else if (d.type === 'error') this.error = authMessage(d);
@@ -269,7 +272,7 @@ const Cloud = {
     if (!resetAt || resetAt <= seen) return;
     for (const id of Object.keys(Store.progress)){
       const cur = Store.progress[id], out = {};
-      for (const d of DIRS) if (cur[d] && (cur[d].last || 0) > resetAt) out[d] = cur[d];
+      for (const d of SLOTS) if (cur[d] && (cur[d].last || 0) > resetAt) out[d] = cur[d];
       if (Object.keys(out).length) Store.progress[id] = out; else delete Store.progress[id];
     }
     Store.history = Store.history.filter(h => (h.at || 0) > resetAt);
@@ -370,13 +373,17 @@ window.addEventListener('vocab-cloud', e => Cloud.onEvent(e.detail || {}));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Cloud.flush(); });
 
 function softRefresh(){
-  if (!state.loaded || state.session || state.settings || state.setup) return;
+  if (!state.loaded || state.session || state.settings || state.setup || state.welcome || (state.tab === 'reader' && state.practice === 'lecture')) return;
   if (state.detailId) return renderDetail();
   if (state.lessonId || state.conjVerb) return;
   if (state.tab === 'list'){ if ($('#listItems')) renderListItems(); return; }
   render();
 }
 function refreshCloudUi(){
+  if (state.loaded && state.welcome && !state.session){
+    if (Object.keys(Store.progress).length){ endWelcome(); render(); toast('Content de te revoir : ta progression est là.'); return; }
+    if (Cloud.user || !$('#accountBox')){ render(); return; }
+  }
   const box = $('#accountBox');
   if (box){ box.innerHTML = accountHtml(); const nb = $('#notifBox'); if (nb) nb.innerHTML = notifHtml(); return; }
   if (state.loaded && !state.session && !state.settings && !state.setup && !state.detailId && state.tab === 'review') renderReview();
@@ -492,7 +499,7 @@ function notifHtml(){
 }
 function notifNote(msg, ok){ const el = $('#notifMsg'); if (!el) { if (msg) toast(msg); return; } el.textContent = msg; el.hidden = !msg; el.classList.toggle('ok', !!ok); }
 function reminderSettings(hour){
-  const s = { hour, dirs: state.dir, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'Europe/Paris' };
+  const s = { hour, dirs: state.dir, newPerDay: lsGet(K_NEWLIMIT) || '10', tz: (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'Europe/Paris' };
   /* Activated after today's reminder time: start tomorrow. */
   if (new Date().getHours() >= hour) s.lastSent = dayKey(Date.now());
   return s;
@@ -958,12 +965,12 @@ function newToday(){ try { const d = JSON.parse(lsGet(K_NEWDAY) || 'null'); retu
 function noteNew(id){ const d = newToday() || { day: dayKey(Date.now()), ids: [], extra: 0 }; if (!d.ids.includes(id)){ d.ids.push(id); lsSet(K_NEWDAY, JSON.stringify(d)); } }
 function moreNew(){ const d = newToday() || { day: dayKey(Date.now()), ids: [], extra: 0 }; d.extra += 10; lsSet(K_NEWDAY, JSON.stringify(d)); }
 /* Today's cards: everything due, plus the new cards of the words allowed today. */
-function todayQueue(){
+function todayQueue(all){
   const now = Date.now(), d = newToday() || { ids: [], extra: 0 };
   let left = newLimit() + d.extra - d.ids.length;
   const q = [], newWords = new Set(); let fresh = 0, waiting = 0, again = 0;
   for (const w of sortWords(state.words)){
-    if (!inScope(w)) continue;
+    if (!all && !inScope(w)) continue;
     const unseen = activeDirs().filter(x => !cardState(w, x)), started = DIRS.some(x => cardState(w, x)) || d.ids.includes(w.id);
     for (const x of activeDirs()) if (cardState(w, x) && isDue(cardState(w, x), now)){ q.push({ id: w.id, dir: x }); again++; }
     if (!unseen.length) continue;
@@ -973,6 +980,66 @@ function todayQueue(){
   return { q, due: q.length, fresh, again, words: newWords.size, waiting };
 }
 function dueStats(){ return todayQueue(); }
+
+/* ---- grammar mistakes come back ----
+   A missed question returns the next day, then 3 days and 7 days after each right answer, and leaves the list
+   after three right answers in a row. A new mistake starts again from the next day. Kept with the progress
+   (Store.progress['g:<lesson>:<question>'].g), so it follows the student from one device to another. */
+const GRAM_STEPS = { 0: 3, 3: 7 };   /* interval after a right answer; after 7 days: learned */
+const GRAM_MAX = 15;                 /* questions per session */
+const gramGone = new Set();          /* questions that no longer exist (lesson changed) */
+function gramKey(q){
+  if (!q.lesson) return '';
+  let k = q.key;
+  if (q.kind === 'rule'){ const s = q.key + '|' + ((q.choices.find(c => c.ok) || {}).text || ''); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; k = 'r' + h.toString(36); }
+  return 'g:' + q.lesson + ':' + k;
+}
+function gramNote(q, ok){
+  const id = gramKey(q); if (!id) return null;
+  const now = Date.now(), prev = (Store.progress[id] || {}).g || null;
+  let s;
+  if (!ok) s = { last: now, ivl: 0, due: addDays(startOfDay(now), 1), lapses: ((prev && prev.lapses) || 0) + 1 };
+  else {
+    if (!prev || prev.done || prev.due > now) return null;    /* right answers only count on the day the question comes back */
+    const ivl = GRAM_STEPS[prev.ivl || 0];
+    s = ivl ? { last: now, ivl, due: addDays(startOfDay(now), ivl), lapses: prev.lapses || 0 }
+      : { last: now, ivl: 99, due: addDays(now, 3650), lapses: prev.lapses || 0, done: true };
+  }
+  Store.setSrs(id, 'g', s);
+  return s;
+}
+function gramList(){
+  const known = new Set(grammarLessons().map(l => l.id)), out = [];
+  for (const id of Object.keys(Store.progress)){
+    if (!id.startsWith('g:') || gramGone.has(id)) continue;
+    const s = Store.progress[id].g, lesson = id.split(':')[1];
+    if (s && !s.done && known.has(lesson)) out.push({ id, lesson, due: s.due });
+  }
+  return out;
+}
+function gramDue(sec){ const now = Date.now(); return gramList().filter(x => x.due <= now && (!sec || lessonSection(x.lesson) === sec)).sort((a, b) => a.due - b.due); }
+/* The questions themselves are rebuilt from the lesson. A few exist only in some draws: try several times. */
+function gramQuestions(list){
+  const want = new Map(list.map(x => [x.id, null]));
+  for (const lesson of new Set(list.map(x => x.lesson))){
+    for (let i = 0; i < 25 && list.some(x => x.lesson === lesson && !want.get(x.id)); i++){
+      const { rules, app } = buildGrammarPool(lesson, { num: 'all' });
+      for (const q of rules.concat(app)){ const k = gramKey(q); if (want.has(k) && !want.get(k)) want.set(k, q); }
+    }
+  }
+  want.forEach((q, id) => { if (!q) gramGone.add(id); });
+  return [...want.values()].filter(Boolean);
+}
+function startGrammarReview(sec){
+  const q = shuffle(gramQuestions(gramDue(sec).slice(0, GRAM_MAX)));
+  if (!q.length){ toast('Aucune question à revoir pour le moment.'); state.session = null; render(); return; }
+  startGrammar('revue', q);
+}
+function gramNudge(sec){
+  const n = gramDue(sec).length; if (!n) return '';
+  return '<div class="nudge gram-nudge">' + ICON.back + '<div><p><b>' + plural(n, 'question à revoir', 'questions à revoir') + '</b> Tes erreurs des jours passés reviennent. Trois bonnes réponses espacées, et la question sort de la liste.</p>' +
+    '<div class="nudge-actions"><button type="button" class="btn primary" data-action="gram-review" data-sec="' + sec + '">Revoir maintenant</button></div></div></div>';
+}
 function nextDue(all){
   const now = Date.now(); const pick = w => all || inScope(w);
   let min = Infinity;
@@ -988,11 +1055,13 @@ function forecast(n){
   const now = Date.now(); const today = startOfDay(now); const out = [];
   for (let i = 0; i < n; i++) out.push({ day: addDays(today, i), count: 0 });
   for (const w of state.words) for (const d of activeDirs()){
-    const s = cardState(w, d);
+    const s = cardState(w, d); if (!s) continue;
     if (isDue(s, now)){ out[0].count++; continue; }
     const k = daysBetween(now, s.due);
     if (k >= 0 && k < n) out[k].count++;
   }
+  const T = todayQueue('all'); out[0].count += T.fresh;
+  for (let i = 1, left = T.waiting; i < n && left > 0; i++){ const m = Math.min(left, newLimit()); out[i].count += m * activeDirs().length; left -= m; }
   return out;
 }
 function wordLevel(w){
@@ -1165,7 +1234,7 @@ function offlineFiles(){
   };
   state.words.forEach(w => { if (w.audio) set.add(w.audio); if (w.presAudio) set.add(w.presAudio); if (w.pluralAudio) set.add(w.pluralAudio); });
   walk(state.grammar);
-  return [...set].concat(FONT_FILES);
+  return [...set].concat(FONT_FILES, lecFiles());
 }
 function offlineSupported(){ return 'serviceWorker' in navigator && typeof caches !== 'undefined'; }
 async function isCached(path){ try { return !!(await caches.match(new URL(path, location.href).href)); } catch(e){ return false; } }
@@ -1244,6 +1313,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('cont
 let installEvent = null;
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault(); installEvent = e;
+  if (state.welcome){ render(); return; }
   if (state.loaded && !state.session && state.tab === 'review' && !state.setup && !state.settings && !state.detailId) renderReview();
 });
 window.addEventListener('appinstalled', () => { installEvent = null; state.installDismissed = true; lsSet(LS + 'install-dismissed', '1'); });
@@ -1258,6 +1328,59 @@ function installHint(){
   return '<div class="install"><p>' + text + '</p><div class="row-actions">' +
     (installEvent ? '<button type="button" class="btn primary" data-action="install">Installer</button>' : '') +
     '<button type="button" class="btn text" data-action="dismiss-install">Plus tard</button></div></div>';
+}
+
+/* ---------- first opening: install, account, first ten cards ----------
+   Shown once, to someone with no progress at all on this device. On iPhone the installed app does not share its
+   data with Safari: installing comes first, and the app opened from its icon starts at the account step. */
+const K_WELCOME = LS + 'welcome';
+function isNewcomer(){ return lsGet(K_WELCOME) !== '1' && !lsGet(K_UID) && !Object.keys(Store.progress).length && !Store.history.length && state.words.length > 0; }
+function welcomeSteps(){
+  return [!isStandalone() && isTouch() ? 'install' : '', Cloud.status === 'disabled' || Cloud.status === 'unavailable' ? '' : 'account', 'cards'].filter(Boolean);
+}
+function welcomeNext(){
+  const steps = welcomeSteps(), i = steps.indexOf(state.welcome);
+  state.welcome = steps[i + 1] || 'cards'; render(); scrollTop();
+}
+function endWelcome(){ state.welcome = null; lsSet(K_WELCOME, '1'); lsSet(K_ANNOUNCE, ANNOUNCE.id); }
+function renderWelcome(){
+  const steps = welcomeSteps(); if (!steps.includes(state.welcome)) state.welcome = steps[0];
+  const at = steps.indexOf(state.welcome), first = at === 0;
+  let title, body, actions;
+  if (state.welcome === 'install'){
+    title = 'Installe l’app sur ton téléphone';
+    const li = isIOS()
+      ? ['Touche le bouton <b>Partager</b> ' + ICON.share + ' de Safari. Si tu ne le vois pas, touche d’abord les trois points.', 'Fais défiler, puis choisis <b>Sur l’écran d’accueil</b>.', 'Ouvre ensuite l’app depuis son icône : c’est là que ta progression est gardée.']
+      : installEvent ? [] : ['Ouvre le menu de ton navigateur (les trois points).', 'Choisis <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.', 'Ouvre ensuite l’app depuis son icône.'];
+    body = '<p class="lead">Elle s’ouvre alors en un geste, même sans réseau.</p>' + (li.length ? '<ol class="wl-steps">' + li.map(x => '<li><span>' + x + '</span></li>').join('') + '</ol>' : '');
+    actions = (installEvent ? '<button type="button" class="btn primary big" data-action="install">Installer</button>' : '') +
+      '<button type="button" class="btn ' + (installEvent ? 'text' : 'ghost') + ' big" data-action="welcome-next">Continuer sans installer</button>';
+  } else if (state.welcome === 'account'){
+    title = 'Garde ta progression';
+    body = Cloud.user ? '<p class="lead">Tu es connecté. Tes révisions te suivent sur tous tes appareils.</p>'
+      : '<div class="field" id="accountBox">' + accountHtml() + '</div>';
+    actions = Cloud.user ? '<button type="button" class="btn primary big" data-action="welcome-next">Continuer</button>'
+      : '<button type="button" class="btn text big" data-action="welcome-next">Plus tard, je commence sans compte</button>';
+  } else {
+    const last = latestWeek();
+    title = 'Tes dix premières cartes';
+    body = '<p class="lead">Lis le mot, cherche la réponse dans ta tête, puis retourne la carte. Tu notes si c’était facile, et l’app choisit quand te la redemander.</p>' +
+      '<div class="sheet today wl-card"><p class="hero-words ar" lang="ar" dir="rtl">' + sortWords(state.words.filter(w => weekOf(w) === last && !w.ar.includes(' '))).slice(0, 4).map(w => '<span>' + esc(w.ar) + '</span>').join('') + '</p></div>';
+    actions = '<button type="button" class="btn primary big" data-action="welcome-start" data-week="' + last + '">Suivre la classe (semaine ' + last + ')</button>' +
+      '<button type="button" class="btn ghost big" data-action="welcome-start" data-week="' + weeks()[0] + '">Commencer au début (semaine ' + weeks()[0] + ')</button>' +
+      '<button type="button" class="btn text big" data-action="welcome-end">Voir l’app d’abord</button>';
+  }
+  setView('<section class="welcome">' +
+    '<p class="wl-dots" role="img" aria-label="Étape ' + (at + 1) + ' sur ' + steps.length + '">' + steps.map((x, i) => '<span' + (i <= at ? ' class="on"' : '') + '></span>').join('') + '</p>' +
+    (first ? '<p class="ar wl-ar" lang="ar" dir="rtl">أَهْلًا وَسَهْلًا</p><p class="wl-intro">L’app de révision de la classe : vocabulaire, leçons, lecture et devoirs de la semaine.</p>' : '') +
+    '<h1 class="h1">' + title + '</h1>' + body +
+    '<div class="wl-actions">' + actions + '</div></section>');
+}
+function welcomeStart(week){
+  const words = sortWords(state.words.filter(w => weekOf(w) === Number(week))), q = [];
+  for (const w of words) for (const d of activeDirs()) if (q.length < 10 && !cardState(w, d)) q.push({ id: w.id, dir: d });
+  endWelcome(); state.tab = 'review';
+  if (q.length) startSrs(q); else render();
 }
 
 /* ---------- rendering ---------- */
@@ -1287,12 +1410,15 @@ function emptyVocab(){
 
 function render(){
   document.body.classList.toggle('in-session', !!state.session);
+  if (LEC.on && !lecNow()) lecStop();
+  document.body.classList.toggle('in-welcome', !!state.welcome && !state.session);
   if (state.tab !== 'reader' || !READERS[state.practice] || state.session || state.settings || state.setup || state.detailId || state.lessonId) hideReader();
   document.querySelectorAll('.tabs button').forEach(b => {
     if (b.dataset.tab === state.tab && !state.settings) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   if (!state.loaded){ setView('<p class="loading">Chargement du vocabulaire…</p>'); return; }
   if (state.session) return renderSession();
+  if (state.welcome) return renderWelcome();
   if (state.settings) return renderSettings();
   if (state.setup) return renderSetup();
   if (state.detailId) return renderDetail();
@@ -1352,7 +1478,7 @@ function renderReview(){
     setView('<section class="stack"><h1 class="h1">Réviser</h1>' + notes() + devoirsHtml() + reviseSwitch() +
       (grammarLessons().length
         ? '<div class="sheet gram-hero"><p class="sheet-meta"><span>' + plural(lessons.length, 'leçon', 'leçons') + '</span><span>' + sectionMeta(sec) + '</span></p>' +
-            '<p class="ar gram-hero-ar" lang="ar" dir="rtl">' + sectionHero(sec) + '</p></div>' +
+            '<p class="ar gram-hero-ar" lang="ar" dir="rtl">' + sectionHero(sec) + '</p></div>' + gramNudge(sec) +
           grammarTrainHtml(sec) +
           '<button type="button" class="btn ghost big" data-action="go-grammar" data-sec="' + sec + '">' + (sec === 'conjugaison' ? 'Revoir les leçons et le conjugueur' : sec === 'lettres' ? 'Revoir les lettres' : 'Revoir les fiches de leçons') + '</button>'
         : '<p class="loading">Chargement des leçons…</p>') +
@@ -1362,18 +1488,20 @@ function renderReview(){
   if (!state.words.length){ setView('<section class="stack"><h1 class="h1">Réviser</h1>' + notes() + emptyVocab() + '</section>'); return; }
   const ws = weeks();
   if (state.scope !== 'all' && !ws.includes(Number(state.scope))) state.scope = 'all';
-  const T = todayQueue(), nd = nextDue(), streak = streakDays();
+  const T = todayQueue(), nd = nextDue(), streak = streakDays(), G = Math.min(gramDue().length, GRAM_MAX);
   const peek = [...new Set(T.q.map(c => c.id))].slice(0, 3).map(wordById);
-  const mins = Math.max(1, Math.round(T.due * 12 / 60));
-  const parts = [T.again ? T.again + ' à revoir' : '', T.fresh ? plural(T.fresh, 'nouvelle', 'nouvelles') : ''].filter(Boolean).join(', ');
+  const mins = Math.max(1, Math.round((T.due * 12 + G * 15) / 60));
+  const parts = [T.again ? T.again + ' à revoir' : '', T.fresh ? plural(T.fresh, 'nouvelle', 'nouvelles') : ''].filter(Boolean).join(', ') + (G ? ', et ' + plural(G, 'question', 'questions') + ' de grammaire' : '');
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   setView('<section class="stack">' + '<h1 class="sr">Réviser</h1>' + notes() +
     '<div class="sheet today">' +
       '<p class="sheet-meta"><span>' + today.replace(/^./, c => c.toUpperCase()) + '</span><span>' + (streak > 1 ? streak + ' jours d’affilée' : '') + '</span></p>' +
       (T.due
         ? '<p class="hero-words ar" lang="ar" dir="rtl">' + peek.map(w => '<span>' + esc(w.ar) + '</span>').join('') + '</p>' +
-          '<p class="today-n"><b>' + plural(T.due, 'carte', 'cartes') + '</b><span>' + parts + '. Environ ' + mins + ' min.</span></p>' +
+          '<p class="today-n"><b>' + plural(T.due, 'carte', 'cartes') + '</b><span>' + parts + '. Environ ' + mins + '\u00a0min.</span></p>' +
           '<button type="button" class="btn primary big" data-action="start-srs">Commencer</button>'
+        : G ? '<p class="today-n"><b>' + plural(G, 'question à revoir', 'questions à revoir') + '</b><span>Le vocabulaire est à jour. Il reste tes erreurs de grammaire des jours passés, environ ' + mins + ' min.</span></p>' +
+          '<button type="button" class="btn primary big" data-action="gram-review">Commencer</button>'
         : '<p class="end-ar" lang="ar" dir="rtl">أَحْسَنْتَ</p><p class="today-n"><b>À jour pour aujourd’hui</b><span>' + (nd ? 'Prochaine révision ' + esc(fmtDay(nd.day)) + ', ' + plural(nd.count, 'carte', 'cartes') + '.' : '') + '</span></p>' +
           (T.waiting ? '<button type="button" class="btn ghost big" data-action="more-new">Apprendre 10 mots de plus</button>' : '')) +
     '</div>' +
@@ -1387,7 +1515,7 @@ function renderReview(){
     devoirsHtml() + blankNudge() +
     '<h2 class="h2">S’entraîner aussi</h2>' +
     '<div class="go-tiles">' + [['grammar', 'Grammaire', 'grammaire'], ['conj', 'Conjugaison', 'conjugaison'], ['coran', 'Coran', 'coran'], ['tarbiya', 'Tarbiya', 'tarbiya']].filter(x => x[2] === 'grammaire' || sectionLessons(x[2]).length).map(([v, l, s]) =>
-      '<button type="button" class="go-tile" data-action="opt" data-name="revmode" data-value="' + v + '"><b>' + l + '</b><span>' + plural(sectionLessons(s).length, 'leçon', 'leçons') + '</span></button>').join('') + '</div>' +
+      '<button type="button" class="go-tile" data-action="opt" data-name="revmode" data-value="' + v + '"><b>' + l + '</b>' + (gramDue(s).length ? '<span class="due">' + gramDue(s).length + ' à revoir</span>' : '<span>' + plural(sectionLessons(s).length, 'leçon', 'leçons') + '</span>') + '</button>').join('') + '</div>' +
     '<div class="modes">' +
       '<button type="button" class="mode" data-action="setup" data-mode="exam"><span class="mode-text"><b>Examen</b><span>Un test noté, en QCM ou en réponse écrite.</span></span>' + ICON.chevron + '</button>' +
       '<button type="button" class="mode" data-action="setup" data-mode="browse"><span class="mode-text"><b>Défilement</b><span>Tous les mots à la suite, sans évaluation.</span></span>' + ICON.chevron + '</button>' +
@@ -1444,8 +1572,8 @@ function spreadPairs(q){
   }
   return q;
 }
-function startSrs(){
-  const q = todayQueue().q;
+function startSrs(list){
+  const q = list || todayQueue().q;
   if (!q.length){ toast('Rien à réviser dans cette sélection.'); return; }
   spreadPairs(shuffle(q));
   state.session = { kind: 'srs', queue: q, idx: 0, revealed: false, done: 0, again: 0, answers: 0, startedAt: Date.now(), histId: newId('h') };
@@ -1548,7 +1676,7 @@ function renderSession(){
   prefetchQueue(s.queue, s.idx);
 }
 function renderSrsEnd(){
-  const s = state.session; const nd = nextDue();
+  const s = state.session; const nd = nextDue(), G = gramDue().length;
   setView('<section class="session stack">' +
     '<div class="sheet card end">' +
       '<p class="end-ar" lang="ar" dir="rtl">أَحْسَنْتَ</p>' +
@@ -1556,7 +1684,8 @@ function renderSrsEnd(){
       '<p>' + plural(s.done, 'carte révisée', 'cartes révisées') + '.</p>' +
       (nd ? '<p class="muted">Prochaine révision ' + esc(fmtDay(nd.day)) + ' : ' + plural(nd.count, 'carte', 'cartes') + '.</p>' : '') +
     '</div>' +
-    '<button type="button" class="btn primary big" data-action="quit">Retour</button>' +
+    (G ? '<button type="button" class="btn primary big" data-action="gram-review">Continuer : ' + plural(Math.min(G, GRAM_MAX), 'question', 'questions') + ' de grammaire</button><button type="button" class="btn ghost big" data-action="quit">Retour</button>'
+      : '<button type="button" class="btn primary big" data-action="quit">Retour</button>') +
     '</section>');
 }
 function reveal(){
@@ -1899,14 +2028,15 @@ function renderStats(){
       '<div><span class="stat-n">' + todayN + '</span><span class="stat-l">' + (todayN > 1 ? 'cartes travaillées aujourd’hui' : 'carte travaillée aujourd’hui') + '</span></div>' +
       '<div><span class="stat-n">' + (success == null ? '–' : success + ' %') + '</span><span class="stat-l">de réussite en révision sur 30 jours</span></div>' +
     '</div>' +
-
-    lbSection() +
     '<div class="section"><h2 class="h2">Niveau des mots</h2>' +
       '<div class="levelbar" role="img" aria-label="' + LEVELS.map(l => counts[l.id] + ' ' + l.label.toLowerCase()).join(', ') + '">' +
         LEVELS.map(l => counts[l.id] ? '<span class="lv-' + l.id + '" data-w="' + (counts[l.id] / total * 100).toFixed(2) + '"></span>' : '').join('') + '</div>' +
       '<ul class="legend">' + LEVELS.map(l => '<li><span class="sw lv-' + l.id + '"></span>' + l.label + '<b>' + counts[l.id] + '</b></li>').join('') + '</ul>' +
       '<p class="hint">Un mot est acquis quand il revient dans 7 jours ou plus, maîtrisé à partir de 3 semaines' + (state.dir === 'both' ? ', dans les deux sens' : '') + '.</p>' +
     '</div>' +
+    toReviewHtml() + lbSection() +
+
+    '<details class="more-stats" id="moreStats"' + (state.statsMore ? ' open' : '') + '><summary><span>Voir le détail</span>' + ICON.chevron + '</summary>' +
     grammarStats() + paperStats() +
 
     '<div class="section" id="forecast"><h2 class="h2">Prochaines révisions</h2>' +
@@ -1939,7 +2069,21 @@ function renderStats(){
             '<li><span>' + esc(fmtShort(h.at)) + ', ' + (h.format === 'qcm' ? 'QCM' : 'réponse écrite') + '</span><b>' + h.correct + ' / ' + h.total + '</b></li>').join('') + '</ul>'
         : '<p class="hint">Aucun examen pour l’instant. Lance-en un depuis l’onglet Réviser.</p>') +
     '</div>' +
-    '</section>');
+    '</details></section>');
+  const more = $('#moreStats'); if (more) more.addEventListener('toggle', () => { state.statsMore = more.open; });
+}
+/* What needs work now: today's cards, the grammar questions that come back, the weakest lesson. */
+function toReviewHtml(){
+  const cards = todayQueue('all').due, G = gramDue().length, wait = gramList().length - G;
+  const per = lessonMastery();
+  const weak = grammarLessons().filter(l => per[l.id] && per[l.id].n && masteryOf(per[l.id]) !== 'good').sort((a, b) => per[a.id].ok / per[a.id].n - per[b.id].ok / per[b.id].n)[0];
+  const row = (act, title, text) => '<button type="button" class="mode" ' + act + '><span class="mode-text"><b>' + title + '</b><span>' + text + '</span></span>' + ICON.chevron + '</button>';
+  const rows = [
+    cards ? row('data-action="srs-all"', plural(cards, 'carte de vocabulaire', 'cartes de vocabulaire'), 'La révision du jour.') : '',
+    G ? row('data-action="gram-review"', plural(G, 'question de grammaire', 'questions de grammaire'), 'Tes erreurs des jours passés.' + (wait ? ' ' + wait + ' autre' + (wait > 1 ? 's' : '') + ' bientôt.' : '')) : '',
+    weak ? row('data-action="train-lesson" data-id="' + esc(weak.id) + '"', arWrap(weak.title), 'Ta leçon la plus fragile : ' + Math.round(per[weak.id].ok / per[weak.id].n * 100) + ' % de bonnes réponses.') : ''
+  ].filter(Boolean);
+  return '<div class="section"><h2 class="h2">À revoir</h2>' + (rows.length ? '<div class="modes">' + rows.join('') + '</div>' : '<p class="hint">Rien pour aujourd’hui, tout est à jour.</p>') + '</div>';
 }
 
 
@@ -2039,7 +2183,7 @@ function highlight(base, end){
 }
 function arWrap(text){
   /* Escape text and isolate Arabic runs so they display in the right order inside French sentences. */
-  return esc(text).replace(/[\u0600-\u06FF\u0640]+(?:[ \u00A0]+[\u0600-\u06FF\u0640]+)*/g, m => '<bdi class="ari" lang="ar" dir="rtl">' + m + '</bdi>');
+  return esc(text).replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1').replace(/[\u0600-\u06FF\u0640]+(?:[ \u00A0]+[\u0600-\u06FF\u0640]+)*/g, m => '<bdi class="ari" lang="ar" dir="rtl">' + m + '</bdi>');
 }
 function frNoun(w){
   const m = String(w.fr || '').trim().match(/^(un|une)\s+(.+)$/i);
@@ -2514,7 +2658,7 @@ function startGrammar(lesson, override){
   const L = lesson || gLesson(curSection());
   const queue = override || sampleGrammar(L, o.count === 'all' ? 999 : Number(o.count) || 10, o);
   if (!queue.length){ toast('Pas encore d’exercices pour cette leçon.'); return; }
-  const timed = o.mode === 'exam' ? Math.max(3, Number(o.secs) || 10) : 0;
+  const timed = o.mode === 'exam' && L !== 'revue' ? Math.max(3, Number(o.secs) || 10) : 0;
   state.session = { kind: 'grammar', lesson: L, queue, idx: 0, answered: false, picked: -1, correct: 0, mistakes: [], finished: false, startedAt: Date.now(), histId: newId('h'),
     timed, qEnds: 0, times: [], byLesson: {} };
   state.lessonId = null;
@@ -2564,7 +2708,7 @@ function renderGrammarQ(){
     /* Explanation after each question, in training and in the timed exam (the clock restarts on the next one). */
     const ok = !timedOut && q.choices[s.picked] && q.choices[s.picked].ok;
     after = '<p class="feedback ' + (ok ? 'ok' : 'ko') + '">' + (ok ? 'Juste' : timedOut ? 'Temps écoulé' : 'Pas tout à fait') + (q.why ? ' : ' + arWrap(q.why) : '') + '</p>' +
-      revealHtml(q.reveal) +
+      revealHtml(q.reveal) + (s.lesson === 'revue' && s.note ? '<p class="hint back-hint">' + (s.note.done ? 'Acquis : cette question sort de ta liste.' : s.note.ivl ? 'Elle revient dans ' + s.note.ivl + ' jours.' : 'Elle revient demain.') + '</p>' : '') +
       '<div class="after"><button type="button" class="btn primary big" id="nextQ" data-action="gnext">' + (last ? 'Voir le résultat' : 'Question suivante') + '</button>' + askLink('ask-q') + reportLink('report-q') + '</div>';
   }
   const clock = s.timed ? '<div class="qtimer' + (s.answered ? ' stopped' : '') + '" aria-hidden="true"><span id="qTimerBar"></span></div>' : '';
@@ -2604,7 +2748,7 @@ function gtimeout(){
   const q = s.queue[s.idx];
   s.answered = true; s.picked = -1; s.times.push(s.timed * 1000);
   s.mistakes.push(Object.assign({}, q, { timedOut: true }));
-  gcount(s, q, false);
+  gcount(s, q, false); s.note = gramNote(q, false);
   renderSession();
   const n = $('#nextQ'); if (n) n.focus({ preventScroll: true });
 }
@@ -2614,7 +2758,7 @@ function gpick(i){
   if (s.timed){ clearInterval(qTimer); qTimer = null; s.times.push(Math.min(s.timed * 1000, Date.now() - (s.qEnds - s.timed * 1000))); }
   s.answered = true; s.picked = i;
   if (q.choices[i].ok) s.correct++; else s.mistakes.push(q);
-  gcount(s, q, q.choices[i].ok);
+  gcount(s, q, q.choices[i].ok); s.note = gramNote(q, q.choices[i].ok);
   renderSession();
   const n = $('#nextQ'); if (n) n.focus({ preventScroll: true });
 }
@@ -2636,7 +2780,7 @@ function renderGrammarEnd(){
       (s.timed && s.times.length ? '<p class="hint">Examen, ' + s.timed + ' s par question. Temps moyen : ' + (s.times.reduce((a, b) => a + b, 0) / s.times.length / 1000).toFixed(1).replace('.', ',') + ' s' +
         (s.mistakes.some(m => m.timedOut) ? ', ' + plural(s.mistakes.filter(m => m.timedOut).length, 'question sans réponse', 'questions sans réponse') : '') + '.</p>' : '') +
     '</div>' +
-    (s.mistakes.length ? '<h2 class="h2">À retravailler</h2><ul class="mistakes">' + s.mistakes.map(q =>
+    (s.mistakes.length ? '<h2 class="h2">À retravailler</h2><p class="hint">' + (s.mistakes.length > 1 ? 'Ces questions reviennent' : 'Cette question revient') + ' demain dans « Réviser », puis de plus en plus tard.</p><ul class="mistakes">' + s.mistakes.map(q =>
       '<li><span class="mq">' + (q.promptAr ? '<bdi class="ari" lang="ar" dir="rtl">' + esc(q.promptAr) + '</bdi> ' : q.tiles ? '<bdi class="ari" lang="ar" dir="rtl">' + esc(q.prefix ? '…' + q.stem : (q.before || '') + q.stem + '…') + '</bdi> ' : '') + arWrap(q.prompt) + (q.timedOut ? ' <small class="mt">temps écoulé</small>' : '') + '</span>' +
       '<span class="ma">' + arWrap((q.choices.find(c => c.ok) || {}).text || '') + '</span>' +
       '</li>').join('') + '</ul>' : '') +
@@ -2676,6 +2820,7 @@ function lessonLabel(id){
   if (id === 'sec:conjugaison') return 'la conjugaison';
   if (id === 'sec:grammaire') return 'la grammaire';
   if (id.startsWith('verb:')){ const v = lookupItem(id.slice(5)); return v ? 'le verbe ' + v.ar : 'un verbe'; }
+  if (id === 'revue') return 'les questions à revoir';
   const l = grammarLessons().find(x => x.id === id); return l ? l.title : 'toutes les leçons';
 }
 
@@ -2691,8 +2836,9 @@ function sectionMeta(sec){
   if (sec === 'lettres') return plural(lessonLetters().length, 'lettre', 'lettres');
   return '';
 }
+function weekSpan(list){ const w = list.map(l => l.week), a = Math.min(...w), b = Math.max(...w); return a === b ? 'semaine ' + a : 'semaines ' + a + ' à ' + b; }
 function sectionLessons(sec){ return grammarLessons().filter(l => lessonSection(l.id) === sec); }
-function runSection(lesson){ lesson = String(lesson || ''); return lesson.startsWith('sec:') ? lesson.slice(4) : lesson.startsWith('verb:') ? 'conjugaison' : lesson === 'all' ? 'grammaire' : lessonSection(lesson); }
+function runSection(lesson){ lesson = String(lesson || ''); if (lesson === 'revue') return lesson; return lesson.startsWith('sec:') ? lesson.slice(4) : lesson.startsWith('verb:') ? 'conjugaison' : lesson === 'all' ? 'grammaire' : lessonSection(lesson); }
 function curSection(){ return state.tab === 'review' ? (REVISE_SEC[state.reviseMode] || 'grammaire') : state.gramSection; }
 /* The lesson chosen for the exercises, remembered for each part. */
 function gLesson(sec){
@@ -2736,8 +2882,8 @@ function renderGrammar(){
     '<h1 class="h1">' + secLabel + '</h1>' + notes() +
     '<div class="field">' + seg('gsection', sec, activeSections(), 'gSecL') + '<span class="sr" id="gSecL">Partie</span>' +
       (otherNew.length ? '<p class="hint sec-new">Du nouveau aussi : ' + otherNew.join(' et ') + '.</p>' : '') + '</div>' +
-    '<div class="sheet gram-hero"><p class="sheet-meta"><span>' + plural(list.length, 'leçon', 'leçons') + '</span><span>' + (sec !== 'grammaire' ? sectionMeta(sec) : esc(list.map(l => 'semaine ' + l.week).filter((v, i, a) => a.indexOf(v) === i).join(', '))) + '</span></p>' +
-      '<p class="ar gram-hero-ar" lang="ar" dir="rtl">' + sectionHero(sec) + '</p></div>' +
+    '<div class="sheet gram-hero"><p class="sheet-meta"><span>' + plural(list.length, 'leçon', 'leçons') + '</span><span>' + (sec !== 'grammaire' ? sectionMeta(sec) : weekSpan(list)) + '</span></p>' +
+      '<p class="ar gram-hero-ar" lang="ar" dir="rtl">' + sectionHero(sec) + '</p></div>' + gramNudge(sec) +
     '<div class="modes">' + list.map(l =>
       '<button type="button" class="mode" data-action="lesson" data-id="' + esc(l.id) + '"><span class="mode-text"><b>' + esc(l.title) + (isSpotlit(l) ? ' <span class="new-chip">Nouveau</span>' : '') + '</b><span>' + arWrap(l.subtitle) + ', semaine ' + l.week + '</span></span>' + ICON.chevron + '</button>').join('') +
     '</div>' +
@@ -3018,12 +3164,12 @@ function playSrc(src, btn){
 }
 
 /* "New" announcement, shown once per announcement id (change ANNOUNCE.id for the next one). */
-const ANNOUNCE = { id: '2026-12-voix', ar: 'مُرَاجَعَة', title: 'Une voix plus naturelle',
-  text: 'Les mots, les conjugaisons et les phrases ont une nouvelle voix. Les cartes de vocabulaire demandent aussi le pluriel des noms et le présent des verbes, chacun avec son propre son. Pour la 2e année : Coran, ressources et chrono de lecture dans Pratique.',
-  tab: 'list' };
+const ANNOUNCE = { id: '2026-12-v120', ar: 'اِقْرَأْ', title: 'L’app fait peau neuve',
+  text: 'Ta révision du jour est en haut de l’accueil. Tes erreurs de grammaire reviennent maintenant les jours suivants. Et le texte 1 d’Atalamou 3 s’écoute phrase par phrase dans Pratique, avec le code de la classe.',
+  tab: 'review' };
 const K_ANNOUNCE = LS + 'announce-seen';
 function maybeAnnounceGrammar(){
-  if (lsGet(K_ANNOUNCE) === ANNOUNCE.id || !grammarLessons().length || state.session) return;
+  if (lsGet(K_ANNOUNCE) === ANNOUNCE.id || !grammarLessons().length || state.session || state.welcome) return;
   if ($('#newFeature')) return;
   const letters = ['م', 'قلى', 'ج', 'صلى', 'لا', 'اِقْرَأْ', 'ص', 'ض', 'ظ', 'غ', 'ذ', 'ط', 'ع', 'م'];
   const el = document.createElement('div');
@@ -3100,7 +3246,6 @@ function grammarStats(){
   const per = lessonMastery();
   const counts = { none: 0, weak: 0, mid: 0, good: 0 };
   lessons.forEach(l => counts[masteryOf(per[l.id])]++);
-  const weakest = lessons.filter(l => per[l.id] && per[l.id].n).sort((a, b) => per[a.id].ok / per[a.id].n - per[b.id].ok / per[b.id].n)[0];
   const block = sec => {
     const list = sectionLessons(sec); if (!list.length) return '';
     return '<p class="label mastery-h">' + SECTIONS.find(([k]) => k === sec)[1] + '</p><ul class="hbars mastery">' + list.map(l => {
@@ -3113,7 +3258,6 @@ function grammarStats(){
     '<p class="lead">' + counts.good + ' leçon' + (counts.good > 1 ? 's' : '') + ' maîtrisée' + (counts.good > 1 ? 's' : '') + ' sur ' + lessons.length + '.</p>' +
     SECTIONS.map(([k]) => block(k)).join('') +
     '<p class="hint">Bonnes réponses sur les 30 dernières questions de chaque leçon. Maîtrisé : 80 % ou plus, sur au moins 15 questions.</p>' +
-    (weakest && masteryOf(per[weakest.id]) !== 'good' ? '<button type="button" class="btn ghost big" data-action="train-lesson" data-id="' + esc(weakest.id) + '">S’entraîner sur « ' + esc(weakest.title) + ' »</button>' : '') +
     '</div>';
 }
 /* Work on paper: translation (self-assessed) and the blank sheet. */
@@ -3221,6 +3365,7 @@ function renderPractice(){
   if (state.practice === 'traduction') return renderTrSetup();
   if (state.practice === 'feuille') return renderBlankSetup();
   if (state.practice === 'chrono') return renderChrono();
+  if (state.practice === 'lecture') return renderLecture();
   if (state.practice === 'ressources') return renderResources();
   const fresh = practiceNew();
   const freshDec = isNewItem({ added: RES_ADDED });
@@ -3235,6 +3380,7 @@ function renderPractice(){
     '</div>' +
     '<h2 class="h2">Lecture et dictée</h2>' +
     '<div class="modes">' +
+      (lecTexts().length ? practiceMode('lecture', 'Les textes du livre', 'Écoute phrase par phrase, comprends chaque mot, puis lis en moins d’une minute.', lecTexts().some(isNewItem)) : '') +
       practiceMode('chrono', 'Lecture chronométrée', 'Lis à voix haute en temps limité, enregistre-toi et réécoute-toi.', freshDec) +
       practiceMode('lettres', 'L’alphabet', 'Les lettres et leurs sons, sur le site Ataallam de l’école.') +
       practiceMode('dictee', 'La dictée', 'Écoute et écris des mots en arabe.') +
@@ -3316,36 +3462,36 @@ function chronoCleanup(keepUrl){
   CH.stream = null; CH.rec = null;
   if (!keepUrl && CH.url){ URL.revokeObjectURL(CH.url); CH.url = ''; }
 }
-function renderChrono(){
-  const s = chronoStore(); const o = s.opts;
-  const top = '<button type="button" class="btn text" data-action="practice-back">Retour</button><h1 class="h1">Lecture chronométrée</h1>';
+function chronoPanel(s, text){
+  const o = s.opts;
   if (CH.running){
     const goal = Number(o.goal) || 0;
-    setView('<section class="stack">' + top +
-      '<p class="lead">' + arWrap(o.label || 'Lecture') + '</p>' +
-      '<div class="sheet chrono-sheet"><p class="chrono-time" id="chronoTime" aria-live="off">0:00,0</p>' +
+    return (text ? '' : '<p class="lead">' + arWrap(o.label || 'Lecture') + '</p>') +
+      '<div class="' + (text ? 'chrono-stick' : 'chrono-run') + '"><div class="sheet chrono-sheet"><p class="chrono-time" id="chronoTime" aria-live="off">0:00,0</p>' +
         (goal ? '<div class="chrono-bar"><span id="chronoBar"></span></div><p class="hint" id="chronoGoal">Objectif : ' + (goal % 60 ? goal + ' s' : (goal / 60) + ' min') + '</p>' : '') +
         (CH.rec ? '<p class="chrono-rec"><span class="dot"></span> Enregistrement en cours</p>' : '') + '</div>' +
-      '<button type="button" class="btn primary big" data-action="chrono-stop">J’ai fini</button>' +
-      '<p class="hint">Lis à voix haute, sans t’arrêter n’importe où.</p></section>');
-    return;
+      '<button type="button" class="btn primary big" data-action="chrono-stop">J’ai fini</button></div>' +
+      (text || '<p class="hint">Lis à voix haute, sans t’arrêter n’importe où.</p>');
   }
   if (CH.result){
     const r = CH.result; const goal = Number(o.goal) || 0;
     const list = (s.times[o.label] || []).slice(-6).reverse();
     const best = (s.times[o.label] || []).reduce((m, x) => Math.min(m, x.ms), Infinity);
     const verdict = !goal ? '' : r.ms <= goal * 1000 ? '<p class="chrono-ok">Objectif atteint, avec ' + chronoSecs(goal * 1000 - r.ms) + ' d’avance.</p>' : '<p class="chrono-ko">Encore ' + chronoSecs(r.ms - goal * 1000) + ' de trop. Relis, puis recommence.</p>';
-    setView('<section class="stack">' + top +
-      '<p class="lead">' + arWrap(o.label || 'Lecture') + '</p>' +
+    return (text ? '' : '<p class="lead">' + arWrap(o.label || 'Lecture') + '</p>') +
       '<div class="sheet chrono-sheet"><p class="chrono-time">' + chronoFmt(r.ms) + '</p>' + verdict +
         (best < Infinity && list.length > 1 ? '<p class="hint">Meilleur temps : ' + chronoFmt(best) + '</p>' : '') + '</div>' +
       (CH.url ? '<div class="field"><span class="label">Ta lecture</span><audio controls src="' + CH.url + '" class="chrono-audio"></audio><p class="hint">Réécoute-toi : t’es-tu arrêté au bon endroit ? As-tu bien prononcé chaque voyelle ?</p></div>' : '') +
       '<button type="button" class="btn primary big" data-action="chrono-start">Recommencer</button>' +
-      '<button type="button" class="btn ghost big" data-action="chrono-change">Changer de texte ou d’objectif</button>' +
-      (list.length ? '<h2 class="h2">Mes derniers temps</h2><div class="sheet chrono-list">' + list.map(x => '<p><span>' + esc(new Date(x.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })) + '</span><b>' + chronoFmt(x.ms) + '</b></p>').join('') + '</div>' : '') +
-      '</section>');
-    return;
+      '<button type="button" class="btn ghost big" data-action="chrono-change">' + (text ? 'Changer l’objectif' : 'Changer de texte ou d’objectif') + '</button>' +
+      (list.length ? '<h2 class="h2">Mes derniers temps</h2><div class="sheet chrono-list">' + list.map(x => '<p><span>' + esc(new Date(x.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })) + '</span><b>' + chronoFmt(x.ms) + '</b></p>').join('') + '</div>' : '');
   }
+  return '';
+}
+function renderChrono(){
+  const s = chronoStore(); const o = s.opts;
+  const top = '<button type="button" class="btn text" data-action="practice-back">Retour</button><h1 class="h1">Lecture chronométrée</h1>';
+  const panel = chronoPanel(s); if (panel){ setView('<section class="stack">' + top + panel + '</section>'); return; }
   const sugg = chronoSuggestions(s);
   setView('<section class="stack">' + top +
     '<p class="lead">Comme le demande le Moualim : lire le texte d’une traite, en moins d’une minute, sans s’arrêter n’importe où.</p>' +
@@ -3380,7 +3526,7 @@ async function chronoStart(){
       CH.rec = new MediaRecorder(CH.stream, type ? { mimeType: type } : undefined);
       CH.rec.ondataavailable = e => { if (e.data && e.data.size) CH.chunks.push(e.data); };
       CH.rec.onstop = () => {
-        if (CH.chunks.length){ CH.url = URL.createObjectURL(new Blob(CH.chunks, { type: CH.chunks[0].type || type || 'audio/webm' })); if (CH.result && state.practice === 'chrono') render(); }
+        if (CH.chunks.length){ CH.url = URL.createObjectURL(new Blob(CH.chunks, { type: CH.chunks[0].type || type || 'audio/webm' })); if (CH.result && ['chrono', 'lecture'].includes(state.practice)) render(); }
       };
       CH.rec.start();
     } catch (e) { chronoCleanup(false); toast('Micro indisponible : le chrono marche quand même, sans enregistrement.'); }
@@ -3410,6 +3556,200 @@ function chronoStop(){
   CH.result = { ms };
   render();
 }
+
+/* -- Les textes du livre (lecture.json, lecture/<id>.bin), réservés à la classe --
+      Le site est public : le texte et ses sons sont chiffrés, et s'ouvrent avec le code de classe (tools/lecture.mjs).
+      La clé tirée du code reste sur l'appareil, et dans le compte de l'élève pour ses autres appareils. */
+const K_CLASSE = LS + 'classe', K_LECTURE = LS + 'lecture';
+const LEC = { list: null, key: lsGet(K_CLASSE) || '', busy: false, error: '', id: '', tab: 'ecouter', data: {}, on: false, cur: 0, wait: 0, heard: new Set(), au: null, gloss: '' };
+const LEC_RATES = { '0.8': 'lente', '1': 'normale', '1.17': 'rapide' };
+const LEC_MODES = { all: 'Tout le texte', repeat: 'Répète après la voix', loop: 'La même phrase en boucle' };
+const LEC_ICON = {
+  play: '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M6 5h4.4v14H6zM13.6 5H18v14h-4.4z"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h2.6v14H6zM20 5v14L9.5 12z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.4 5H18v14h-2.6zM4 5l10.5 7L4 19z"/></svg>'
+};
+function lecPref(){ return lsJson(K_LECTURE, { mode: 'all', rate: '1', vow: true, size: 30 }); }
+const unB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const toB64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+async function lecOpenBytes(buf, raw){
+  const key = await crypto.subtle.importKey('raw', unB64(raw), 'AES-GCM', false, ['decrypt']);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+}
+async function loadLecture(){
+  try {
+    const r = await fetch('lecture.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    LEC.list = await r.json();
+    if (LEC.key) lecOpenBytes(unB64(LEC.list.temoin), LEC.key).catch(() => lecLock());   /* le code de classe a changé */
+  } catch (e) { LEC.list = LEC.list || { textes: [] }; }
+}
+function lecLock(){ LEC.key = ''; LEC.data = {}; lsSet(K_CLASSE, ''); if (state.practice === 'lecture') render(); }
+function lecTexts(){ return (LEC.list && LEC.list.textes) || []; }
+function lecFiles(){ return LEC.key ? lecTexts().map(x => 'lecture/' + x.id + '.bin') : []; }
+/* Le code tapé par l'élève (ou reçu dans un lien #classe-XXXXX-XXXXX) donne la clé ; le « témoin » dit s'il est bon. */
+async function lecUnlock(code){
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (LEC.busy) return false;
+  if (code.length < 10){ LEC.error = 'Le code a 10 caractères, lettres et chiffres.'; render(); return false; }
+  LEC.busy = true; LEC.error = ''; if (state.practice === 'lecture') render();
+  try {
+    if (!LEC.list || !LEC.list.temoin) await loadLecture();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+    const raw = toB64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unB64(LEC.list.sel), iterations: LEC.list.tours }, base, 256));
+    await lecOpenBytes(unB64(LEC.list.temoin), raw);
+    LEC.key = raw; lsSet(K_CLASSE, raw); lecToAccount(); warmAudioCache();
+    toast('Les textes de la classe sont ouverts sur cet appareil.');
+    return true;
+  } catch (e) {
+    LEC.error = LEC.list && LEC.list.temoin ? 'Ce n’est pas le bon code. Vérifie chaque lettre, ou demande-le dans le groupe de la classe.' : 'Impossible de vérifier le code sans connexion.';
+    return false;
+  } finally { LEC.busy = false; if (state.practice === 'lecture') render(); }
+}
+function lecToAccount(){
+  const api = Cloud.api();
+  if (!LEC.key || !api || !Cloud.user || !Cloud.profileLoaded || (Cloud.profile && Cloud.profile.classe === LEC.key)) return;
+  Cloud.profile = Object.assign({}, Cloud.profile, { classe: LEC.key });
+  api.saveProfile(Cloud.profile).catch(() => {});
+}
+function lecFromAccount(){
+  const k = Cloud.profile && Cloud.profile.classe;
+  if (LEC.key){ lecToAccount(); return; }
+  if (!k || !LEC.list || !LEC.list.temoin) return;
+  lecOpenBytes(unB64(LEC.list.temoin), k).then(() => { LEC.key = k; lsSet(K_CLASSE, k); warmAudioCache(); if (state.tab === 'reader' && !state.session && !state.settings) render(); }).catch(() => {});
+}
+async function lecLoad(id){
+  if (LEC.data[id] || LEC.busy) return;
+  LEC.busy = true; LEC.error = '';
+  try {
+    const r = await fetch('lecture/' + id + '.bin'); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const buf = await lecOpenBytes(new Uint8Array(await r.arrayBuffer()), LEC.key), n = new DataView(buf).getUint32(0, true);
+    const x = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+    x.urls = x.sons.map(([at, len]) => URL.createObjectURL(new Blob([new Uint8Array(buf, 4 + n + at, len)], { type: 'audio/mpeg' })));
+    LEC.data[id] = x;
+  } catch (e) { LEC.error = navigator.onLine ? 'Le texte ne s’est pas ouvert. Réessaie dans un instant.' : 'Ce texte n’est pas encore sur ton téléphone : ouvre-le une fois avec une connexion.'; }
+  LEC.busy = false; if (state.practice === 'lecture') render();
+}
+function lecTitle(x){ return x.livre + ', ' + x.court.replace(/^./, c => c.toLowerCase()); }
+function renderLecture(){
+  const back = '<button type="button" class="btn text" data-action="practice-back">Retour</button>', texts = lecTexts();
+  if (!LEC.key){
+    const x = texts.find(y => y.id === LEC.id) || texts[0];
+    setView('<section class="stack">' + back + '<h1 class="h1">Les textes du livre</h1>' +
+      '<p class="lead">Écoute chaque phrase, comprends-la, puis lis le texte en moins d’une minute.</p>' +
+      (x ? '<div class="sheet"><p class="sheet-meta"><span>' + esc(x.livre) + '</span><span>' + esc(x.court) + '</span></p><p class="ar lec-lock" lang="ar" dir="rtl">' + esc(x.titre) + '</p></div>' : '') +
+      '<form id="classeForm" class="field" novalidate><label class="label" for="classeCode">Code de la classe</label>' +
+        '<input id="classeCode" class="input lec-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="XXXXX-XXXXX" value="' + esc(LEC.typed || '') + '">' +
+        (LEC.error ? '<p class="err" role="alert">' + esc(LEC.error) + '</p>' : '') +
+        '<button type="submit" class="btn primary big"' + (LEC.busy ? ' disabled' : '') + '>' + (LEC.busy ? 'Ouverture…' : 'Ouvrir les textes') + '</button></form>' +
+      '<p class="hint">Ces textes viennent du livre : ils sont réservés à la classe. Tu ne tapes le code qu’une fois. Si tu ne l’as pas, demande-le dans le groupe.</p></section>');
+    return;
+  }
+  if (!LEC.id && texts.length === 1) LEC.id = texts[0].id;
+  const meta = texts.find(y => y.id === LEC.id);
+  if (!meta){
+    setView('<section class="stack">' + back + '<h1 class="h1">Les textes du livre</h1>' +
+      (texts.length ? '<div class="modes">' + texts.slice().reverse().map(y => '<button type="button" class="mode" data-action="lec-open" data-id="' + esc(y.id) + '"><span class="mode-text"><b>' + esc(y.court) + ' : ' + arWrap(y.titre) + '</b><span>' + esc(y.livre + ', ' + y.fr.toLowerCase()) + '</span></span>' + ICON.chevron + '</button>').join('') + '</div>' : '<p class="hint">Aucun texte pour l’instant.</p>') + '</section>');
+    return;
+  }
+  const x = LEC.data[meta.id];
+  const head = back + '<div class="lec-head"><h1 class="ar" lang="ar" dir="rtl">' + esc(meta.titre) + '</h1><p>' + esc(meta.fr) + '. ' + esc(lecTitle(meta)) + '.</p></div>';
+  if (!x){
+    if (!LEC.error) setTimeout(() => lecLoad(meta.id), 0);
+    setView('<section class="stack">' + head + (LEC.error ? '<p class="note">' + esc(LEC.error) + '</p><button type="button" class="btn ghost big" data-action="lec-retry">Réessayer</button>' : '<p class="loading">Ouverture du texte…</p>') + '</section>');
+    return;
+  }
+  const P = lecPref(), tab = LEC.tab, running = tab === 'chrono' && CH.running;
+  const seg3 = running ? '' : seg('lectab', tab, [['ecouter', 'Écouter'], ['comprendre', 'Comprendre'], ['chrono', 'Chrono']], 'lecTabL') + '<span class="sr" id="lecTabL">Partie</span>';
+  const tools = '<div class="lec-tools">' + (tab === 'chrono' ? '' : '<button type="button" class="btn small" data-action="lec-rate">Vitesse ' + LEC_RATES[P.rate] + '</button>') +
+    '<button type="button" class="btn small" data-action="lec-vow">' + (P.vow ? 'Sans voyelles' : 'Avec voyelles') + '</button>' +
+    '<span class="lec-size"><button type="button" class="btn small" data-action="lec-size" data-d="-3" aria-label="A− : réduire le texte">A−</button><button type="button" class="btn small" data-action="lec-size" data-d="3" aria-label="A+ : agrandir le texte">A+</button></span></div>';
+  const cuts = [0].concat(x.para || [], [x.phrases.length]);
+  const flow = '<div class="lec-flow ar" lang="ar" dir="rtl">' + cuts.slice(0, -1).map((a, i) => '<p>' + x.phrases.slice(a, cuts[i + 1]).map((f, j) =>
+    tab === 'ecouter' ? '<span class="ph" role="button" tabindex="0" data-action="lec-say" data-i="' + (a + j) + '">' + lecWords(x, a + j, P) + '</span>' : '<span>' + lecWords(x, a + j, P) + '</span>').join(' ') + '</p>').join('') + '</div>';
+  let body;
+  if (tab === 'chrono'){
+    const s = chronoStore();
+    s.opts.label = lecTitle(meta); chronoSave(s);
+    const panel = chronoPanel(s, running ? flow : ' ');
+    body = running ? panel : (panel ||
+      '<p class="lead">Lis à voix haute, d’une traite, sans t’arrêter n’importe où. Le texte s’affiche quand le chrono démarre.</p>' +
+      '<div class="field"><span class="label" id="chGoalL">Objectif</span>' + seg('chgoal', s.opts.goal, [['30', '30 s'], ['60', '1 min'], ['120', '2 min'], ['0', 'Sans']], 'chGoalL') + '</div>' +
+      '<label class="check"><input type="checkbox" id="chronoRec"' + (s.opts.record ? ' checked' : '') + '> <span>M’enregistrer pour me réécouter<br><small class="hint">L’enregistrement reste sur ton téléphone et disparaît quand tu quittes la page.</small></span></label>' +
+      '<button type="button" class="btn primary big" data-action="chrono-start">Démarrer</button>');
+  } else if (tab === 'comprendre'){
+    body = '<p class="hint">Touche un mot bleu pour voir sa forme de base et son sens.</p>' + tools +
+      '<ol class="lec-list">' + x.phrases.map((f, i) => '<li data-i="' + i + '"><button type="button" class="icon-btn" data-action="lec-say" data-i="' + i + '" aria-label="Écouter la phrase ' + (i + 1) + '">' + ICON.speaker + '</button>' +
+        '<div><p class="lec-ar ar" lang="ar" dir="rtl">' + lecWords(x, i, P, true) + '</p><p class="lec-fr">' + esc(f.fr) + '</p><p class="lec-gloss" hidden></p></div></li>').join('') + '</ol>' +
+      ((x.notes || []).length ? '<h2 class="h2">À remarquer</h2><div class="lec-notes">' + x.notes.map(n => '<p><b>' + esc(n.t) + '</b>' + arWrap(n.x) + '</p>').join('') + '</div>' : '') +
+      '<button type="button" class="btn text report-link" data-action="lec-report">Signaler une erreur dans ce texte</button>';
+  } else {
+    body = '<div class="field">' + seg('lecmode', P.mode, [['all', 'Enchaîner'], ['repeat', 'Répéter'], ['loop', 'Boucle']], 'lecModeL') + '<span class="sr" id="lecModeL">Mode d’écoute</span></div>' + tools + flow +
+      '<p class="hint">Touche une phrase pour l’écouter. En bleu, les mots de vocabulaire du texte.</p>';
+  }
+  setView('<section class="stack lecture' + (tab === 'chrono' ? '' : ' with-dock') + '" style="--lec:' + P.size + 'px">' + (running ? '' : head + seg3) + body + '</section>' +
+    (tab === 'chrono' ? '' : '<div class="lec-dock"><div class="lec-segs" aria-hidden="true">' + x.phrases.map(() => '<i></i>').join('') + '</div><div class="lec-row">' +
+      '<button type="button" data-action="lec-step" data-d="-1" aria-label="Phrase précédente">' + LEC_ICON.prev + '</button><button type="button" class="go" data-action="lec-play" aria-label="Écouter"></button>' +
+      '<button type="button" data-action="lec-step" data-d="1" aria-label="Phrase suivante">' + LEC_ICON.next + '</button><p role="status"><b></b><span></span></p></div></div>'));
+  lecMark(false);
+}
+/* Les mots d'une phrase : texte simple, [mot, forme de base, sens], ou { f: formule } (ﷺ…). */
+function lecWords(x, i, P, study){
+  const bare = s => P.vow ? s : s.replace(/[\u064B-\u0652\u0670]/g, ''), M = x.phrases[i].m, stop = m => typeof m === 'string' && /^[،.]$/.test(m);
+  let h = '';
+  M.forEach((m, k) => {
+    if (stop(m)) return;
+    const end = stop(M[k + 1]) ? M[k + 1] : '';
+    const w = typeof m === 'string' ? esc(bare(m)) : m.f ? '<span class="fo">' + esc(bare(m.f)) + '</span>'
+      : study ? '<button type="button" class="k" data-action="lec-word" data-g="' + i + '-' + k + '" aria-expanded="false">' + esc(bare(m[0])) + '</button>' : '<span class="k">' + esc(bare(m[0])) + '</span>';
+    h += (k ? ' ' : '') + (end ? '<span class="np">' + w + end + '</span>' : w);
+  });
+  return h;
+}
+function lecNow(){ return state.tab === 'reader' && state.practice === 'lecture' && !state.session && !state.settings ? LEC.data[LEC.id] : null; }
+function lecSay(i){
+  const x = lecNow(); if (!x) return;
+  clearTimeout(LEC.wait);
+  if (!LEC.au){ LEC.au = new Audio(); LEC.au.addEventListener('ended', lecEnded); }
+  if (currentAudio){ currentAudio.pause(); currentAudio = null; }
+  const n = x.phrases.length; LEC.cur = (i + n) % n; LEC.on = true;
+  const au = LEC.au, rate = Number(lecPref().rate) || 1;
+  au.src = x.urls[LEC.cur]; au.playbackRate = rate; if ('preservesPitch' in au) au.preservesPitch = true;
+  const p = au.play(); if (p && p.then) p.then(() => { au.playbackRate = rate; }).catch(e => { if (e && e.name === 'AbortError') return; LEC.on = false; lecMark(false, 'Le son n’a pas démarré, touche encore.'); });
+  lecMark(true);
+}
+function lecStop(){ clearTimeout(LEC.wait); LEC.on = false; if (LEC.au) LEC.au.pause(); }
+function lecEnded(){
+  const x = lecNow(); if (!x || !LEC.on) return lecStop();
+  LEC.heard.add(LEC.id + LEC.cur);
+  const P = lecPref(), last = LEC.cur === x.phrases.length - 1;
+  const next = () => { if (last){ lecStop(); LEC.cur = 0; lecMark(false, 'Texte terminé.'); } else lecSay(LEC.cur + 1); };
+  if (P.mode === 'loop') return lecSay(LEC.cur);
+  if (P.mode === 'repeat'){
+    lecMark(false, 'À toi ! Répète la phrase.', true);
+    LEC.wait = setTimeout(next, (LEC.au.duration * 1.25 / (Number(P.rate) || 1) + .6) * 1000);
+  } else next();
+}
+/* Met à jour la phrase en cours sans redessiner la page (le défilement ne bouge pas). */
+function lecMark(scroll, msg, you){
+  const dock = $('.lec-dock'), x = lecNow(); if (!dock || !x) return;
+  view.querySelectorAll('.ph, .lec-list li').forEach(e => e.classList.toggle('now', LEC.on && Number(e.dataset.i) === LEC.cur));
+  dock.querySelectorAll('.lec-segs i').forEach((e, i) => { e.className = LEC.on && i === LEC.cur ? 'now' : LEC.heard.has(LEC.id + i) ? 'done' : ''; });
+  const go = dock.querySelector('.go'); go.innerHTML = LEC.on ? LEC_ICON.pause : LEC_ICON.play; go.setAttribute('aria-label', LEC.on ? 'Mettre en pause' : 'Écouter');
+  const st = dock.querySelector('p'); st.classList.toggle('you', !!you);
+  st.firstElementChild.textContent = 'Phrase ' + (LEC.cur + 1) + ' sur ' + x.phrases.length; st.lastElementChild.textContent = msg || LEC_MODES[lecPref().mode];
+  if (scroll){ const e = view.querySelector('.now'), r = e && e.getBoundingClientRect(); if (r && (r.top < 60 || r.bottom > innerHeight - 190)) e.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+}
+function lecGloss(btn){
+  const x = lecNow(); if (!x) return;
+  const [i, k] = btn.dataset.g.split('-').map(Number), m = x.phrases[i].m[k], li = btn.closest('li'), box = li.querySelector('.lec-gloss'), open = btn.getAttribute('aria-expanded') === 'true';
+  li.querySelectorAll('.k').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  box.hidden = open; if (open) return;
+  btn.setAttribute('aria-expanded', 'true');
+  box.innerHTML = '<bdi class="ar" lang="ar" dir="rtl">' + esc(m[1]) + '</bdi><span>' + arWrap(m[2]) + '</span>';
+}
+function lecSet(patch){ lsSet(K_LECTURE, JSON.stringify(Object.assign(lecPref(), patch))); }
+function openLecture(id, tab){ if (LEC.id !== (id || '')) { lecStop(); LEC.cur = 0; } LEC.id = id || ''; LEC.tab = tab || 'ecouter'; LEC.error = ''; openPractice('lecture'); }
 
 /* -- Translation (French → Arabic, written on paper, then compared with the correction) -- */
 function trData(){ return (state.grammar && state.grammar.traduction) || { phrases: [], objets: {}, sujets: [] }; }
@@ -3795,7 +4135,7 @@ function switchTab(t){
   render(); scrollTop();
 }
 function setOpt(name, value){
-  if (name === 'newlimit'){ lsSet(K_NEWLIMIT, value); state.tuneOpen = true; render(); return; }
+  if (name === 'newlimit'){ lsSet(K_NEWLIMIT, value); state.tuneOpen = true; if (pushOn()){ const api = Cloud.api(); if (api) api.updateNotifSettings({ newPerDay: value }).catch(() => {}); } render(); return; }
   if (name === 'dir'){ state.dir = value; lsSet(LS + 'dir', value); if (pushOn()){ const api = Cloud.api(); if (api) api.updateNotifSettings({ dirs: value }).catch(() => {}); } }
   else if (name === 'order' || name === 'faces'){ state.browseOpts[name] = value; lsSet(LS + 'browse', JSON.stringify(state.browseOpts)); }
   else if (name === 'format'){ state.examOpts.format = value; lsSet(LS + 'exam', JSON.stringify(state.examOpts)); }
@@ -3806,6 +4146,8 @@ function setOpt(name, value){
   else if (name === 'trsrc' || name === 'trcount'){ state.trOpts[name === 'trsrc' ? 'src' : 'count'] = value; lsSet(LS + 'tr', JSON.stringify(state.trOpts)); }
   else if (name === 'blanktimer'){ state.blankOpts.timer = value; lsSet(LS + 'blank', JSON.stringify(state.blankOpts)); }
   else if (name === 'chgoal'){ const s = chronoStore(); const lab = document.getElementById('chronoLabel'); if (lab) s.opts.label = lab.value.trim().slice(0, 80); const rec = document.getElementById('chronoRec'); if (rec) s.opts.record = rec.checked; s.opts.goal = value; chronoSave(s); }
+  else if (name === 'lectab'){ chronoCleanup(false); CH.result = null; LEC.tab = value; if (value === 'chrono') lecStop(); }
+  else if (name === 'lecmode') lecSet({ mode: value });
   else if (name === 'gsection'){ state.gramSection = value; lsSet(LS + 'gsection', value); }
   else if (name === 'glesson') setGLesson(value);
   else if (name === 'gmode' || name === 'gsecs'){ state.grammarOpts[name === 'gmode' ? 'mode' : 'secs'] = value; lsSet(LS + 'gopts', JSON.stringify(state.grammarOpts)); }
@@ -3833,7 +4175,12 @@ document.addEventListener('click', e => {
   switch (t.dataset.action){
     case 'opt': setOpt(t.dataset.name, t.dataset.value); break;
     case 'start-srs': startSrs(); break;
+    case 'srs-all': state.scope = 'all'; startSrs(); break;
+    case 'welcome-next': welcomeNext(); break;
+    case 'welcome-start': welcomeStart(t.dataset.week); break;
+    case 'welcome-end': endWelcome(); render(); scrollTop(); break;
     case 'more-new': moreNew(); render(); break;
+    case 'gram-review': if (state.session) saveSessionRecord(state.session); startGrammarReview(t.dataset.sec || ''); break;
     case 'app-update': applyUpdate(); break;
     case 'setup': state.setup = t.dataset.mode; render(); scrollTop(); break;
     case 'setup-back': state.setup = null; render(); scrollTop(); break;
@@ -3861,7 +4208,7 @@ document.addEventListener('click', e => {
     case 'reset':
       if (!state.confirmReset){ state.confirmReset = true; renderSettings(); break; }
       state.confirmReset = false; Store.reset(); toast('Progression effacée'); renderSettings(); break;
-    case 'install': if (installEvent){ installEvent.prompt(); installEvent.userChoice.finally(() => { installEvent = null; render(); }); } break;
+    case 'install': if (installEvent){ installEvent.prompt(); installEvent.userChoice.catch(() => ({})).then(c => { installEvent = null; if (state.welcome === 'install' && c && c.outcome === 'accepted') welcomeNext(); else render(); }); } break;
     case 'dismiss-install': state.installDismissed = true; lsSet(LS + 'install-dismissed', '1'); render(); break;
     case 'dismiss-account': state.accountDismissed = true; lsSet(LS + 'account-dismissed', '1'); render(); break;
     case 'go-account': { state.settings = true; state.confirmReset = false; render(); const el = $('#accountBox'); if (el) el.scrollIntoView({ block: 'start' }); break; }
@@ -3900,8 +4247,18 @@ document.addEventListener('click', e => {
     case 'lesson-train': startGrammar(t.dataset.id); break;
     case 'lplay': playSrc(t.dataset.src, t); break;
     case 'reader': setReader(t.dataset.value); break;
-    case 'practice': openPractice(t.dataset.value); break;
-    case 'practice-back': chronoCleanup(false); CH.result = null; openPractice(null); break;
+    case 'practice': if (t.dataset.value === 'lecture') openLecture(''); else openPractice(t.dataset.value); break;
+    case 'lec-open': openLecture(t.dataset.id); break;
+    case 'lec-retry': LEC.error = ''; render(); break;
+    case 'lec-say': { const i = Number(t.dataset.i); if (LEC.on && LEC.cur === i && LEC.tab === 'comprendre'){ lecStop(); lecMark(false); } else lecSay(i); break; }
+    case 'lec-play': if (LEC.on){ lecStop(); lecMark(false); } else lecSay(LEC.cur); break;
+    case 'lec-step': lecSay(LEC.cur + Number(t.dataset.d)); break;
+    case 'lec-word': lecGloss(t); break;
+    case 'lec-rate': { const k = Object.keys(LEC_RATES).sort(), r = k[(k.indexOf(lecPref().rate) + 1) % k.length]; lecSet({ rate: r }); if (LEC.au) LEC.au.playbackRate = Number(r); t.textContent = 'Vitesse ' + LEC_RATES[r]; break; }
+    case 'lec-vow': lecSet({ vow: !lecPref().vow }); render(); break;
+    case 'lec-size': lecSet({ size: Math.min(48, Math.max(24, lecPref().size + Number(t.dataset.d))) }); { const s = $('.lecture'); if (s) s.style.setProperty('--lec', lecPref().size + 'px'); } break;
+    case 'lec-report': { const x = lecTexts().find(y => y.id === LEC.id); if (x) openReport({ kind: 'lecture', ref: x.id, questionLabel: 'Texte', question: lecTitle(x) }); break; }
+    case 'practice-back': chronoCleanup(false); CH.result = null; if (state.practice === 'lecture' && LEC.id && LEC.key && lecTexts().length > 1) openLecture(''); else openPractice(null); break;
     case 'chrono-start': chronoStart(); break;
     case 'chrono-stop': chronoStop(); break;
     case 'chrono-change': chronoCleanup(false); CH.result = null; render(); scrollTop(); break;
@@ -3928,7 +4285,7 @@ document.addEventListener('click', e => {
     case 'auth-reset': authAction('reset'); break;
     case 'auth-signout': { Cloud.flush(); const api = Cloud.api(); if (api) api.signOut().then(() => toast('Déconnecté. Ta progression reste aussi sur cet appareil.')).catch(() => {}); break; }
     case 'go-planning': {
-      state.tab = 'stats'; state.setup = null; state.detailId = null; render();
+      state.tab = 'stats'; state.setup = null; state.detailId = null; state.statsMore = true; render();
       const el = $('#forecast'); if (el) el.scrollIntoView({ block: 'start' });
       break;
     }
@@ -3950,6 +4307,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('submit', e => {
   if (e.target.id === 'examForm') submitExam(e);
+  else if (e.target.id === 'classeForm'){ e.preventDefault(); LEC.typed = ($('#classeCode') || {}).value || ''; lecUnlock(LEC.typed); }
   else if (e.target.id === 'authForm'){ e.preventDefault(); authAction('signin'); }
   else if (e.target.id === 'lbForm'){ e.preventDefault(); joinLeaderboard(($('#lbName') || {}).value); }
 });
@@ -3957,6 +4315,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#newFeature')){ closeAnnouncement(false); return; }
   if (e.key === 'Escape' && $('#reportSheet')){ closeReport(); return; }
   if ($('#reportSheet')) return;
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ph')){ lecSay(Number(e.target.dataset.i)); return; }
   const s = state.session; if (!s) return;
   if (s.tick) trackTime(s);
   const tag = (e.target.tagName || '').toLowerCase();
@@ -4007,6 +4366,13 @@ view.addEventListener('touchend', e => {
 function openLink(hash){
   const h = decodeURIComponent(String(hash || '').replace(/^#/, ''));
   if (!h || h === 'reports' || state.session) return false;
+  /* #classe-XXXXX-XXXXX : lien d'invitation, ouvre les textes de la classe sur cet appareil. */
+  if (/^classe-/.test(h)){
+    try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
+    if (!state.welcome){ state.tab = 'reader'; state.settings = false; state.detailId = state.lessonId = state.conjVerb = null; state.setup = null; openLecture(''); }
+    lecUnlock(h.slice(7)); return !state.welcome;
+  }
+  state.welcome = null;
   let m, done = true;
   const base = () => { state.settings = false; state.detailId = null; state.lessonId = null; state.setup = null; state.conjVerb = null; };
   if (h === 'reviser'){ base(); state.tab = 'review'; state.reviseMode = 'vocab'; state.scope = 'all'; }
@@ -4016,6 +4382,7 @@ function openLink(hash){
   else if ((m = /^conjugaison-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; state.gramSection = 'conjugaison'; if (lookupItem(m[1])) state.conjVerb = m[1]; }
   else if (h === 'dictee' || h === 'alphabet'){ base(); state.tab = 'reader'; state.practice = readerWhich = h === 'dictee' ? 'dictee' : 'lettres'; lsSet(K_READER, readerWhich); }
   else if (h === 'pratique' || h === 'traduction' || h === 'feuille-blanche' || h === 'chrono' || h === 'ressources'){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = h === 'traduction' ? 'traduction' : h === 'feuille-blanche' ? 'feuille' : h === 'chrono' ? 'chrono' : h === 'ressources' ? 'ressources' : null; }
+  else if ((m = /^lecture(?:-([\w-]+))?$/.exec(h))){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = 'lecture'; LEC.id = m[1] && lecTexts().some(x => x.id === m[1]) ? m[1] : ''; LEC.tab = 'ecouter'; LEC.error = ''; }
   else if ((m = /^grammaire-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; if (grammarLessons().some(l => l.id === m[1])){ state.lessonId = m[1]; state.gramSection = lessonSection(m[1]); } }
   else done = false;
   if (done){
@@ -4068,8 +4435,9 @@ render();
 setInterval(() => { refreshGrammarBadge(); if (state.loaded && !state.session && !state.settings && !state.setup && ['review', 'grammar', 'list'].includes(state.tab)) softRefresh(); }, 5 * 60000);
 Store.loadWords().then(() => {
   state.loaded = true;
+  if (isNewcomer()) state.welcome = welcomeSteps()[0]; else lsSet(K_WELCOME, '1');
   if (!openLink(location.hash)) render();
-  refreshGrammarBadge();
+  refreshGrammarBadge(); lecFromAccount();
   setTimeout(maybeAnnounceGrammar, 600);
   warmAudioCache(); refreshOnlineUi();
 });

@@ -118,7 +118,7 @@ async function device(name){
   await ctx.route('**/app.js', async route => {
     const r = await route.fetch(); let body = await r.text();
     const i = body.lastIndexOf('})();');
-    body = body.slice(0, i) + 'window.__T = { Store, Cloud, state };\n' + body.slice(i);
+    body = body.slice(0, i) + 'window.__T = { Store, Cloud, state, gramNote, gramList, buildGrammarPool, LEC, lsSet, K_CLASSE };\n' + body.slice(i);
     await route.fulfill({ response: r, body });
   });
   const page = await ctx.newPage();
@@ -195,6 +195,19 @@ reads = 0; await B.open('u1');
 ok(await B.hist() === 303, 'B a toutes les séances (' + await B.hist() + ')');
 ok(reads >= 303, 'lecture complète : ' + reads);
 rejectSavedAt = false;
+
+console.log('8. Erreurs de grammaire et accès aux textes de la classe : ils suivent le compte');
+await A.page.evaluate(() => { const T = window.__T, { app } = T.buildGrammarPool('passe', { num: 'all' }); T.gramNote(app[0], false); T.gramNote(app[7], false); });
+await A.page.waitForTimeout(3000);
+ok(await B.page.evaluate(() => window.__T.gramList().length) === 2, 'B reçoit les 2 questions ratées sur A');
+ok(await A.page.evaluate(() => window.__T.LEC.list && window.__T.LEC.list.textes.length > 0), 'la liste des textes est chargée');
+if (process.env.CODE){
+  await A.page.evaluate(c => { location.hash = '#classe-' + c; }, process.env.CODE); await A.page.waitForTimeout(3500);
+  ok(await A.page.evaluate(() => !!window.__T.LEC.key), 'le lien #classe-… ouvre les textes sur A');
+  ok(!/classe/i.test(A.page.url()), 'le code disparaît de l’adresse');
+  await B.open('u1');
+  ok(await B.page.evaluate(() => !!window.__T.LEC.key), 'B les ouvre sans retaper le code');
+} else console.log('  (CODE=… pour tester aussi l’ouverture des textes)');
 
 await browser.close(); server.close();
 console.log(problems.length ? '\n' + problems.length + ' problème(s) :\n - ' + problems.join('\n - ') : '\nTout est bon.');

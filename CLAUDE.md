@@ -23,6 +23,7 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 
 - Ne pas réintroduire d'écoute de toute la collection `sessions` à chaque ouverture : c'est ce qui a épuisé le quota gratuit de lectures Firestore (voir README, « Historique des séances »).
 - Ne **jamais** mettre la clé du compte de service Firebase dans le dépôt : elle vit uniquement dans le secret GitHub `FIREBASE_SERVICE_ACCOUNT`. `firebase-config.js` contient la configuration web publique, c'est normal.
+- Ne **jamais** mettre dans le dépôt (ni ici, ni dans un commit) le **code de classe**, ni un texte du livre en clair : dépôt et site sont publics. Le demander à Sammy quand il faut ajouter ou corriger un texte.
 - Ne pas créer de compte ni taper de mot de passe à la place de Sammy.
 - Ne pas supprimer ou réécrire l'historique Firestore des élèves.
 
@@ -36,6 +37,8 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `words.json` | Vocabulaire. |
 | `grammar.json` | Leçons, questions sur les règles, phrases à traduire, audio du conjugueur. |
 | `devoirs.json` | Liste des devoirs de la semaine (page Réviser). |
+| `lecture.json`, `lecture/<id>.bin` | Textes du livre chiffrés avec le code de classe (`tools/lecture.mjs`). Seuls les titres sont lisibles. |
+| `assets.json` | Empreintes des sons, polices, icônes et textes (`node tools/empreintes.mjs` avant chaque publication). |
 | `audio/` | Prononciations (`<id>.mp4`). |
 | `tools/generate_audio.py` | Voix de synthèse arabe pour les mots de `words.json`. |
 | `tools/best_of.py` | Plusieurs prises par texte, Whisper garde la plus claire (leçons, phrases, conjugaisons). |
@@ -44,11 +47,19 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 
-## L'app aujourd'hui (version 1.19.1)
+## L'app aujourd'hui (version 1.20.0)
 
 Nom affiché : **Révisions La Madrassa** (« Révisions LM » sous l'icône, مُرَاجَعَة dans l'en-tête), depuis le 15 décembre 2026. L'adresse et le dépôt gardent `vocabulaire-lm-1eSN`. Icône (choisie par Sammy le 15 décembre) : livre ouvert blanc avec marque-page rouge et « LM », sur fond bleu `#1F3E94` ; version maskable réduite dans le cercle central ; `icons/badge-96.png` = livre blanc sur fond transparent pour la barre de notification Android.
 
 Onglets : **Réviser** (révision espacée, examen, devoirs, sélecteur Vocabulaire / Grammaire / Conjugaison / Coran / Tarbiya), **Vocabulaire** (liste par semaine, fiches), **Leçons** (anciennement Grammaire ; quatre parties : Grammaire, Conjugaison avec le conjugueur, Coran, Tarbiya ; exercices en mode Entraînement ou Examen chronométré), **Pratique** (traduction sur feuille, feuille blanche, lecture chronométrée, alphabet, dictée, ressources), **Progrès** (statistiques, maîtrise des mots et de chaque leçon, travail sur feuille, classement).
+
+Depuis la 1.19 et la 1.20 (23 décembre, validées par Sammy : « Mets en place ces modifications et mets aussi en place les suggestions ») :
+- **accueil** : la révision du jour en premier (`todayQueue()`), 10 mots nouveaux par jour réglables, devoirs repliés, tuiles `.go-tiles` (ne pas réutiliser `.tiles` / `.tile`, qui sont les tuiles d'exercice : la 1.19.0 les avait cassées) ;
+- **ouverture depuis le cache** : `sw.js` sert toute une version d'un bloc ; nouvelle version = bandeau « Nouvelle version prête » ou application au retour dans l'app ;
+- **erreurs de grammaire qui reviennent** : `gramNote`, `gramDue`, `startGrammarReview` ; clés `g:<leçon>:<question>` dans la progression, case `g` ; J+1, puis 3 et 7 jours, puis acquise. Séance de leçon `revue`. Le rappel du jour (`tools/send-reminders.mjs`) les compte et respecte le nombre de mots nouveaux (`notif.newPerDay`) ;
+- **premier accueil** (`renderWelcome`) : installer, compte, dix cartes ;
+- **Progrès** : série, niveau des mots, « À revoir », classement ; le reste dans « Voir le détail » (`#moreStats`) ;
+- **textes du livre** (Pratique, `renderLecture`, objet `LEC`) : Écouter, Comprendre, Chrono ; chiffrés, ouverts avec le code de classe ou le lien `#classe-<code>` ; la clé suit le compte (`profile.classe`). Premier texte : `a3-t1`.
 
 Autres éléments :
 - **cartes à deux formes** (demande de Sammy, 18 décembre) : un nom avec `plural` montre singulier et pluriel, un verbe avec `pres` passé et présent, côte à côte et en gros ; la forme à trouver est cachée sous un « ? » (la seconde en arabe → français, les deux en français → arabe). Chaque case porte sa traduction exacte (demande du 19 décembre) : `frPast` / `frPres` pour les verbes du tableau 1 (sinon `pc.3m` / `pr.3m`), `frPlural` pour les noms ; le haut de la carte montre le sens général sans parenthèse (« être »). Même affichage sur la fiche du mot ; en petit dans la liste et la feuille blanche ;
@@ -78,7 +89,7 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 **2e année, semaine 11 (pour le 4 janvier)** :
 - vocabulaire : le tableau 1 (جَدْوَلٌ ١) d'Atalamou 3, page 8 : 28 mots, dont 27 nouveaux (`s11-…` ; أَكَلَ / يَأْكُلُ était déjà `s4-akala`). Les verbes irréguliers ont leur passé dans `ar` et leur présent dans `pres` (كَانَ et يَكُونُ, مَاتَ et يَمُوتُ, أَحَبَّ et يُحِبُّ, عَلَّمَ et يُعَلِّمُ, دَارَ et يَدُورُ, تَزَوَّجَ et يَتَزَوَّجُ). Ils n'ont pas de `pc` : ce sont des cartes de vocabulaire, sans exercice de conjugaison (`grammarVerbs()` ne garde que les verbes qui ont `pc`). Pluriels dans `plural` ;
 - Tarbiya, leçon 1 (`arkan`) : le hadith des piliers de l'islam, en gras dans le livre, à savoir par cœur et à écrire sans faute. Bloc `arlines` (lignes numérotées : `ar`, `fr`, et `source` pour le bloc), pièges d'orthographe, 16 questions, `retenir` pour la feuille blanche ;
-- Atalamou 3, texte 1 (أَدَبُ الْأَكْلِ وَالشُّرْبِ, 1re partie) : lecture fluide en moins d'une minute. **Le texte du livre n'est pas recopié dans l'app** (droits d'auteur, et les élèves ont le livre) : le devoir renvoie au chrono de lecture, qui donne des conseils de lecture (`READ_TIPS` : ﷺ, رَضِيَ اللّٰهُ عَنْهُ, tanwîn ـًا, lettres solaires).
+- Atalamou 3, texte 1 (أَدَبُ الْأَكْلِ وَالشُّرْبِ, 1re partie) : lecture fluide en moins d'une minute. Le devoir ouvre `#lecture-a3-t1`. Le texte n'est dans le dépôt que chiffré (voir « Interdits ») ; la page Lecture chronométrée reste pour les autres lectures, avec ses conseils (`READ_TIPS`).
 
 ## Ajouter une semaine : la marche à suivre
 
@@ -97,7 +108,7 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 6. **Audio** (voir plus bas). Chaque chemin `audio/...` cité dans les JSON doit exister.
 7. **Version** : augmenter `APP_VERSION` (`app.js`) et `VERSION` (`sw.js`) ; ajouter tout nouveau fichier à `SHELL_FILES` ; lancer `node tools/empreintes.mjs` (réécrit `assets.json`, sinon un son corrigé n'est pas repris par les téléphones).
 8. **Vérifier** :
-   - `node tools/tests/check.mjs` doit afficher « Tout est bon. » ;
+   - `node tools/tests/check.mjs` doit afficher « Tout est bon. » (et `erreurs.mjs` si on touche aux exercices) ;
    - regarder les nouveaux écrans à 360-390 px de large, en thème clair et sombre (captures Playwright) ;
    - contrôler l'affichage de l'arabe dans le texte français.
 9. **README** à jour si le fonctionnement change.
@@ -166,6 +177,6 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?
 - Voix SILMA : Sammy n'a pas noté la page d'écoute, il a dit « Go pour la suite » (18 décembre). Lui signaler les 33 sons gardés en ancienne voix et les 8 cases muettes ; s'il entend un son faux, le refaire avec d'autres graines (`--k0`, `--seed0`) ou le remettre muet.
-- Texte 1 d'Atalamou 3 : Sammy dit que l'école est d'accord (23 décembre) et veut d'abord travailler sur une page privée : artefact « Texte 1 : lecture » (texte, traduction, audio par phrase, chrono ; à lui seul). Avant de mettre le texte dans l'app : le site et le dépôt sont publics, donc proposer de le réserver aux élèves connectés avec un code de classe (Firestore), jamais dans le dépôt. **En attente de sa décision.** Lecture suivie avec SILMA : une phrase par prise, vitesse 0,88, fins de phrase à la pause (soukoun), formules ﷺ et رضي الله عنه écrites en entier.
-- **Audit du 23 décembre** (artefact « Audit de l'app et version 1.19 »). Version 1.19.0 publiée le 23 décembre avec l'accord de Sammy. À faire tester sur un vrai iPhone. Les quatre suites conseillées ont aussi été validées (« mets aussi en place les suggestions ») : grammaire en révision espacée, premier accueil, écran Progrès plus court, texte de lecture réservé à la classe.
+- Texte 1 d'Atalamou 3 : l'école est d'accord (Sammy, 23 décembre). Choix fait pour lui : fichier chiffré avec un code de classe plutôt que Firestore (pas de règles à changer, marche hors connexion, pas de lecture facturée) ; pas de compte obligatoire. Page privée d'origine : artefact « Texte 1 : lecture ». Lecture suivie avec SILMA : une phrase par prise, vitesse 0,88, fins de phrase à la pause (soukoun), formules ﷺ et رضي الله عنه écrites en entier.
+- **À tester par Sammy sur un vrai iPhone** : ouverture, son en mode avion, premier accueil, lecture des textes. Tout a été vérifié sur téléphone simulé seulement.
 - Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.

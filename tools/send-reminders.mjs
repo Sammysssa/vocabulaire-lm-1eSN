@@ -73,15 +73,19 @@ function localTime(timeZone){
   return { day: p.year + '-' + p.month + '-' + p.day, hour: Number(p.hour) };
 }
 
-function dueCount(progress, dirs){
-  let due = 0;
+/* Le même compte que l'accueil de l'app : les cartes à revoir, les mots nouveaux du jour (10 par défaut,
+   au choix de l'élève) et les questions de grammaire ratées qui reviennent (clés « g: », 15 au plus). */
+function dueCount(progress, dirs, perDay){
+  let due = 0, gram = 0, left = perDay === 'all' ? Infinity : Number(perDay) || 10;
+  const p = progress || {}, seen = s => s && typeof s.due === 'number';
   for (const w of words){
-    for (const d of dirs){
-      const s = progress && progress[w.id] && progress[w.id][d];
-      if (!s || typeof s.due !== 'number' || s.due <= now.getTime()) due++;
-    }
+    const st = p[w.id] || {}, started = seen(st.arfr) || seen(st.frar);
+    if (!started && left <= 0) continue;
+    if (!started) left--;
+    for (const d of dirs) if (!seen(st[d]) || st[d].due <= now.getTime()) due++;
   }
-  return due;
+  for (const id of Object.keys(p)) if (id.startsWith('g:') && p[id] && seen(p[id].g) && p[id].g.due <= now.getTime()) gram++;
+  return due + Math.min(gram, 15);
 }
 
 /* Error reports: tell the administrators (collection "admins") about new reports. */
@@ -134,7 +138,7 @@ for (const doc of snap.docs){
     body = campaign.body; title = campaign.title; url = campaign.url;
   } else {
     if (notif.lastSent === day || hour < target || hour >= 23){ skipped++; continue; }
-    const due = dueCount(user.progress, dirs);
+    const due = dueCount(user.progress, dirs, notif.newPerDay);
     if (!due){
       await doc.ref.update({ 'notif.lastSent': day });
       skipped++;

@@ -1,0 +1,18 @@
+{
+ "sel": "lDRVVwPuG60zwGAO3k49Bw==",
+ "tours": 600000,
+ "textes": [
+  {
+   "id": "a3-t1",
+   "livre": "Atalamou 3",
+   "court": "Texte 1, 1re partie",
+   "titre": "أَدَبُ الْأَكْلِ وَالشُّرْبِ",
+   "fr": "Les bonnes manières à table",
+   "semaine": 11,
+   "objectif": 60,
+   "added": "2026-12-23T08:00:00+01:00",
+   "phrases": 13
+  }
+ ],
+ "temoin": "xMxG4FgzDm8Nv8Rt6pbP3rur3mOCypdxQZETnIO8"
+}

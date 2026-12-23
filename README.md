@@ -106,7 +106,10 @@ Elle est enregistrée dans le navigateur de chaque appareil. Dans Réglages, « 
 | `sw.js`, `assets.json` | Le fonctionnement hors connexion, et les empreintes des sons (`tools/empreintes.mjs`) |
 | `tools/generate_audio.py` | La génération de la prononciation |
 | `tools/best_of.py` | La prononciation « au meilleur de plusieurs prises » (phrases, conjugaisons) |
+| `lecture.json`, `lecture/` | Les textes du livre, chiffrés (voir « Textes du livre ») |
+| `tools/lecture.mjs` | Le chiffrement des textes du livre |
 | `tools/tests/check.mjs` | La vérification automatique avant publication |
+| `tools/tests/sync.mjs`, `tools/tests/erreurs.mjs` | Les tests de la synchronisation et du retour des erreurs de grammaire |
 | `CLAUDE.md` | Les consignes pour Claude Code |
 | `tools/send-reminders.mjs`, `.github/workflows/rappels.yml` | L'envoi des rappels de révision |
 
@@ -215,7 +218,24 @@ Liens directs : `#pratique`, `#traduction`, `#feuille-blanche`, `#alphabet`, `#d
 
 `devoirs.json` contient la liste des devoirs donnés en cours. Elle s'affiche en haut de la page Réviser jusqu'à la date `pour` (le prochain cours), et chaque élève coche ce qu'il a fait (sur son appareil). Pour une nouvelle liste, change `id` (par exemple `2026-s6`), la date `pour` et les `items` : `id`, `titre`, `detail`, `facultatif` et un `lien` facultatif vers l'app (`#semaine-6`, `#grammaire-present`…) avec son texte `lienTexte`.
 
+## Textes du livre (lecture)
+
+Dans Pratique, « Les textes du livre » fait écouter un texte phrase par phrase (enchaîner, répéter, boucle, trois vitesses), le fait comprendre (traduction, sens de chaque mot bleu), puis le fait lire au chrono. Lien direct : `#lecture` ou `#lecture-<id>`.
+
+Le site et le dépôt sont publics, et ces textes viennent du livre : ils sont **chiffrés**. `lecture.json` ne contient que les titres, et `lecture/<id>.bin` (texte et sons) ne s'ouvre qu'avec le **code de classe**. L'élève le tape une fois, ou touche le lien d'invitation `…/#classe-XXXXX-XXXXX` ; l'accès suit ensuite son compte sur ses autres appareils. Sur iPhone, un lien ouvre Safari et non l'app installée : sans compte, le code se tape dans l'app.
+
+- **Ne mets jamais dans le dépôt** le code, ni le dossier source (texte en clair et sons).
+- Ajouter un texte : préparer un dossier hors du dépôt (`texte.json`, puis un son par phrase `p01.mp3`, `p02.mp3`…), lancer `CODE=XXXXX-XXXXX node tools/lecture.mjs <dossier>`, puis `node tools/empreintes.mjs`.
+- Retrouver un texte pour le corriger : `CODE=XXXXX-XXXXX node tools/lecture.mjs --ouvrir a3-t1 <dossier de sortie>`.
+- Le code protège autant que ceux qui le connaissent : si un élève le partage, il faut le changer (mode d'emploi en tête du script).
+
+## Premier accueil
+
+Quelqu'un qui ouvre l'app pour la première fois (aucune progression sur l'appareil) voit trois étapes : installer l'app, créer un compte, faire dix cartes (de la semaine en cours ou depuis la semaine 1). L'étape d'installation n'apparaît pas dans l'app déjà installée, et chaque étape peut être passée. Un lien direct (`#semaine-5`…) l'ignore. Repère local : `vocab-arabe-welcome`.
+
 ## Révision espacée
+
+- **Grammaire** : une question ratée (entraînement, examen ou temps écoulé) revient le lendemain, puis 3 jours et 7 jours après chaque bonne réponse. Après trois bonnes réponses espacées, elle sort de la liste ; une nouvelle erreur la fait repartir du lendemain. L'accueil l'annonce, et elle s'enchaîne après le vocabulaire (15 questions au plus par séance). L'état est rangé avec la progression, sous la clé `g:<leçon>:<question>` et la case `g`. Changer le texte d'une question ou de sa bonne réponse dans `rules` la fait donc oublier. Test : `node tools/tests/erreurs.mjs`.
 
 - Mots nouveaux : 10 par jour par défaut (5, 10, 20 ou tous, au choix de l'élève), pour qu'un chapitre ne tombe pas d'un coup. « Commencer » prend d'abord les cartes à revoir, puis les nouvelles.
 - « À revoir » remet la carte à zéro (plus aucune maîtrise) et la représente dans la séance.

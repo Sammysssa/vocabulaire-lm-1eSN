@@ -4,7 +4,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const root = new URL('..', import.meta.url), out = {};
-for (const d of ['audio', 'fonts', 'icons']) for (const f of (await readdir(new URL(d + '/', root))).sort())
+for (const d of ['audio', 'fonts', 'icons', 'lecture']) for (const f of (await readdir(new URL(d + '/', root))).sort())
   out[d + '/' + f] = createHash('sha1').update(await readFile(new URL(d + '/' + f, root))).digest('hex').slice(0, 8);
 await writeFile(new URL('assets.json', root), JSON.stringify(out));
 console.log(Object.keys(out).length + ' fichiers');

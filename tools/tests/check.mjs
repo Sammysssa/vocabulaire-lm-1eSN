@@ -46,6 +46,14 @@ await page.route('**/app.js', async route => {
 });
 await page.goto(`http://localhost:${port}/index.html`);
 await page.waitForFunction(() => window.__T && window.__T.state.loaded && window.__T.state.grammar, null, { timeout: 15000 });
+// First visit: the welcome steps must lead to the first cards, then to the home screen.
+if (!await page.$('.welcome')) fail('premier accueil : écran absent à la première visite');
+else {
+  for (let i = 0; i < 3 && await page.$('[data-action="welcome-next"]'); i++) await page.click('[data-action="welcome-next"]');
+  await page.click('[data-action="welcome-start"]');
+  if ((await page.textContent('.session-top .count')) !== '10 cartes') fail('premier accueil : la première séance n’a pas 10 cartes');
+  await page.click('[data-action="quit"]');
+}
 // Close the "what's new" window shown at the first visit.
 await page.waitForTimeout(800);
 await page.evaluate(() => document.querySelectorAll('#newFeature').forEach(e => e.remove()));
@@ -94,10 +102,18 @@ await page.click('[data-action="quit"]');
 await page.click('.tabs button[data-tab="reader"]');
 await page.click('[data-action="practice"][data-value="feuille"]');
 await page.click('[data-action="blank-start"]'); await page.click('[data-action="blank-check"]'); await page.click('[data-action="blank-done"]'); await viewHasUndefined('feuille blanche');
-for (const p of ['ressources', 'chrono']){
+for (const p of ['ressources', 'chrono', 'lecture']){
   await page.evaluate(h => { location.hash = h; }, '#' + p); await page.waitForTimeout(400);
   if (!await page.$('[data-action="practice-back"]')) fail('page introuvable :', p);
   await viewHasUndefined('pratique ' + p);
+}
+
+// 4. The book texts are never readable without the class code.
+const lecture = JSON.parse(await readFile(join(ROOT, 'lecture.json'), 'utf8'));
+for (const x of lecture.textes){
+  const b = await readFile(join(ROOT, 'lecture', x.id + '.bin')).catch(() => null);
+  if (!b) fail('texte de lecture manquant :', x.id); else if (/[\u0600-\u06FF]{4}|"phrases"/.test(b.toString('utf8'))) fail('texte de lecture non chiffré :', x.id);
+  if (Object.keys(x).some(k => !['id', 'livre', 'court', 'titre', 'fr', 'semaine', 'objectif', 'added', 'phrases'].includes(k)) || typeof x.phrases !== 'number') fail('lecture.json contient plus que le titre :', x.id);
 }
 
 await browser.close(); server.close();
