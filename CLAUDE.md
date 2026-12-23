@@ -38,6 +38,7 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `grammar.json` | Leçons, questions sur les règles, phrases à traduire, audio du conjugueur. |
 | `devoirs.json` | Liste des devoirs de la semaine (page Réviser). |
 | `lecture.json`, `lecture/<id>.bin` | Textes du livre chiffrés avec le code de classe (`tools/lecture.mjs`). Seuls les titres sont lisibles. |
+| `coran.json`, `tools/coran.mjs` | Passages du Coran au programme (texte exact du mushaf). **Jamais de verset tapé ou corrigé à la main** : toujours l'outil. |
 | `assets.json` | Empreintes des sons, polices, icônes et textes (`node tools/empreintes.mjs` avant chaque publication). |
 | `audio/` | Prononciations (`<id>.mp4`). |
 | `tools/generate_audio.py` | Voix de synthèse arabe pour les mots de `words.json`. |
@@ -47,7 +48,7 @@ Toujours répondre **en français**. Pour une tâche dans le navigateur, si une 
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 
-## L'app aujourd'hui (version 1.20.1)
+## L'app aujourd'hui (version 1.21.0)
 
 Nom affiché : **Révisions La Madrassa** (« Révisions LM » sous l'icône, مُرَاجَعَة dans l'en-tête), depuis le 15 décembre 2026. L'adresse et le dépôt gardent `vocabulaire-lm-1eSN`. Icône (choisie par Sammy le 15 décembre) : livre ouvert blanc avec marque-page rouge et « LM », sur fond bleu `#1F3E94` ; version maskable réduite dans le cercle central ; `icons/badge-96.png` = livre blanc sur fond transparent pour la barre de notification Android.
 
@@ -59,7 +60,8 @@ Depuis la 1.19 et la 1.20 (23 décembre, validées par Sammy : « Mets en place 
 - **erreurs de grammaire qui reviennent** : `gramNote`, `gramDue`, `startGrammarReview` ; clés `g:<leçon>:<question>` dans la progression, case `g` ; J+1, puis 3 et 7 jours, puis acquise. Séance de leçon `revue`. Le rappel du jour (`tools/send-reminders.mjs`) les compte et respecte le nombre de mots nouveaux (`notif.newPerDay`) ;
 - **premier accueil** (`renderWelcome`) : installer, compte, dix cartes ;
 - **Progrès** : série, niveau des mots, « À revoir », classement ; le reste dans « Voir le détail » (`#moreStats`) ;
-- **textes du livre** (Pratique, `renderLecture`, objet `LEC`) : Écouter, Comprendre, Chrono ; chiffrés, ouverts à un élève **connecté** (demande de Sammy, `lecSigned`) avec le code de classe ou le lien `#classe-<code>` ; la clé suit le compte (`profile.classe`). Premier texte : `a3-t1`.
+- **textes du livre** (Pratique, `renderLecture`, objet `LEC`) : Écouter, Comprendre, Chrono ; chiffrés, ouverts à un élève **connecté** (demande de Sammy, `lecSigned`) avec le code de classe ou le lien `#classe-<code>` ; la clé suit le compte (`profile.classe`). Premier texte : `a3-t1` ;
+- **Coran au programme** (1.21, demande de Sammy du 23 décembre : tout avoir dans l'app plutôt que d'aller sur Muqri, avec Al-Husary et Al-Husary mu’allim seulement, sur les sourates des devoirs) : `renderCoran`, objet `COR`, liens `#coran-<id>`. Récitations lues sur everyayah.com verset par verset et gardées sur le téléphone (`coran-audio-1`). Muqri reste dans Ressources pour les autres sourates.
 
 Autres éléments :
 - **cartes à deux formes** (demande de Sammy, 18 décembre) : un nom avec `plural` montre singulier et pluriel, un verbe avec `pres` passé et présent, côte à côte et en gros ; la forme à trouver est cachée sous un « ? » (la seconde en arabe → français, les deux en français → arabe). Chaque case porte sa traduction exacte (demande du 19 décembre) : `frPast` / `frPres` pour les verbes du tableau 1 (sinon `pc.3m` / `pr.3m`), `frPlural` pour les noms ; le haut de la carte montre le sens général sans parenthèse (« être »). Même affichage sur la fiche du mot ; en petit dans la liste et la feuille blanche ;
@@ -104,7 +106,7 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
    - leçons : blocs `h`, `text`, `note`, `rows`, `conj`, `svo`… Mettre `"section": "conjugaison"` pour une leçon de conjugaison et `added` sur les nouveaux titres ;
    - liste `retenir` avec le numéro de `week` (elle sert aussi à la feuille blanche) ;
    - `rules` : questions sur les règles (`lesson`, `q`, `a`, `wrong`, `why`, `ar`, `num` pour le passé).
-5. **`devoirs.json`** : nouvel `id`, date `pour` (le lundi suivant, 19 h) et `items`.
+5. **`devoirs.json`** : nouvel `id`, date `pour` (le lundi suivant, 19 h) et `items`. **Pour chaque passage du Coran donné en devoir** : l'ajouter avec `tools/coran.mjs`, puis mettre le lien `#coran-<id>` (il apparaît alors dans « À préparer »).
 6. **Audio** (voir plus bas). Chaque chemin `audio/...` cité dans les JSON doit exister.
 7. **Version** : augmenter `APP_VERSION` (`app.js`) et `VERSION` (`sw.js`) ; ajouter tout nouveau fichier à `SHELL_FILES` ; lancer `node tools/empreintes.mjs` (réécrit `assets.json`, sinon un son corrigé n'est pas repris par les téléphones).
 8. **Vérifier** :

@@ -9,21 +9,21 @@
       "id": "coran-fatiha",
       "titre": "Coran : sourate Al-Fâtiha",
       "detail": "Corriger et réviser : lecture en arabe, récitation et écriture.",
-      "lien": "https://quran.com/1",
+      "lien": "#coran-fatiha",
       "lienTexte": "Écouter"
     },
     {
       "id": "coran-nas",
       "titre": "Coran : sourate An-Nâs (114)",
       "detail": "Réviser aussi : lecture en arabe, récitation et écriture.",
-      "lien": "https://quran.com/114",
+      "lien": "#coran-nas",
       "lienTexte": "Écouter"
     },
     {
       "id": "coran-naba",
       "titre": "Coran : An-Naba (78), versets 1 à 13",
       "detail": "Page 582, les 5 premières lignes. Préparer une lecture fluide, sans s’arrêter n’importe où.",
-      "lien": "https://quran.com/78/1-13",
+      "lien": "#coran-naba-1",
       "lienTexte": "Écouter"
     },
     {

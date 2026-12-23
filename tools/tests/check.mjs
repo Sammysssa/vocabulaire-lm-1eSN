@@ -102,7 +102,7 @@ await page.click('[data-action="quit"]');
 await page.click('.tabs button[data-tab="reader"]');
 await page.click('[data-action="practice"][data-value="feuille"]');
 await page.click('[data-action="blank-start"]'); await page.click('[data-action="blank-check"]'); await page.click('[data-action="blank-done"]'); await viewHasUndefined('feuille blanche');
-for (const p of ['ressources', 'chrono', 'lecture']){
+for (const p of ['ressources', 'chrono', 'lecture', 'coran']){
   await page.evaluate(h => { location.hash = h; }, '#' + p); await page.waitForTimeout(400);
   if (!await page.$('[data-action="practice-back"]')) fail('page introuvable :', p);
   await viewHasUndefined('pratique ' + p);
@@ -115,6 +115,14 @@ for (const x of lecture.textes){
   if (!b) fail('texte de lecture manquant :', x.id); else if (/[\u0600-\u06FF]{4}|"phrases"/.test(b.toString('utf8'))) fail('texte de lecture non chiffré :', x.id);
   if (Object.keys(x).some(k => !['id', 'livre', 'court', 'titre', 'fr', 'semaine', 'objectif', 'added', 'phrases'].includes(k)) || typeof x.phrases !== 'number') fail('lecture.json contient plus que le titre :', x.id);
 }
+
+// 5. Quran passages: every verse is there, exactly as written by tools/coran.mjs, and the homework links lead somewhere.
+const coran = JSON.parse(await readFile(join(ROOT, 'coran.json'), 'utf8')).passages, dv = JSON.parse(await readFile(join(ROOT, 'devoirs.json'), 'utf8'));
+for (const x of coran){
+  if (x.versets.length !== x.a - x.de + 1 || x.versets.some(v => !v.trim() || /[^\u0600-\u06FF\u0870-\u08FF ]/.test(v))) fail('passage du Coran incomplet ou avec un caractère étranger :', x.id);
+  if (x.de === 1 && ![1, 9].includes(x.sourate) && !x.basmala) fail('basmala manquante :', x.id);
+}
+for (const i of dv.items) { const m = /^#(coran|lecture)-([\w-]+)$/.exec(i.lien || ''); if (m && !(m[1] === 'coran' ? coran : lecture.textes).some(x => x.id === m[2])) fail('lien de devoir sans destination :', i.lien); }
 
 await browser.close(); server.close();
 console.log(`${audio.size} fichiers audio, ${res.n} questions, ${res.mixed} phrases générées, ${res.verbs.length} verbes vérifiés.`);

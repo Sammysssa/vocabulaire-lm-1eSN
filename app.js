@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.20.1';
+const APP_VERSION = '1.21.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g');   /* « g » : question de grammaire ratée, voir gramNote() */
@@ -150,7 +150,7 @@ const Store = {
       pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss, say: w.say || '', presAudio: w.presAudio || '', pluralAudio: w.pluralAudio || '', frPast: w.frPast || '', frPres: w.frPres || '', frPlural: w.frPlural || ''
     }));
     this.rebuild();
-    await Promise.all([loadGrammar(), loadDevoirs(), loadLecture()]);
+    await Promise.all([loadGrammar(), loadDevoirs(), loadLecture(), loadCoran()]);
   },
   rebuild(){ state.words = this.base.map(w => Object.assign({}, w, { srs: this.progress[w.id] || null })); },
   saveProgress(){ if (!lsSet(K_PROGRESS, JSON.stringify(this.progress))) storageFailed(); },
@@ -373,7 +373,7 @@ window.addEventListener('vocab-cloud', e => Cloud.onEvent(e.detail || {}));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Cloud.flush(); });
 
 function softRefresh(){
-  if (!state.loaded || state.session || state.settings || state.setup || state.welcome || (state.tab === 'reader' && state.practice === 'lecture')) return;
+  if (!state.loaded || state.session || state.settings || state.setup || state.welcome || (state.tab === 'reader' && ['lecture', 'coran'].includes(state.practice))) return;
   if (state.detailId) return renderDetail();
   if (state.lessonId || state.conjVerb) return;
   if (state.tab === 'list'){ if ($('#listItems')) renderListItems(); return; }
@@ -1224,7 +1224,7 @@ function deviceVoiceStatus(){
    and sends them when the connection comes back, and the next start merges both sides anyway. */
 const FONT_FILES = ['amiri-arabic-400-normal', 'atkinson-hyperlegible-latin-400-normal', 'atkinson-hyperlegible-latin-700-normal',
   'atkinson-hyperlegible-latin-ext-400-normal', 'atkinson-hyperlegible-latin-ext-700-normal', 'noto-naskh-arabic-arabic-400-normal',
-  'scheherazade-new-arabic-400-normal'].map(f => 'fonts/' + f + '.woff2');
+  'scheherazade-new-arabic-400-normal'].map(f => 'fonts/' + f + '.woff2').concat('fonts/uthmanic-hafs-v3.ttf');
 const Offline = { total: 0, cached: 0, busy: false, checked: false, failed: 0 };
 function offlineFiles(){
   const set = new Set();
@@ -1234,7 +1234,7 @@ function offlineFiles(){
   };
   state.words.forEach(w => { if (w.audio) set.add(w.audio); if (w.presAudio) set.add(w.presAudio); if (w.pluralAudio) set.add(w.pluralAudio); });
   walk(state.grammar);
-  return [...set].concat(FONT_FILES, lecFiles());
+  return [...set].concat(FONT_FILES, lecFiles(), corFiles());
 }
 function offlineSupported(){ return 'serviceWorker' in navigator && typeof caches !== 'undefined'; }
 async function isCached(path){ try { return !!(await caches.match(new URL(path, location.href).href)); } catch(e){ return false; } }
@@ -1263,7 +1263,7 @@ async function offlineDownload(manual){
     const worker = async () => {
       while (i < missing.length){
         const f = missing[i++];
-        try { const r = await fetch(f); if (r.ok){ await r.blob(); Offline.cached++; } else Offline.failed++; }
+        try { const r = await (/^https:/.test(f) ? corKeep(f) : fetch(f)); if (r.ok){ await r.blob(); Offline.cached++; } else Offline.failed++; }
         catch(e){ Offline.failed++; }
         refreshOfflineUi();
       }
@@ -1411,6 +1411,7 @@ function emptyVocab(){
 function render(){
   document.body.classList.toggle('in-session', !!state.session);
   if (LEC.on && !lecNow()) lecStop();
+  if (COR.on && !corNow()) corStop();
   document.body.classList.toggle('in-welcome', !!state.welcome && !state.session);
   if (state.tab !== 'reader' || !READERS[state.practice] || state.session || state.settings || state.setup || state.detailId || state.lessonId) hideReader();
   document.querySelectorAll('.tabs button').forEach(b => {
@@ -3164,9 +3165,9 @@ function playSrc(src, btn){
 }
 
 /* "New" announcement, shown once per announcement id (change ANNOUNCE.id for the next one). */
-const ANNOUNCE = { id: '2026-12-v120', ar: 'اِقْرَأْ', title: 'L’app fait peau neuve',
-  text: 'Ta révision du jour est en haut de l’accueil. Tes erreurs de grammaire reviennent maintenant les jours suivants. Et le texte 1 d’Atalamou 3 s’écoute phrase par phrase dans Pratique, avec ton compte et le code de la classe.',
-  tab: 'review' };
+const ANNOUNCE = { id: '2026-12-v121', ar: 'اِقْرَأْ', title: 'Le Coran et les textes du livre',
+  text: 'Dans Pratique : cheikh Al-Husary, verset par verset, sur les sourates à préparer, et le texte 1 d’Atalamou 3 phrase par phrase (avec ton compte et le code de la classe). Et tes erreurs de grammaire reviennent maintenant les jours suivants.',
+  tab: 'reader' };
 const K_ANNOUNCE = LS + 'announce-seen';
 function maybeAnnounceGrammar(){
   if (lsGet(K_ANNOUNCE) === ANNOUNCE.id || !grammarLessons().length || state.session || state.welcome) return;
@@ -3366,6 +3367,7 @@ function renderPractice(){
   if (state.practice === 'feuille') return renderBlankSetup();
   if (state.practice === 'chrono') return renderChrono();
   if (state.practice === 'lecture') return renderLecture();
+  if (state.practice === 'coran') return renderCoran();
   if (state.practice === 'ressources') return renderResources();
   const fresh = practiceNew();
   const freshDec = isNewItem({ added: RES_ADDED });
@@ -3380,6 +3382,7 @@ function renderPractice(){
     '</div>' +
     '<h2 class="h2">Lecture et dictée</h2>' +
     '<div class="modes">' +
+      (COR.list.length ? practiceMode('coran', 'Le Coran au programme', 'Écoute Al-Husary verset par verset, répète, puis récite sans le texte.', COR.list.some(isNewItem)) : '') +
       (lecTexts().length ? practiceMode('lecture', 'Les textes du livre', 'Écoute phrase par phrase, comprends chaque mot, puis lis en moins d’une minute.', lecTexts().some(isNewItem)) : '') +
       practiceMode('chrono', 'Lecture chronométrée', 'Lis à voix haute en temps limité, enregistre-toi et réécoute-toi.', freshDec) +
       practiceMode('lettres', 'L’alphabet', 'Les lettres et leurs sons, sur le site Ataallam de l’école.') +
@@ -3401,7 +3404,8 @@ function openPractice(which){
 const RES_ADDED = '2026-12-15T10:00:00+01:00';
 const RESOURCES = [
   { title: 'Écouter le Coran', items: [
-    { name: 'Muqri', url: 'https://fr.muqri.com/', text: 'Site et application : choisis la sourate et les versets, puis répète-les autant que tu veux. Le Moualim conseille Al-Husari (mu’allim) ou Ayman Al-Suwaid.' },
+    { name: 'Le Coran au programme', hash: '#coran', text: 'Dans l’app : les passages à préparer, avec Al-Husary (mu’allim ou suivi), à répéter verset par verset.' },
+    { name: 'Muqri', url: 'https://fr.muqri.com/', text: 'Pour toutes les autres sourates : choisis la sourate et les versets, puis répète-les autant que tu veux. Le Moualim conseille Al-Husari (mu’allim) ou Ayman Al-Suwaid.' },
     { name: 'Le Coran page par page, sur YouTube', url: 'https://youtube.com/playlist?list=PLrjRsnDfZL_BTO4XFPHaaR7-mrYvrdB23', text: 'Récité par cheikh Ayman Suwaid : une vidéo pour chacune des 604 pages du mushaf. Pratique pour préparer ses pages chaque semaine.' },
     { name: 'Quran.com', url: 'https://quran.com/', text: 'Le texte et l’écoute, verset par verset, avec plusieurs récitateurs.' },
     { name: 'Les signes d’arrêt et de liaison', hash: '#grammaire-waqf', text: 'La leçon de l’app : où s’arrêter en lisant (م، لا، ج…).' }] },
@@ -3764,6 +3768,127 @@ function lecGloss(btn){
 }
 function lecSet(patch){ lsSet(K_LECTURE, JSON.stringify(Object.assign(lecPref(), patch))); }
 function openLecture(id, tab){ if (LEC.id !== (id || '')) { lecStop(); LEC.cur = 0; } LEC.id = id || ''; LEC.tab = tab || 'ecouter'; LEC.error = ''; openPractice('lecture'); }
+
+/* -- Le Coran au programme (coran.json) : écouter Al-Husary verset par verset et répéter --
+      Texte du mushaf de Médine, avec sa police. Récitations d'everyayah.com, un fichier par verset, gardées sur le
+      téléphone dans leur propre cache : le service worker n'y touche pas. Seuls les passages donnés en devoir y sont. */
+const COR_RECS = { muallim: ['Al-Husary mu’allim', 'Husary_Muallim_128kbps'], husary: ['Al-Husary', 'Husary_128kbps'] };
+const COR_CACHE = 'coran-audio-1', K_CORAN = LS + 'coran', COR_TIMES = ['1', '3', '5', '10'];
+const COR = { list: [], id: '', cur: 0, rep: 0, on: false, wait: 0, au: null, urls: {}, heard: new Set(), shown: new Set(), range: {}, ready: '', tune: false };
+function corPref(){ return lsJson(K_CORAN, { rec: 'muallim', n: '1', gap: false, loop: false, hide: false, size: 30 }); }
+function corSet(patch){ lsSet(K_CORAN, JSON.stringify(Object.assign(corPref(), patch))); }
+async function loadCoran(){ try { const r = await fetch('coran.json', { cache: 'no-cache' }); if (r.ok) COR.list = (await r.json()).passages || []; } catch(e){} }
+function corFind(id){ return COR.list.find(p => p.id === id) || null; }
+/* Au programme : le passage est dans les devoirs en cours. */
+function corCurrent(){ const d = devoirsActive(), links = d ? d.items.map(i => i.lien) : []; return COR.list.filter(p => links.includes('#coran-' + p.id)); }
+/* Verset 0 = la basmala qui ouvre la sourate (récitée, mais pas comptée). */
+function corUrl(p, v, rec){ const n = v ? String(p.sourate).padStart(3, '0') + String(v).padStart(3, '0') : '001001'; return 'https://everyayah.com/data/' + COR_RECS[rec || corPref().rec][1] + '/' + n + '.mp3'; }
+function corVerses(p){ const out = p.basmala ? [0] : []; for (let v = p.de; v <= p.a; v++) out.push(v); return out; }
+function corRange(p){ const r = COR.range[p.id] || [p.de, p.a]; return { a: Math.max(p.de, r[0]), b: Math.min(p.a, r[1]) }; }
+function corPlaylist(p){ const r = corRange(p); return corVerses(p).filter(v => v ? v >= r.a && v <= r.b : r.a === p.de); }
+function corFiles(){ return corCurrent().flatMap(p => corVerses(p).map(v => corUrl(p, v))); }
+async function corKeep(url){
+  const c = await caches.open(COR_CACHE); let r = await c.match(url);
+  if (!r){ r = await fetch(url, { mode: 'cors' }); if (!r.ok) throw new Error('HTTP ' + r.status); await c.put(url, r.clone()); }
+  return r;
+}
+/* Prépare tous les versets du passage : la lecture s'enchaîne sans attendre, et marche ensuite sans connexion. */
+async function corPrepare(p){
+  const rec = corPref().rec, key = p.id + rec, todo = [...new Set(corVerses(p).map(v => corUrl(p, v, rec)))].filter(u => !COR.urls[u]);
+  let i = 0, bad = 0;
+  const worker = async () => { while (i < todo.length){ const u = todo[i++]; try { COR.urls[u] = URL.createObjectURL(await (await corKeep(u)).blob()); } catch(e){ bad++; } } };
+  await Promise.all([worker(), worker(), worker()]);
+  if (!bad) COR.ready = key;
+  const e = $('#corReady'); if (e && COR.id === p.id && corPref().rec === rec) e.textContent = corReadyText(p, bad);
+}
+function corReadyText(p, bad){ return COR.ready === p.id + corPref().rec ? 'Ce passage est sur ton téléphone : il marche aussi sans connexion.' : bad ? (navigator.onLine ? 'Le site des récitations ne répond pas bien. Réessaie dans un instant.' : 'Ce passage n’est pas encore sur ton téléphone : ouvre-le une fois avec une connexion.') : 'Préparation de l’écoute…'; }
+function corNow(){ return state.tab === 'reader' && state.practice === 'coran' && !state.session && !state.settings && !state.detailId ? corFind(COR.id) : null; }
+function corLabel(p){ return p.nom + (p.de === 1 && p.a === p.total ? '' : ', versets ' + p.de + ' à ' + p.a); }
+const arNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+function openCoran(id){ if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id || ''; openPractice('coran'); }
+
+function renderCoran(){
+  const back = '<button type="button" class="btn text" data-action="practice-back">Retour</button>', p = corFind(COR.id);
+  if (!p){
+    const now = corCurrent(), old = COR.list.filter(x => !now.includes(x)), d = devoirsActive();
+    const group = (title, list) => list.length ? '<h2 class="h2">' + title + '</h2><div class="modes">' + list.map(x => '<button type="button" class="mode" data-action="cor-open" data-id="' + esc(x.id) + '"><span class="mode-text"><b>' + esc(corLabel(x)) + '</b><span>' + arWrap(x.but || x.sens) + '</span></span><span class="ar cor-li" lang="ar" dir="rtl">' + esc(x.ar.replace(/^\S+ /, '')) + '</span></button>').join('') + '</div>' : '';
+    setView('<section class="stack">' + back + '<h1 class="h1">Le Coran au programme</h1><p class="lead">Écoute cheikh Al-Husary verset par verset, puis répète.</p>' +
+      group(d ? 'À préparer pour le ' + fmtLong(Date.parse(d.pour)) : 'À préparer', now) + group('Déjà vu', old) +
+      (COR.list.length ? '' : '<p class="hint">Aucun passage pour l’instant.</p>') +
+      '<h2 class="h2">Pour bien lire</h2><div class="modes"><button type="button" class="mode" data-action="cor-waqf"><span class="mode-text"><b>Les signes d’arrêt et de liaison</b><span>Où s’arrêter, où continuer.</span></span>' + ICON.chevron + '</button></div></section>');
+    return;
+  }
+  const P = corPref(), r = corRange(p), list = corPlaylist(p);
+  if (COR.cur == null || !list.includes(COR.cur)) COR.cur = list[0];
+  const step = (end, d, label, off) => '<button type="button" class="btn small" data-action="cor-range" data-end="' + end + '" data-d="' + d + '" aria-label="' + label + '"' + (off ? ' disabled' : '') + '>' + (d < 0 ? '−' : '+') + '</button>';
+  const check = (k, title, text) => '<label class="check"><input type="checkbox" data-cor="' + k + '"' + (P[k] ? ' checked' : '') + '> <span>' + title + '<br><small class="hint">' + text + '</small></span></label>';
+  const sum = [r.a === p.de && r.b === p.a ? 'Tout le passage' : r.a === r.b ? 'Verset ' + r.a : 'Versets ' + r.a + ' à ' + r.b, P.n === '1' ? 'une écoute par verset' : 'chaque verset ' + P.n + ' fois', P.gap ? 'silence pour répéter' : '', P.loop ? 'en boucle' : ''].filter(Boolean).join(', ');
+  const text = (p.basmala ? '<p class="cor-bas"><span class="ay' + (r.a === p.de ? '' : ' out') + '" role="button" tabindex="0" data-action="cor-say" data-v="0">' + esc(p.basmala) + '</span></p>' : '') +
+    '<p>' + p.versets.map((t, i) => { const v = p.de + i; return '<span class="ay' + (v < r.a || v > r.b ? ' out' : '') + (COR.shown.has(v) ? ' seen' : '') + '" role="button" tabindex="0" data-action="cor-say" data-v="' + v + '"><span class="tx">' + esc(t) + '</span>\u00a0<span class="no">۝' + arNum(v) + '</span></span>'; }).join(' ') + '</p>';
+  setView('<section class="stack lecture with-dock" style="--lec:' + P.size + 'px">' + back +
+    '<div class="lec-head"><h1 class="ar" lang="ar" dir="rtl">' + esc(p.ar) + '</h1><p>' + esc(corLabel(p)) + '. Page ' + p.page + ' du mushaf.</p></div>' +
+    '<div class="field"><span class="sr" id="corRecL">Récitation</span>' + seg('correc', P.rec, Object.entries(COR_RECS).map(([k, x]) => [k, x[0]]), 'corRecL') +
+      '<p class="hint">' + (P.rec === 'muallim' ? 'Version d’enseignement, plus lente : celle que conseille le Moualim.' : 'Récitation suivie, un peu plus rapide.') + '</p></div>' +
+    '<details class="tune" id="corTune"' + (COR.tune ? ' open' : '') + '><summary><span>' + esc(sum) + '</span><b>Régler</b></summary>' +
+      '<div class="field"><span class="label">Versets</span><div class="cor-range">' + step('a', -1, 'Commencer un verset plus tôt', r.a <= p.de) + '<b>de ' + r.a + '</b>' + step('a', 1, 'Commencer un verset plus tard', r.a >= r.b) +
+        step('b', -1, 'Finir un verset plus tôt', r.b <= r.a) + '<b>à ' + r.b + '</b>' + step('b', 1, 'Finir un verset plus tard', r.b >= p.a) + '</div></div>' +
+      '<div class="field"><span class="label" id="corNL">Chaque verset</span>' + seg('corn', P.n, COR_TIMES.map(n => [n, n + ' fois']), 'corNL') + '</div>' +
+      check('gap', 'Laisser un silence pour répéter', 'Après chaque écoute, le temps de réciter le verset.') + check('loop', 'Recommencer à la fin', 'Le passage tourne jusqu’à ce que tu arrêtes.') + '</details>' +
+    '<div class="lec-tools cor-tools"><button type="button" class="btn small" data-action="cor-hide" aria-pressed="' + !!P.hide + '">' + (P.hide ? 'Montrer le texte' : 'Cacher le texte pour réciter') + '</button>' +
+      '<span class="lec-size"><button type="button" class="btn small" data-action="cor-size" data-d="-3" aria-label="A− : réduire le texte">A−</button><button type="button" class="btn small" data-action="cor-size" data-d="3" aria-label="A+ : agrandir le texte">A+</button></span></div>' +
+    '<div class="sheet cor-text' + (P.hide ? ' hide' : '') + '" lang="ar" dir="rtl">' + text + '</div>' +
+    '<p class="hint">' + (P.hide ? 'Récite de mémoire. Touche un verset pour le voir, touche-le encore pour l’écouter.' : 'Touche un verset pour l’écouter à partir de là.') + '</p>' +
+    '<p class="hint" id="corReady" role="status">' + corReadyText(p) + '</p>' +
+    '<p class="hint">Récitation : cheikh Mahmoud Khalil Al-Husary, par <a href="https://everyayah.com/" target="_blank" rel="noopener">EveryAyah</a>. Texte et police : mushaf de Médine, Complexe du Roi Fahd (<a href="https://www.npmjs.com/package/@quran.ws/text" target="_blank" rel="noopener">quran.ws</a>, CC BY 4.0). Pour la traduction : <a href="https://quran.com/' + p.sourate + '/' + p.de + '-' + p.a + '" target="_blank" rel="noopener">Quran.com</a>.</p>' +
+    '<button type="button" class="btn text report-link" data-action="cor-report">Signaler une erreur dans ce passage</button></section>' +
+    '<div class="lec-dock"><div class="lec-segs" aria-hidden="true">' + list.map(v => '<i data-v="' + v + '"></i>').join('') + '</div><div class="lec-row">' +
+      '<button type="button" data-action="cor-step" data-d="-1" aria-label="Verset précédent">' + LEC_ICON.prev + '</button><button type="button" class="go" data-action="cor-play" aria-label="Écouter"></button>' +
+      '<button type="button" data-action="cor-step" data-d="1" aria-label="Verset suivant">' + LEC_ICON.next + '</button><p role="status"><b></b><span></span></p></div></div>');
+  const tune = $('#corTune'); if (tune) tune.addEventListener('toggle', () => { COR.tune = tune.open; });
+  corMark(false);
+  if (COR.ready !== p.id + P.rec) corPrepare(p);
+}
+function corSay(v, again){
+  const p = corNow(); if (!p) return;
+  clearTimeout(COR.wait);
+  if (!COR.au){ COR.au = new Audio(); COR.au.addEventListener('ended', corEnded); COR.au.addEventListener('error', () => { if (COR.on){ corStop(); corMark(false, navigator.onLine ? 'Le son n’arrive pas, réessaie.' : 'Pas de connexion pour ce verset.'); } }); }
+  if (currentAudio){ currentAudio.pause(); currentAudio = null; }
+  if (!again) COR.rep = 0;
+  COR.cur = v; COR.on = true;
+  const u = corUrl(p, v); COR.au.src = COR.urls[u] || u;
+  const q = COR.au.play(); if (q && q.catch) q.catch(e => { if (e && (e.name === 'AbortError' || e.name === 'NotSupportedError')) return; COR.on = false; corMark(false, 'Le son n’a pas démarré, touche encore.'); });
+  corMark(true);
+}
+function corStop(){ clearTimeout(COR.wait); COR.on = false; if (COR.au) COR.au.pause(); }
+function corEnded(){
+  const p = corNow(); if (!p || !COR.on) return corStop();
+  const P = corPref(), list = corPlaylist(p), v = COR.cur; COR.rep++; COR.heard.add(p.id + v);
+  const next = () => {
+    if (v && COR.rep < Number(P.n)) return corSay(v, true);      /* la basmala n'est dite qu'une fois */
+    const i = list.indexOf(v);
+    if (i >= 0 && i < list.length - 1) return corSay(list[i + 1]);
+    if (P.loop) return corSay(list[0]);
+    corStop(); COR.cur = list[0]; COR.rep = 0; corMark(false, 'Passage terminé.');
+  };
+  if (P.gap && v){ corMark(false, 'À toi ! Récite le verset.', true); COR.wait = setTimeout(next, (COR.au.duration * 1.15 + .8) * 1000); } else next();
+}
+function corMark(scroll, msg, you){
+  const dock = $('.lec-dock'), p = corNow(); if (!dock || !p) return;
+  const P = corPref();
+  view.querySelectorAll('.ay').forEach(e => e.classList.toggle('now', COR.on && Number(e.dataset.v) === COR.cur));
+  dock.querySelectorAll('.lec-segs i').forEach(e => { const v = Number(e.dataset.v); e.className = COR.on && v === COR.cur ? 'now' : COR.heard.has(p.id + v) ? 'done' : ''; });
+  const go = dock.querySelector('.go'); go.innerHTML = COR.on ? LEC_ICON.pause : LEC_ICON.play; go.setAttribute('aria-label', COR.on ? 'Mettre en pause' : 'Écouter');
+  const st = dock.querySelector('p'); st.classList.toggle('you', !!you);
+  st.firstElementChild.textContent = COR.cur ? 'Verset ' + COR.cur : 'Basmala';
+  st.lastElementChild.textContent = msg || (COR.on && COR.cur && P.n !== '1' ? 'Écoute ' + (COR.rep + 1) + ' sur ' + P.n : COR_RECS[P.rec][0]);
+  if (scroll){ const e = view.querySelector('.ay.now'), r = e && e.getBoundingClientRect(); if (r && (r.top < 60 || r.bottom > innerHeight - 190)) e.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+}
+function corTap(v, el){
+  if (corPref().hide && v && !COR.shown.has(v)){ COR.shown.add(v); el.classList.add('seen'); return; }
+  const p = corNow(); if (!p) return;
+  if (!corPlaylist(p).includes(v)){ delete COR.range[p.id]; render(); }   /* un verset hors sélection : on revient à tout le passage */
+  corSay(v);
+}
 
 /* -- Translation (French → Arabic, written on paper, then compared with the correction) -- */
 function trData(){ return (state.grammar && state.grammar.traduction) || { phrases: [], objets: {}, sujets: [] }; }
@@ -4162,6 +4287,8 @@ function setOpt(name, value){
   else if (name === 'chgoal'){ const s = chronoStore(); const lab = document.getElementById('chronoLabel'); if (lab) s.opts.label = lab.value.trim().slice(0, 80); const rec = document.getElementById('chronoRec'); if (rec) s.opts.record = rec.checked; s.opts.goal = value; chronoSave(s); }
   else if (name === 'lectab'){ chronoCleanup(false); CH.result = null; LEC.tab = value; if (value === 'chrono') lecStop(); }
   else if (name === 'lecmode') lecSet({ mode: value });
+  else if (name === 'correc'){ corSet({ rec: value }); corStop(); COR.rep = 0; if (Offline.checked) offlineCheck(); }
+  else if (name === 'corn'){ corSet({ n: value }); COR.rep = 0; }
   else if (name === 'gsection'){ state.gramSection = value; lsSet(LS + 'gsection', value); }
   else if (name === 'glesson') setGLesson(value);
   else if (name === 'gmode' || name === 'gsecs'){ state.grammarOpts[name === 'gmode' ? 'mode' : 'secs'] = value; lsSet(LS + 'gopts', JSON.stringify(state.grammarOpts)); }
@@ -4261,7 +4388,16 @@ document.addEventListener('click', e => {
     case 'lesson-train': startGrammar(t.dataset.id); break;
     case 'lplay': playSrc(t.dataset.src, t); break;
     case 'reader': setReader(t.dataset.value); break;
-    case 'practice': if (t.dataset.value === 'lecture') openLecture(''); else openPractice(t.dataset.value); break;
+    case 'cor-open': openCoran(t.dataset.id); break;
+    case 'cor-waqf': corStop(); openLink('#grammaire-waqf'); break;
+    case 'cor-say': corTap(Number(t.dataset.v), t); break;
+    case 'cor-play': if (COR.on){ corStop(); corMark(false); } else corSay(COR.cur, true); break;
+    case 'cor-step': { const p = corNow(); if (p){ const l = corPlaylist(p); corSay(l[(l.indexOf(COR.cur) + Number(t.dataset.d) + l.length) % l.length]); } break; }
+    case 'cor-range': { const p = corNow(); if (p){ const r = corRange(p), d = Number(t.dataset.d); COR.range[p.id] = t.dataset.end === 'a' ? [Math.max(p.de, Math.min(r.b, r.a + d)), r.b] : [r.a, Math.min(p.a, Math.max(r.a, r.b + d))]; corStop(); COR.cur = null; COR.rep = 0; render(); const again = view.querySelector('[data-action="cor-range"][data-end="' + t.dataset.end + '"][data-d="' + t.dataset.d + '"]'); if (again) again.focus(); } break; }
+    case 'cor-hide': corSet({ hide: !corPref().hide }); COR.shown = new Set(); render(); break;
+    case 'cor-size': corSet({ size: Math.min(48, Math.max(24, corPref().size + Number(t.dataset.d))) }); { const s = $('.lecture'); if (s) s.style.setProperty('--lec', corPref().size + 'px'); } break;
+    case 'cor-report': { const p = corNow(); if (p) openReport({ kind: 'coran', ref: p.id, questionLabel: 'Passage', question: corLabel(p) }); break; }
+    case 'practice': if (t.dataset.value === 'coran') openCoran(''); else if (t.dataset.value === 'lecture') openLecture(''); else openPractice(t.dataset.value); break;
     case 'lec-open': openLecture(t.dataset.id); break;
     case 'lec-retry': LEC.error = ''; render(); break;
     case 'lec-say': { const i = Number(t.dataset.i); if (LEC.on && LEC.cur === i && LEC.tab === 'comprendre'){ lecStop(); lecMark(false); } else lecSay(i); break; }
@@ -4272,7 +4408,7 @@ document.addEventListener('click', e => {
     case 'lec-vow': lecSet({ vow: !lecPref().vow }); render(); break;
     case 'lec-size': lecSet({ size: Math.min(48, Math.max(24, lecPref().size + Number(t.dataset.d))) }); { const s = $('.lecture'); if (s) s.style.setProperty('--lec', lecPref().size + 'px'); } break;
     case 'lec-report': { const x = lecTexts().find(y => y.id === LEC.id); if (x) openReport({ kind: 'lecture', ref: x.id, questionLabel: 'Texte', question: lecTitle(x) }); break; }
-    case 'practice-back': chronoCleanup(false); CH.result = null; if (state.practice === 'lecture' && LEC.id && LEC.key && lecTexts().length > 1) openLecture(''); else openPractice(null); break;
+    case 'practice-back': chronoCleanup(false); CH.result = null; if (state.practice === 'coran' && COR.id) openCoran(''); else if (state.practice === 'lecture' && LEC.id && LEC.key && lecTexts().length > 1) openLecture(''); else openPractice(null); break;
     case 'chrono-start': chronoStart(); break;
     case 'chrono-stop': chronoStop(); break;
     case 'chrono-change': chronoCleanup(false); CH.result = null; render(); scrollTop(); break;
@@ -4309,6 +4445,7 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.cor){ corSet({ [e.target.dataset.cor]: e.target.checked }); COR.tune = true; render(); return; }
   if (e.target.id === 'scopeSel'){ state.scope = e.target.value === 'all' ? 'all' : Number(e.target.value); renderReview(); }
   else if (e.target.id === 'notifHour'){ changeReminderHour(Number(e.target.value)); }
   else if (e.target.id === 'gLessonSel'){ setGLesson(e.target.value); render(); const sel = $('#gLessonSel'); if (sel) sel.focus({ preventScroll: true }); }
@@ -4330,6 +4467,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#reportSheet')){ closeReport(); return; }
   if ($('#reportSheet')) return;
   if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ph')){ lecSay(Number(e.target.dataset.i)); return; }
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ay')){ corTap(Number(e.target.dataset.v), e.target); return; }
   const s = state.session; if (!s) return;
   if (s.tick) trackTime(s);
   const tag = (e.target.tagName || '').toLowerCase();
@@ -4396,6 +4534,7 @@ function openLink(hash){
   else if ((m = /^conjugaison-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; state.gramSection = 'conjugaison'; if (lookupItem(m[1])) state.conjVerb = m[1]; }
   else if (h === 'dictee' || h === 'alphabet'){ base(); state.tab = 'reader'; state.practice = readerWhich = h === 'dictee' ? 'dictee' : 'lettres'; lsSet(K_READER, readerWhich); }
   else if (h === 'pratique' || h === 'traduction' || h === 'feuille-blanche' || h === 'chrono' || h === 'ressources'){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = h === 'traduction' ? 'traduction' : h === 'feuille-blanche' ? 'feuille' : h === 'chrono' ? 'chrono' : h === 'ressources' ? 'ressources' : null; }
+  else if ((m = /^coran(?:-([\w-]+))?$/.exec(h))){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); const id = corFind(m[1]) ? m[1] : ''; if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id; state.practice = 'coran'; }
   else if ((m = /^lecture(?:-([\w-]+))?$/.exec(h))){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = 'lecture'; LEC.id = m[1] && lecTexts().some(x => x.id === m[1]) ? m[1] : ''; LEC.tab = 'ecouter'; LEC.error = ''; }
   else if ((m = /^grammaire-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; if (grammarLessons().some(l => l.id === m[1])){ state.lessonId = m[1]; state.gramSection = lessonSection(m[1]); } }
   else done = false;

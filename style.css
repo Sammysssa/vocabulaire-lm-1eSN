@@ -838,3 +838,21 @@ section.stack .lec-tools:has(> :nth-child(2):last-child){ grid-template-columns:
 main:has(.lec-dock) ~ .update-bar{ bottom:calc(160px + env(safe-area-inset-bottom,0px)); }
 .mode-text .new-chip, .new-chip{ background:#B93443; color:#fff; animation:none; }
 @media (prefers-color-scheme: light){ .hint.sec-new, .sec-new{ color:#B93443; } }
+
+/* ---------- 1.21 : le Coran au programme ---------- */
+.cor-text{ font-family:'KFGQPC Hafs', serif; font-size:var(--lec); line-height:2.1; text-align:right; padding:14px 18px; background-image:none; }
+.cor-text::before, .cor-text::after{ display:none; }
+.hint a{ color:var(--ink); }
+.cor-text p{ margin:0; }
+.cor-text .cor-bas{ text-align:center; margin-bottom:.1em; }
+.cor-text .ay{ cursor:pointer; border-radius:8px; padding:.05em .08em; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+.cor-text .no{ color:var(--ink); white-space:nowrap; }
+.cor-text .ay.out{ opacity:.35; }
+.cor-text .ay.now{ background:var(--margin-soft); }
+.cor-text.hide .ay:not(.seen) .tx{ color:transparent; background:linear-gradient(var(--line), var(--line)) 0 82% / 100% 2px no-repeat; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+.cor-range{ display:grid; grid-template-columns:44px 1fr 44px 12px 44px 1fr 44px; gap:4px; align-items:center; margin-top:6px; text-align:center; }
+.cor-range > :nth-child(4){ grid-column:5; }
+.cor-range .btn{ min-height:44px; padding:0; font-size:20px; }
+section.stack .cor-tools{ grid-template-columns:1fr auto; }
+.cor-li{ font-size:24px; color:var(--ink); white-space:nowrap; }
+#corTune .check{ margin-top:14px; }

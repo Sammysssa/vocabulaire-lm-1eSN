@@ -106,6 +106,7 @@ Elle est enregistrée dans le navigateur de chaque appareil. Dans Réglages, « 
 | `sw.js`, `assets.json` | Le fonctionnement hors connexion, et les empreintes des sons (`tools/empreintes.mjs`) |
 | `tools/generate_audio.py` | La génération de la prononciation |
 | `tools/best_of.py` | La prononciation « au meilleur de plusieurs prises » (phrases, conjugaisons) |
+| `coran.json`, `tools/coran.mjs` | Les passages du Coran au programme, et l'outil qui les écrit |
 | `lecture.json`, `lecture/` | Les textes du livre, chiffrés (voir « Textes du livre ») |
 | `tools/lecture.mjs` | Le chiffrement des textes du livre |
 | `tools/tests/check.mjs` | La vérification automatique avant publication |
@@ -228,6 +229,15 @@ Le site et le dépôt sont publics, et ces textes viennent du livre : ils sont *
 - Ajouter un texte : préparer un dossier hors du dépôt (`texte.json`, puis un son par phrase `p01.mp3`, `p02.mp3`…), lancer `CODE=XXXXX-XXXXX node tools/lecture.mjs <dossier>`, puis `node tools/empreintes.mjs`.
 - Retrouver un texte pour le corriger : `CODE=XXXXX-XXXXX node tools/lecture.mjs --ouvrir a3-t1 <dossier de sortie>`.
 - Le code protège autant que ceux qui le connaissent : si un élève le partage, il faut le changer (mode d'emploi en tête du script).
+
+## Le Coran au programme
+
+Dans Pratique, « Le Coran au programme » fait écouter cheikh Al-Husary (mu’allim, plus lent, ou suivi) verset par verset, sur les seuls passages donnés en devoir : choix des versets, 1 à 10 écoutes par verset, silence pour répéter, passage en boucle, texte caché pour réciter. Liens : `#coran` et `#coran-<id>`.
+
+- **Passages** : `coran.json`, écrit par `tools/coran.mjs` (mode d'emploi en tête du script). **Ne jamais taper ni corriger un verset à la main** : le script copie le texte du mushaf de Médine et le compare à une seconde copie avant d'écrire.
+- **Devoirs** : le lien `#coran-<id>` dans `devoirs.json` place le passage dans « À préparer ». Une fois la date passée, il va dans « Déjà vu ».
+- **Récitations** : un fichier par verset, lus sur everyayah.com (dossiers `Husary_Muallim_128kbps` et `Husary_128kbps`) et gardés sur le téléphone dans le cache `coran-audio-1`. Rien n'est copié dans le dépôt. Le site n'affiche pas de licence : l'app le crédite et n'en redistribue pas les fichiers. S'il ferme, il faudra changer l'adresse dans `corUrl` (`app.js`).
+- **Police** : `fonts/uthmanic-hafs-v3.ttf`, Complexe du Roi Fahd, non modifiée. Le texte utilise des signes que les autres polices dessinent mal : garder les deux ensemble.
 
 ## Premier accueil
 
