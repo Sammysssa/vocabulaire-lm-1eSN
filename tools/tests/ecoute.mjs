@@ -1,5 +1,5 @@
 /* Test du suivi de lecture (ecoute/suivi.js), avec des sons simulés : node tools/tests/ecoute.mjs
-   À lancer après toute modification de ecoute/. Les mesures sur de vraies voix sont dans le README. */
+   À lancer après toute modification de ecoute/. Les mesures sur de vraies voix sont dans docs/pratique/reciter.md. */
 import { readFile } from 'node:fs/promises';
 import { sons, mot, lecture, ids } from '../../ecoute/suivi.js';
 let bad = 0; const ok = (c, m) => { if (!c){ bad++; console.log('✗ ' + m); } };

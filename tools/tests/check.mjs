@@ -34,7 +34,7 @@ const server = createServer(async (req, res) => {
   catch { res.writeHead(404); res.end(); }
 }).listen(0);
 const port = server.address().port;
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const page = await browser.newPage({ viewport: { width: 375, height: 760 }, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
 page.on('pageerror', e => fail('erreur JS :', e.message));
 // Expose the app internals to the test only (app.js stays unchanged on the site).

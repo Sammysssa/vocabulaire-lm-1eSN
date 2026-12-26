@@ -11,7 +11,7 @@ ref.wav : les 4,8 premières secondes de silma-ref-voice-commercial.wav (Space s
 """
 import json, os, sys, time, argparse
 import torch
-torch.set_num_threads(2)
+torch.set_num_threads(int(os.environ.get('SILMA_FILS', '2')))
 import silma_tts.api as _api
 from silma_tts.api import SilmaTTS
 # La voix de référence de la démo dure 8,5 s : au-delà de 8,05 s, SILMA la coupe et retranscrit

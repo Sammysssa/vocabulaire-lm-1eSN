@@ -1,0 +1,23 @@
+# Où on en est
+
+À lire en premier dans une nouvelle session. À mettre à jour avant une compression, une pause ou une nouvelle version.
+
+## En ligne
+
+- Version **1.22.1** (23 décembre 2026), `sw.js` v45. Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
+- Prochain cours : **lundi 4 janvier 2027**, 19 h. Devoirs en ligne dans `devoirs.json`.
+
+## En cours
+
+- Rien en plan. Podcast de révision pour la route (demande de Sammy, 26 décembre) : trois épisodes livrés à Sammy seulement, pas dans l'app. Voir `docs/audio/podcast.md`.
+
+## Questions en attente pour Sammy
+
+- Supprimer l'ancienne copie `vocabulaire-arabe/` ?
+- Voix SILMA : Sammy n'a pas noté la page d'écoute, il a dit « Go pour la suite » (18 décembre). Lui signaler les 33 sons gardés en ancienne voix et les 8 cases muettes ; s'il entend un son faux, le refaire avec d'autres graines (`--k0`, `--seed0`) ou le remettre muet.
+- Texte 1 d'Atalamou 3 : l'école est d'accord (Sammy, 23 décembre). Choix fait pour lui : fichier chiffré avec un code de classe plutôt que Firestore (pas de règles à changer, marche hors connexion, pas de lecture facturée). Connexion obligatoire en plus du code depuis la 1.20.1, contrôlée par l'app et non par le serveur. Page privée de Sammy : artefact « Texte 1 : lecture », avec un onglet **Traduire** (23 décembre) : il écrit sa traduction phrase par phrase, Claude la corrige sur son propre compte (indices d'abord, réponses sur demande). C'est volontairement hors de l'app : une correction par IA n'y est pas possible sans clé ni coût. Lui proposer la même chose pour chaque nouveau texte. Lecture suivie avec SILMA : une phrase par prise, vitesse 0,88, fins de phrase à la pause (soukoun), formules ﷺ et رضي الله عنه écrites en entier.
+- **À tester par Sammy sur un vrai iPhone** : ouverture, son en mode avion, premier accueil, lecture des textes, et surtout « Réciter » (micro, vitesse, chaleur du téléphone, avec sa propre voix). Tout a été vérifié sur téléphone simulé seulement.
+- Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.
+- Remplacer dans l'app la vingtaine de sons à la fin faible par les nouvelles prises du podcast ? Proposé le 26 décembre. Liste dans `docs/audio/voix.md`.
+- (Pour Claude) au prochain changement de `ecoute/suivi.js`, corriger le commentaire de `seuils()` : les mesures sont dans `docs/pratique/reciter.md`, plus dans le README.
+- « Réciter » sur les sourates des devoirs : proposé le 23 décembre, sans réponse pour l'instant.

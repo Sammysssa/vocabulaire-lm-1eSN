@@ -1,0 +1,25 @@
+# La voix arabe
+
+- **Voix principale depuis le 19 décembre 2026 : SILMA TTS** (validée par Sammy), scripts dans `tools/silma/` :
+  - `python tools/silma/gen.py <prises> <éléments.json> --takes 2` : éléments `[{"id", "say", "person"?, "check"?}]`, une prise ≈ 17 à 25 s sur 2 cœurs ; `--k0 2 --seed0 1010` pour des prises de plus avec d'autres graines (une graine donnée redonne la même prise) ;
+  - `python tools/silma/pick.py <prises> <éléments.json> <sortie>` (avec `PYTHONPATH=tools`) : Whisper note chaque prise comme `best_of.py`, saute les prises muettes, pénalise une fin coupée, encode en AAC ;
+  - installation et accès réseau : en-tête de `gen.py` (Python 3.12 avec uv ; huggingface.co autorisé dans les paramètres de l'organisation Volta Groupe).
+- Réglages importants de `gen.py` :
+  - **voyelle finale gardée** : SILMA remplace par défaut la dernière voyelle par un soukoun (prononciation de pause), ce qui rendait كَتَبْتُ, كَتَبْتَ et كَتَبْتِ identiques ; `normalize_last_word` est neutralisé ;
+  - **vitesse 0,75** : sinon le tanwîn final (كِتَابٌ, أُمٌّ) est coupé, et c'est plus clair pour apprendre ;
+  - référence = 4,8 premières secondes de la voix de la démo + 0,3 s de silence (`tools/silma/ref.wav`), passée sans le prétraitement de SILMA (qui ajoute 1 s de silence et coupe la fin des mots isolés) ;
+  - textes déjà vocalisés : `force_tashkeel=False`, pas de normaliseur ; pour un tanwîn, `check` écrit comme on l'entend (`ولدن`).
+- Règle de remplacement (`tools/silma/apply.py`) : note ≥ 0,86 → nouvelle voix ; sinon, s'il existait un audio, la nouvelle voix doit faire au moins aussi bien que l'ancienne réécoutée par Whisper ; une case muette ne prend la nouvelle voix qu'à 0,67 pour un mot isolé, 0,86 pour une forme conjuguée.
+- Résultat du 19 décembre : 256 sons refaits avec SILMA, 33 gardent l'ancienne voix Piper (surtout le duel : كَتَبَا, سَجَدَتَا… entendus sans le ā final par Whisper ; et بَخِلَ, entendu avec ح), 8 cases du conjugueur restent muettes : جَلَسَتَا, مَسَحَا, مَسَحَتَا, بَخِلَتْ, بَخِلْتُ, بَخِلْنَ, بَخِلْتُمْ, بَخِلْتُنَّ. Les verbes du tableau 1 ont maintenant un son pour le passé (`audio`) et un pour le présent (`presAudio`) ; leur champ `say` (qui disait les deux) a été retiré. Le 20 décembre, les 6 pluriels ont reçu leur son (`pluralAudio`, `audio/<id>-pl.mp4`) : **chaque mot à deux formes doit avoir deux sons**, à vérifier à chaque nouveau mot (une forme sans son = remarque de Sammy).
+- Ancienne voix, en secours : **Piper « miro V2 »** (`tools/generate_audio.py`, `tools/best_of.py`). Prérequis : `espeak-ng`, `ffmpeg`, `pip install onnx onnxruntime soundfile numpy sherpa-onnx`. Champ `say` quand la prononciation doit différer de l'écriture pour cette voix (`دِيكُنْ`, `نَبِيْيُنْ`) ; SILMA lit `ar`. Défauts connus de Piper : ر entendu ل, voyelle avant une chadda perdue, tanwîn mal lu, تْ final avalé, ث entendu « s ».
+- Conjugueur : l'audio de chaque case est dans `grammar.json` → `conjugueur.audio` ; pour « il » au passé, c'est l'audio du mot. **Mieux vaut une case muette qu'une prononciation fausse.**
+- Toujours muet : ـهُ / ـهَا (suffixe seul, rien à prononcer).
+
+Pour les phrases et les formes conjuguées, `tools/best_of.py` fait plusieurs prises de prononciation et garde la plus claire grâce à la reconnaissance vocale (mode d'emploi en tête du script).
+
+## Contrôler la voyelle finale
+
+Whisper écrit sans voyelles : il ne voit pas si كَتَبْتَ est dit « katabta » ou « katabt ». `node tools/silma/fins.mjs <prises.json>` s'en charge avec le modèle de « Réciter » : ce qui est entendu, l'écart avec une autre voyelle, l'écart avec aucune voyelle, et la meilleure prise.
+
+- Mesuré le 26 décembre sur les sons du podcast : une vingtaine de sons de l'app ont une fin faible ou peu nette, dont كَتَبَ, جَلَسْتَ, جَلَسْتُ, كِتَابُكِ, سَجَدْتِ, مَاتَ, أُمٌّ, دَارٌ, كَسَرْتُ et la phrase أَكَلَ التَّاجِرُ الدَّجَاجَةَ. De nouvelles prises (`--k0 1 --takes 2`) sont nettement meilleures. Elles servent dans le podcast, **pas encore dans l'app** (question posée à Sammy).
+- Limite : ce modèle s'attend à une pause en fin de mot. Il classe bien les prises entre elles, mais une note faible ne prouve pas à elle seule qu'un son est faux, surtout pour un tanwîn.

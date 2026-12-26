@@ -1,0 +1,9 @@
+# Traduction, feuille blanche, alphabet, dictée
+
+L'onglet Pratique (anciennement Lecture) regroupe les exercices à faire à côté de l'écran. Toucher à nouveau l'onglet ramène à son accueil.
+
+- **Traduire des phrases** : l'élève prend une feuille, écrit la phrase en arabe avec les voyelles, puis affiche la correction (avec l'audio pour les phrases du cours et des explications) et note lui-même son résultat : juste, petite erreur ou à revoir. Deux séries : les phrases du cours (`traduction.phrases` dans `grammar.json`) ou des phrases nouvelles fabriquées par l'app à partir du vocabulaire (passé à toutes les personnes avec le duel, présent, phrases avec un nom sujet, compléments avec ou sans ال, règle des deux soukoun). « Ils » ou « elles » sans précision veut dire trois ou plus ; le duel est écrit « Ils (deux) ».
+- **La feuille blanche** : la méthode du professeur. L'élève choisit le cours (le dernier par défaut), lance un minuteur s'il le veut, écrit de mémoire tout ce qu'il a retenu, puis coche dans la liste les mots de la semaine et les points « à retenir » des leçons qu'il avait écrits. Les mots oubliés peuvent être révisés tout de suite. Le mardi et le mercredi, un encadré le propose sur la page Réviser tant qu'il n'a pas été fait dans la semaine, et une notification le rappelle le mardi.
+- **L'alphabet** (site Ataallam, https://lettres.elatarbiyah.fr/) et **la dictée** (https://dictee-elatarbiyah.fr/) s'affichent dans l'app ; chacun reste ouvert dans son cadre quand on change d'onglet. Ils demandent une connexion internet ; le bouton « Ouvrir » ouvre le site dans le navigateur si l'affichage intégré ne fonctionne pas.
+
+Liens directs : `#pratique`, `#traduction`, `#feuille-blanche`, `#alphabet`, `#dictee`. Pour ajouter un site, complète `READERS` dans `app.js` et ajoute son cadre et son bouton dans `index.html`.
