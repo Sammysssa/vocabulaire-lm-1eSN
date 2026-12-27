@@ -4,6 +4,7 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **27** : podcast refait après écoute de Sammy : une notion par épisode, plus lent, la réponse reconstruite pas à pas, voix française Supertonic, voyelles longues allongées. Le premier était trop rapide et n'expliquait pas assez.
 - **26** : podcast de révision pour la voiture, en trois épisodes (aller, retour, bonus). Voix française Kokoro, choisie pour la netteté des questions courtes.
 - **26** : documentation découpée en branches (`docs/`, compétences, règles par fichier), selon la méthode du webinaire Claude Code suivi par Sammy. Raison : ne rien perdre quand le contexte est compressé.
 - **23** : « Réciter » (1.22) ajouté aux textes du livre, « un peu comme Tarteel ». Le calcul se fait sur le téléphone : ni coût, ni envoi de la voix. Très fiable pour suivre la lecture, partiel pour les voyelles : ne jamais promettre davantage.

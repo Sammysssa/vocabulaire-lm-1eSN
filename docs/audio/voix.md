@@ -17,6 +17,10 @@
 
 Pour les phrases et les formes conjuguées, `tools/best_of.py` fait plusieurs prises de prononciation et garde la plus claire grâce à la reconnaissance vocale (mode d'emploi en tête du script).
 
+## Voyelles longues et brèves
+
+Sammy, 27 décembre : on n'entend pas la différence entre une voyelle prolongée et une autre. La mesure lui donne raison, y compris pour les sons de l'app : une longue y dure souvent 100 à 150 ms, une brève 70 ms. `tools/podcast/longueurs.py` corrige cela sans réenregistrer (voir `docs/audio/podcast.md`). Appliqué au podcast, **pas encore à l'app** (question posée à Sammy).
+
 ## Contrôler la voyelle finale
 
 Whisper écrit sans voyelles : il ne voit pas si كَتَبْتَ est dit « katabta » ou « katabt ». `node tools/silma/fins.mjs <prises.json>` s'en charge avec le modèle de « Réciter » : ce qui est entendu, l'écart avec une autre voyelle, l'écart avec aucune voyelle, et la meilleure prise.

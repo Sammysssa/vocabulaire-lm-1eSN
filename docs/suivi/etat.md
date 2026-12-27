@@ -9,7 +9,7 @@
 
 ## En cours
 
-- Rien en plan. Podcast de révision pour la route (demande de Sammy, 26 décembre) : trois épisodes livrés à Sammy seulement, pas dans l'app. Voir `docs/audio/podcast.md`.
+- Rien en plan. Podcast de révision pour la route (demande de Sammy, 26 décembre) : refait le 27 en cinq épisodes plus lents, livrés à Sammy seulement, pas dans l'app. Voir `docs/audio/podcast.md`.
 
 ## Questions en attente pour Sammy
 
@@ -18,6 +18,6 @@
 - Texte 1 d'Atalamou 3 : l'école est d'accord (Sammy, 23 décembre). Choix fait pour lui : fichier chiffré avec un code de classe plutôt que Firestore (pas de règles à changer, marche hors connexion, pas de lecture facturée). Connexion obligatoire en plus du code depuis la 1.20.1, contrôlée par l'app et non par le serveur. Page privée de Sammy : artefact « Texte 1 : lecture », avec un onglet **Traduire** (23 décembre) : il écrit sa traduction phrase par phrase, Claude la corrige sur son propre compte (indices d'abord, réponses sur demande). C'est volontairement hors de l'app : une correction par IA n'y est pas possible sans clé ni coût. Lui proposer la même chose pour chaque nouveau texte. Lecture suivie avec SILMA : une phrase par prise, vitesse 0,88, fins de phrase à la pause (soukoun), formules ﷺ et رضي الله عنه écrites en entier.
 - **À tester par Sammy sur un vrai iPhone** : ouverture, son en mode avion, premier accueil, lecture des textes, et surtout « Réciter » (micro, vitesse, chaleur du téléphone, avec sa propre voix). Tout a été vérifié sur téléphone simulé seulement.
 - Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.
-- Remplacer dans l'app la vingtaine de sons à la fin faible par les nouvelles prises du podcast ? Proposé le 26 décembre. Liste dans `docs/audio/voix.md`.
+- Reprendre dans l'app les sons du podcast (voyelles longues vraiment longues, fins plus nettes) ? Proposé les 26 et 27 décembre. Liste dans `docs/audio/voix.md`.
 - (Pour Claude) au prochain changement de `ecoute/suivi.js`, corriger le commentaire de `seuils()` : les mesures sont dans `docs/pratique/reciter.md`, plus dans le README.
 - « Réciter » sur les sourates des devoirs : proposé le 23 décembre, sans réponse pour l'instant.
