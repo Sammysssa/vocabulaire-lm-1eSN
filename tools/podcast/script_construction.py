@@ -313,7 +313,7 @@ def PHRASE(ch, fr, ar, rep, q, v, p, guide):
 # ---------- 5. Le vocabulaire du tableau 1 ----------
 MOTS = [("أَدَبٌ","La politesse, les bonnes manières."),("غُلَامٌ","Un garçon."),("صَغِيرٌ","Petit."),("أُمٌّ","Une mère."),("بَعْدَ","Après."),("وَفَاةٌ","Une mort, un décès."),("زَوْجٌ","Un époux, ou une épouse."),
  ("كَمَا","Comme."),("وَلَدٌ","Un enfant."),("مَعَ","Avec."),("يَتِيمٌ","Un orphelin."),("مَرَّةٌ","Une fois."),("يَدٌ","Une main."),("صَحْفَةٌ","Une assiette, un grand plat."),("مِنْ هُنَا وَهُنَاكَ","De-ci, de-là."),
- ("كَثِيرٌ","Nombreux, beaucoup."),("كَيْفَ","Comment ?"),("كُلُّ شَيْءٍ","Toute chose, tout."),("فِي حِجْرِ","À la charge de quelqu'un."),("الْأَكْلُ وَالشُّرْبُ","Le repas : manger et boire.")]
+ ("كَثِيرٌ","Nombreux, beaucoup."),("كَيْفَ","Comment ?"),("كُلُّ شَيْءٍ","Toute chose, tout."),("فِي حِجْرٍ","À la charge de quelqu'un."),("الْأَكْلُ وَالشُّرْبُ","Le repas : manger et boire.")]
 PLURIELS = [("Petit, petits.","صَغِيرٌ","صِغَارٌ"),("Un enfant, des enfants.","وَلَدٌ","أَوْلَادٌ"),("Une mère, des mères.","أُمٌّ","أُمَّهَاتٌ"),("Une fois, des fois.","مَرَّةٌ","مَرَّاتٌ"),("Une main, des mains.","يَدٌ","أَيْدٍ"),("Un livre, des livres.","كِتَابٌ","كُتُبٌ")]
 
 def VOCABULAIRE(ch, fr, ar, rep, q, v, p, guide):

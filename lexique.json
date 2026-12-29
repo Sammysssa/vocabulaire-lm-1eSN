@@ -27,7 +27,8 @@
    "fr": "que (devant un verbe)",
    "type": "outil",
    "note": "Le verbe qui suit prend une fatha à la fin : أَنْ تَشْهَدَ, que tu attestes.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-an.mp4"
   },
   {
    "id": "l-shahida",
@@ -74,7 +75,8 @@
    "fr": "que (devant un nom)",
    "type": "outil",
    "note": "Le nom qui suit prend une fatha : أَنَّ مُحَمَّدًا. À ne pas confondre avec أَنْ, suivi d’un verbe.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-anna.mp4"
   },
   {
    "id": "l-wa",
@@ -94,7 +96,9 @@
    "type": "verbe",
    "root": "ق و م",
    "note": "Verbe de 4 lettres : damma sur le préfixe au présent, يُقِيمُ.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-aqama.mp4",
+   "presAudio": "audio/l-aqama-pres.mp4"
   },
   {
    "id": "l-salat",
@@ -118,7 +122,8 @@
    "type": "verbe",
    "root": "أ ت ي",
    "note": "Damma sur le préfixe au présent : يُؤْتِي.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "presAudio": "audio/l-ata-pres.mp4"
   },
   {
    "id": "l-zakat",
@@ -126,7 +131,8 @@
    "fr": "la zakât, l’aumône obligatoire",
    "type": "nom",
    "root": "ز ك و",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-zakat.mp4"
   },
   {
    "id": "l-sama",
@@ -139,6 +145,7 @@
    "root": "ص و م",
    "note": "Même modèle que كَانَ et يَكُونُ : a long au passé, ou long au présent.",
    "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-sama.mp4",
    "presAudio": "audio/l-sama-pres.mp4"
   },
   {
@@ -148,7 +155,8 @@
    "type": "nom",
    "root": "ر م ض",
    "note": "Ce nom ne prend jamais de tanwîn, et il prend une fatha là où les autres prennent une kasra.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-ramadan.mp4"
   },
   {
    "id": "l-hajja",
@@ -160,7 +168,8 @@
    "type": "verbe",
    "root": "ح ج ج",
    "added": "2026-12-29T09:00:00+01:00",
-   "audio": "audio/l-hajja.mp4"
+   "audio": "audio/l-hajja.mp4",
+   "presAudio": "audio/l-hajja-pres.mp4"
   },
   {
    "id": "l-bayt",
@@ -171,7 +180,9 @@
    "type": "nom",
    "root": "ب ي ت",
    "note": "الْبَيْتُ, la Maison, désigne la Kaaba.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-bayt.mp4",
+   "pluralAudio": "audio/l-bayt-pl.mp4"
   },
   {
    "id": "l-in",
@@ -179,7 +190,8 @@
    "fr": "si",
    "type": "outil",
    "note": "À ne pas confondre avec أَنْ, « que ».",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-in.mp4"
   },
   {
    "id": "l-istataa",
@@ -200,7 +212,8 @@
    "fr": "vers, à",
    "type": "outil",
    "note": "Le nom qui suit prend une kasra.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-ila.mp4"
   },
   {
    "id": "l-sabil",
@@ -211,7 +224,8 @@
    "type": "nom",
    "root": "س ب ل",
    "added": "2026-12-29T09:00:00+01:00",
-   "audio": "audio/l-sabil.mp4"
+   "audio": "audio/l-sabil.mp4",
+   "pluralAudio": "audio/l-sabil-pl.mp4"
   },
   {
    "id": "l-shahada",
@@ -222,7 +236,9 @@
    "type": "nom",
    "root": "ش ه د",
    "note": "La shahâda est l’attestation de foi.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-shahada.mp4",
+   "pluralAudio": "audio/l-shahada-pl.mp4"
   },
   {
    "id": "l-sawm",
@@ -230,7 +246,8 @@
    "fr": "un jeûne, le fait de jeûner",
    "type": "nom",
    "root": "ص و م",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-sawm.mp4"
   },
   {
    "id": "l-hajj",
@@ -251,7 +268,9 @@
    "type": "nom",
    "root": "أ ب و",
    "note": "Suivi d’un pronom ou d’un nom, il s’allonge : أَبُوهُ (sujet), أَبَاهُ (complément), أَبِيهِ (après une préposition). « Mon père » se dit أَبِي.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-ab.mp4",
+   "pluralAudio": "audio/l-ab-pl.mp4"
   },
   {
    "id": "l-ibn",
@@ -263,6 +282,7 @@
    "root": "ب ن و",
    "note": "Entre deux prénoms, il s’écrit sans alif : عُمَرُ بْنُ …, ʿUmar fils de…",
    "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-ibn.mp4",
    "pluralAudio": "audio/l-ibn-pl.mp4"
   },
   {
@@ -310,7 +330,8 @@
    "root": "ف ع ل",
    "note": "C’est le verbe modèle des tableaux de conjugaison.",
    "added": "2026-12-29T09:00:00+01:00",
-   "audio": "audio/l-faala.mp4"
+   "audio": "audio/l-faala.mp4",
+   "presAudio": "audio/l-faala-pres.mp4"
   },
   {
    "id": "l-darasa",
@@ -334,6 +355,7 @@
    "type": "nom",
    "root": "د ر س",
    "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-dars.mp4",
    "pluralAudio": "audio/l-dars-pl.mp4"
   },
   {
@@ -342,7 +364,8 @@
    "fr": "un lit",
    "type": "nom",
    "root": "س ر ر",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-sarir.mp4"
   },
   {
    "id": "l-labisa",
@@ -354,6 +377,7 @@
    "type": "verbe",
    "root": "ل ب س",
    "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-labisa.mp4",
    "presAudio": "audio/l-labisa-pres.mp4"
   },
   {
