@@ -831,7 +831,8 @@
             }
           ],
           "fr": "Un écrivain a écrit une leçon.",
-          "note": "L’exemple du professeur. دَرْسٌ = une leçon."
+          "note": "L’exemple du professeur. دَرْسٌ = une leçon.",
+          "audio": "audio/g-ph-dars.mp4"
         },
         {
           "type": "note",
@@ -899,12 +900,14 @@
                 {
                   "p": "ـهُ",
                   "nom": "son, sa, ses",
-                  "verbe": "le"
+                  "verbe": "le",
+                  "audio": "audio/p-hu.mp4"
                 },
                 {
                   "p": "ـهُمْ",
                   "nom": "leur, leurs",
-                  "verbe": "les"
+                  "verbe": "les",
+                  "audio": "audio/p-hum.mp4"
                 }
               ]
             },
@@ -915,12 +918,14 @@
                 {
                   "p": "ـهَا",
                   "nom": "son, sa, ses",
-                  "verbe": "la"
+                  "verbe": "la",
+                  "audio": "audio/p-ha.mp4"
                 },
                 {
                   "p": "ـهُنَّ",
                   "nom": "leur, leurs",
-                  "verbe": "les"
+                  "verbe": "les",
+                  "audio": "audio/p-hunna.mp4"
                 }
               ]
             },
@@ -931,12 +936,14 @@
                 {
                   "p": "ـكَ",
                   "nom": "ton, ta, tes",
-                  "verbe": "te"
+                  "verbe": "te",
+                  "audio": "audio/p-ka.mp4"
                 },
                 {
                   "p": "ـكُمْ",
                   "nom": "votre, vos",
-                  "verbe": "vous"
+                  "verbe": "vous",
+                  "audio": "audio/p-kum.mp4"
                 }
               ]
             },
@@ -947,12 +954,14 @@
                 {
                   "p": "ـكِ",
                   "nom": "ton, ta, tes",
-                  "verbe": "te"
+                  "verbe": "te",
+                  "audio": "audio/p-ki.mp4"
                 },
                 {
                   "p": "ـكُنَّ",
                   "nom": "votre, vos",
-                  "verbe": "vous"
+                  "verbe": "vous",
+                  "audio": "audio/p-kunna.mp4"
                 }
               ]
             },
@@ -963,12 +972,14 @@
                 {
                   "p": "ـي",
                   "nom": "mon, ma, mes",
-                  "verbe": "me : ـنِي"
+                  "verbe": "me : ـنِي",
+                  "audio": "audio/p-i.mp4"
                 },
                 {
                   "p": "ـنَا",
                   "nom": "notre, nos",
-                  "verbe": "nous"
+                  "verbe": "nous",
+                  "audio": "audio/p-na.mp4"
                 }
               ]
             }
@@ -1527,35 +1538,40 @@
               "tone": "stop",
               "name": "Arrêt obligatoire",
               "ar": "وَقْفٌ لَازِمٌ",
-              "fr": "Il faut s’arrêter : continuer pourrait changer le sens."
+              "fr": "Il faut s’arrêter : continuer pourrait changer le sens.",
+              "audio": "audio/w-lazim.mp4"
             },
             {
               "mark": "قلى",
               "tone": "wait",
               "name": "Arrêt conseillé, liaison permise",
               "ar": "الْوَقْفُ أَوْلَى",
-              "fr": "Mieux vaut s’arrêter, mais on peut continuer."
+              "fr": "Mieux vaut s’arrêter, mais on peut continuer.",
+              "audio": "audio/w-waqf-awla.mp4"
             },
             {
               "mark": "ج",
               "tone": "wait",
               "name": "Arrêt ou liaison, au choix",
               "ar": "وَقْفٌ جَائِزٌ",
-              "fr": "Les deux sont permis, à égalité."
+              "fr": "Les deux sont permis, à égalité.",
+              "audio": "audio/w-jaiz.mp4"
             },
             {
               "mark": "صلى",
               "tone": "go",
               "name": "Liaison conseillée, arrêt permis",
               "ar": "الْوَصْلُ أَوْلَى",
-              "fr": "Mieux vaut continuer, mais on peut s’arrêter."
+              "fr": "Mieux vaut continuer, mais on peut s’arrêter.",
+              "audio": "audio/w-wasl-awla.mp4"
             },
             {
               "mark": "لا",
               "tone": "go",
               "name": "Ne pas s’arrêter ici",
               "ar": "لَا وَقْفَ",
-              "fr": "On continue. Si l’on doit reprendre son souffle, on reprend la lecture un peu avant."
+              "fr": "On continue. Si l’on doit reprendre son souffle, on reprend la lecture un peu avant.",
+              "audio": "audio/w-la-waqf.mp4"
             }
           ]
         },
@@ -1571,14 +1587,16 @@
               "tone": "pause",
               "name": "Petite pause sans respirer",
               "ar": "سَكْتَةٌ",
-              "fr": "Un court silence sans reprendre son souffle, puis on continue. Il n’y en a que quatre dans la lecture de Hafs."
+              "fr": "Un court silence sans reprendre son souffle, puis on continue. Il n’y en a que quatre dans la lecture de Hafs.",
+              "audio": "audio/w-sakta.mp4"
             },
             {
               "mark": "∴ ∴",
               "tone": "wait",
               "name": "Arrêt sur l’un des deux seulement",
               "ar": "تَعَانُقُ الْوَقْفِ",
-              "fr": "Deux groupes de trois points se suivent : on peut s’arrêter au premier ou au second, mais pas aux deux."
+              "fr": "Deux groupes de trois points se suivent : on peut s’arrêter au premier ou au second, mais pas aux deux.",
+              "audio": "audio/w-taanuq.mp4"
             }
           ]
         },
@@ -1594,14 +1612,16 @@
               "tone": "info",
               "name": "Verset de prosternation",
               "ar": "سَجْدَةُ التِّلَاوَةِ",
-              "fr": "À ce verset, on se prosterne : c’est le soujoud de la lecture."
+              "fr": "À ce verset, on se prosterne : c’est le soujoud de la lecture.",
+              "audio": "audio/w-sajda.mp4"
             },
             {
               "mark": "۞",
               "tone": "info",
               "name": "Début d’un quart de hizb",
               "ar": "رُبْعُ الْحِزْبِ",
-              "fr": "Le Coran est partagé en 60 hizb, et chaque hizb en 4 quarts."
+              "fr": "Le Coran est partagé en 60 hizb, et chaque hizb en 4 quarts.",
+              "audio": "audio/w-rub.mp4"
             }
           ]
         },
@@ -3874,6 +3894,7 @@
         "2m": "audio/c-jalasa-2m.mp4",
         "2mp": "audio/c-jalasa-2mp.mp4",
         "3f": "audio/c-jalasa-3f.mp4",
+        "3fd": "audio/c-jalasa-3fd.mp4",
         "3fp": "audio/c-jalasa-3fp.mp4",
         "3md": "audio/c-jalasa-3md.mp4",
         "3mp": "audio/c-jalasa-3mp.mp4",
@@ -3930,7 +3951,9 @@
         "2m": "audio/c-masaha-2m.mp4",
         "2mp": "audio/c-masaha-2mp.mp4",
         "3f": "audio/c-masaha-3f.mp4",
+        "3fd": "audio/c-masaha-3fd.mp4",
         "3fp": "audio/c-masaha-3fp.mp4",
+        "3md": "audio/c-masaha-3md.mp4",
         "3mp": "audio/c-masaha-3mp.mp4",
         "p1": "audio/c-masaha-p1.mp4",
         "p1p": "audio/c-masaha-p1p.mp4",
@@ -3939,11 +3962,16 @@
         "p3m": "audio/c-masaha-p3m.mp4"
       },
       "s4-bakhila": {
+        "1": "audio/c-bakhila-1.mp4",
         "1p": "audio/c-bakhila-1p.mp4",
         "2d": "audio/c-bakhila-2d.mp4",
         "2f": "audio/c-bakhila-2f.mp4",
+        "2fp": "audio/c-bakhila-2fp.mp4",
         "2m": "audio/c-bakhila-2m.mp4",
+        "2mp": "audio/c-bakhila-2mp.mp4",
+        "3f": "audio/c-bakhila-3f.mp4",
         "3fd": "audio/c-bakhila-3fd.mp4",
+        "3fp": "audio/c-bakhila-3fp.mp4",
         "3md": "audio/c-bakhila-3md.mp4",
         "3mp": "audio/c-bakhila-3mp.mp4",
         "p1": "audio/c-bakhila-p1.mp4",

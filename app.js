@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.23.1';
+const APP_VERSION = '1.23.2';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() */
@@ -949,7 +949,9 @@ function motForms(w){
 }
 function motHtml(d, msg){
   const w = d.r ? wordById(d.r) || lexById(d.r) : null, mine = !!(w && w.perso && persoOn(w.id)), F = w && wordForms(w);
+  const son = w && [w.ar, w.pres, w.plural].includes(d.f) ? '' : sonDe(d.f);   /* la forme de base a déjà son bouton plus bas */
   return '<div class="ms-top"><div><p class="ms-f ar" id="msT" lang="ar" dir="rtl">' + esc(d.f) + '</p><p class="ms-s">' + arWrap(d.s || (w ? w.fr : '')) + '</p></div>' +
+      (son ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(son) + '" aria-label="Écouter ce mot">' + ICON.speaker + '</button>' : '') +
       '<button type="button" class="icon-btn ms-x" data-action="mot-close" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     (d.n ? '<p class="ms-n">' + arWrap(d.n) + '</p>' : '') +
     (w ? '<div class="ms-base"><p class="ms-l">Forme de base : ' + arWrap(F ? frMain(w, F) : w.fr) + (w.root ? ', <span class="ms-rac">racine ' + arWrap(w.root) + '</span>' : '') + '</p><div class="ms-forms" dir="rtl">' + motForms(w) + '</div>' + (w.note ? '<p class="ms-n">' + arWrap(w.note) + '</p>' : '') + '</div>'
@@ -998,6 +1000,24 @@ function motFormes(){
 function motTrouve(f, next){
   const m = motFormes(), al = /^ا?ل/.test(next || ''); f = f.normalize();
   return (al && (m.get(f.replace(/تِ$/, 'تْ')) || m.get(f.replace(/تُمُ$/, 'تُمْ')))) || m.get(f) || null;
+}
+/* Le son d'un texte affiché, s'il existe déjà ailleurs : mots, conjugaisons, phrases des leçons et du cours.
+   Sert aux formes touchées et aux phrases fabriquées par l'app. '' = pas de son. */
+let SONS = null;
+function sonDe(ar){
+  if (!SONS || SONS.g !== state.grammar || SONS.of !== state.lexique || SONS.n !== state.words.length){
+    const m = new Map(), add = (t, a) => { t = (t || '').normalize(); if (t && a && !m.has(t)) m.set(t, a); };
+    for (const w of state.words.concat(state.lexique)){ add(w.ar, w.audio); add(w.pres, w.presAudio); add(w.plural, w.pluralAudio); }
+    for (const v of grammarVerbs()){
+      for (const p of PERS){ const c = conjParts(v, p); if (c) add(c.base + c.end, conjAudio(v, p.id)); }
+      if (presOk(v)) for (const P of PRES_P) if (presFr(v, P.id)) add(presForm(v, P.id), conjAudio(v, 'p' + (P.id === '2m' ? '3f' : P.id)));
+    }
+    const g = state.grammar || {};
+    for (const x of (g.traduction && g.traduction.phrases) || []) add(x.ar, x.audio);
+    for (const l of g.lessons || []) for (const b of l.blocks || []) if (b.type === 'svo') add((b.words || []).map(w => w.ar).join(' '), b.audio);
+    SONS = { g: state.grammar, of: state.lexique, n: state.words.length, map: m };
+  }
+  return SONS.map.get((ar || '').normalize()) || '';
 }
 function motsPhrase(ar){ const W = ar.split(' '); return W.map((f, i) => { const x = motTrouve(f, W[i + 1]); return x ? motBtn({ f, r: x.r, s: x.s }) : esc(f); }).join(' '); }
 
@@ -3151,8 +3171,10 @@ function svoBlock(b){
     (b.note ? '<p class="svo-note">' + arWrap(b.note) + '</p>' : '') + '</figure>';
 }
 function ptableCell(c){
-  return '<div class="pt-cell"><span class="ar pt-p" lang="ar" dir="rtl">' + esc(c.p) + '</span>' +
-    '<span class="pt-l" dir="ltr"><b>+ nom</b> ' + esc(c.nom) + '</span><span class="pt-l" dir="ltr"><b>+ verbe</b> ' + arWrap(c.verbe) + '</span></div>';
+  const inner = '<span class="ar pt-p" lang="ar" dir="rtl">' + esc(c.p) + '</span>' +
+    '<span class="pt-l" dir="ltr"><b>+ nom</b> ' + esc(c.nom) + '</span><span class="pt-l" dir="ltr"><b>+ verbe</b> ' + arWrap(c.verbe) + '</span>';
+  if (!c.audio) return '<div class="pt-cell">' + inner + '</div>';
+  return '<button type="button" class="conj-cell pt-cell" data-action="lplay" data-src="' + esc(c.audio) + '"><span class="sr">Écouter</span>' + inner + '<span class="conj-spk" aria-hidden="true">' + ICON.speaker + '</span></button>';
 }
 function conjTable(b, cellFn){
   cellFn = cellFn || conjCell;
@@ -3195,7 +3217,8 @@ function lessonBlock(b){
   if (b.type === 'signs') return '<div class="signs">' + (b.items || []).map(s =>
     '<div class="sign sign-' + esc(s.tone || 'info') + '"><span class="sign-mark ar" lang="ar" dir="rtl" aria-hidden="true">' + esc(s.mark) + '</span>' +
     '<span class="sign-text"><b>' + arWrap(s.name) + '</b>' + (s.ar ? '<span class="ar sign-ar" lang="ar" dir="rtl">' + esc(s.ar) + '</span>' : '') +
-    '<span class="sign-fr">' + arWrap(s.fr || '') + '</span></span></div>').join('') + '</div>';
+    '<span class="sign-fr">' + arWrap(s.fr || '') + '</span></span>' +
+    (s.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(s.audio) + '" aria-label="Écouter le nom du signe">' + ICON.speaker + '</button>' : '') + '</div>').join('') + '</div>';
   if (b.type === 'svo') return svoBlock(b);
   if (b.type === 'quote') return '<figure class="quote"><p class="ar quote-ar" lang="ar" dir="rtl">' + esc(b.ar) + '</p>' +
     '<figcaption>' + (b.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(b.audio) + '" aria-label="Écouter">' + ICON.speaker + '</button>' : '') +
@@ -4374,7 +4397,7 @@ function renderTranslation(){
       '<p class="hint tr-tip">Écris d’abord ta phrase sur ta feuille, avec les voyelles.</p>';
   } else {
     after = '<div class="reveal tr-reveal">' + (it.words ? '<div class="reveal-svo">' + svoWords(it.words, true) + '</div>' : '<p class="ar tr-ar" lang="ar" dir="rtl">' + motsPhrase(it.ar) + '</p>') +
-        (it.audio ? '<button type="button" class="icon-btn tr-play" data-action="lplay" data-src="' + esc(it.audio) + '" aria-label="Écouter">' + ICON.speaker + '</button>' : '') + '</div>' +
+        (it.audio || sonDe(it.ar) ? '<button type="button" class="icon-btn tr-play" data-action="lplay" data-src="' + esc(it.audio || sonDe(it.ar)) + '" aria-label="Écouter">' + ICON.speaker + '</button>' : '') + '</div>' +
       (it.notes && it.notes.length ? '<ul class="tr-notes">' + it.notes.map(n => '<li>' + arWrap(n) + '</li>').join('') + '</ul>' : '') +
       '<p class="label tr-cmp">Compare avec ta feuille</p>' +
       '<div class="rate rate-3">' + TR_MARKS.map(([r, l, h], i) =>

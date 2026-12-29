@@ -3,6 +3,7 @@
 //   node tools/tests/check.mjs
 // Le script sert le dossier en local, ouvre l'app dans Chromium (taille téléphone) et contrôle :
 // - aucun fichier audio référencé ne manque ;
+// - aucun mot, aucune case de tableau, aucun signe ni aucune phrase de leçon sans son ;
 // - le lexique (sens des mots touchés) est complet et l'arabe découpé mot à mot redonne la ligne exacte ;
 // - aucune erreur JavaScript, sur chaque écran principal ;
 // - chaque exercice de grammaire et de conjugaison a une seule bonne réponse, des choix distincts
@@ -99,15 +100,18 @@ const clickIf = async sel => { const el = await page.$(sel); if (el) await el.cl
 const viewHasUndefined = async where => { const t = await page.textContent('#view'); if (/undefined|NaN/.test(t)) fail('« undefined » affiché :', where); };
 for (const tab of ['review', 'list', 'grammar', 'reader', 'stats']){ await page.click(`.tabs button[data-tab="${tab}"]`); await viewHasUndefined('onglet ' + tab); }
 await page.click('.tabs button[data-tab="grammar"]');
+// Pas de case muette (demande de Sammy, 29 décembre) : chaque mot, case de tableau, signe ou phrase d'une leçon s'écoute.
+const muettes = async ou => { for (const x of await page.evaluate(() => [...document.querySelectorAll('.conj-cell, .pt-cell, .sign, .svo, .arline, .lesson-rows li')].filter(e => e.innerText.trim() && !e.matches('[data-src]') && !e.querySelector('[data-src], [data-action="speak"]')).map(e => e.innerText.replace(/\s+/g, ' ').slice(0, 60)))) fail('case sans son :', ou, x); };
+for (const w of words.words.concat(lexique.mots)){ if (!w.audio) fail('mot sans son :', w.id); if (w.plural && !w.pluralAudio) fail('pluriel sans son :', w.id); if (w.pres && !w.presAudio && !((grammar.conjugueur.audio[w.id] || {}).p3m)) fail('présent sans son :', w.id); }
 await clickIf('[data-action="opt"][data-name="gsection"][data-value="conjugaison"]');
 for (const id of res.verbs){
-  await page.click(`[data-action="conj-verb"][data-id="${id}"]`); await viewHasUndefined('conjugueur ' + id);
+  await page.click(`[data-action="conj-verb"][data-id="${id}"]`); await viewHasUndefined('conjugueur ' + id); await muettes('conjugueur ' + id);
   await page.click('[data-action="conj-back"]');
 }
 for (const l of grammar.lessons){
   await page.click(`.tabs button[data-tab="grammar"]`);
   await clickIf(`[data-action="opt"][data-name="gsection"][data-value="${l.section || 'grammaire'}"]`);
-  await page.click(`[data-action="lesson"][data-id="${l.id}"]`); await viewHasUndefined('leçon ' + l.id);
+  await page.click(`[data-action="lesson"][data-id="${l.id}"]`); await viewHasUndefined('leçon ' + l.id); await muettes('leçon ' + l.id);
   await page.click('[data-action="lesson-back"]');
 }
 await page.click('.tabs button[data-tab="reader"]');

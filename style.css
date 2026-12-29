@@ -677,7 +677,8 @@ span.lc-word{ cursor:default; }
 .signs{ display:flex; flex-direction:column; gap:10px; }
 .sign{ display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
 .sign-mark{ flex:0 0 64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:3px solid currentColor; font-size:calc(30px * var(--ar-scale)); line-height:1; padding-bottom:6px; }
-.sign-text{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.sign-text{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
+.sign > .icon-btn{ flex:none; align-self:flex-start; }
 .sign-text b{ font-size:17px; }
 .sign-ar{ font-size:calc(20px * var(--ar-scale)); color:var(--muted); line-height:1.5; }
 .sign-fr{ color:var(--muted); font-size:15px; }
@@ -747,7 +748,9 @@ a.res-link{ text-decoration:none; }
 @keyframes ms-in{ from{ transform:translateY(14px); opacity:0; } }
 @media (prefers-reduced-motion: reduce){ .ms{ animation:none; } }
 .ms p{ margin:0; }
-.ms-top{ display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:8px; align-items:start; }
+.ms-top{ display:flex; gap:8px; align-items:flex-start; }
+.ms-top > div{ flex:1 1 0; min-width:0; }
+.ms-top > .icon-btn{ flex:none; }
 .ms-f{ font-size:calc(34px * var(--ar-scale)); line-height:1.6; color:var(--ink); text-align:left; }
 .ms-s{ font-size:18px; font-weight:700; }
 .ms-rac{ white-space:nowrap; }

@@ -4,6 +4,7 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **29** : de l'audio partout (1.23.2) : mots courts, pronoms attachés, noms des signes d'arrêt, cases muettes du conjugueur. Contrôlé à chaque publication.
 - **29** : toucher un mot pour voir son sens, partout où il y a une traduction, et l'ajouter à une **liste personnelle** (1.23). Elle ne touche jamais la liste de la classe, porte l'étiquette « Mot perso, bonus », et ne donne pas de points au classement.
 - **29** : le hadith des piliers s'écoute dans l'app, en entier ou en répétant, avec la voix SILMA.
 - **29** : فِي حِجْرٍ dans le tableau du livre (deux traits sous le ر, vu par Sammy) et non فِي حِجْرِ. Dans le texte, une seule kasra car le mot est suivi de رَسُولِ. Règle : agrandir la photo sur la **dernière voyelle** de chaque mot.

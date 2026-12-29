@@ -84,7 +84,8 @@
    "fr": "et",
    "type": "outil",
    "note": "Toujours collé au mot qui suit.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-wa.mp4"
   },
   {
    "id": "l-aqama",
@@ -121,9 +122,10 @@
    "frPres": "il donne",
    "type": "verbe",
    "root": "أ ت ي",
-   "note": "Damma sur le préfixe au présent : يُؤْتِي.",
+   "note": "À ne pas confondre avec أَتَى / يَأْتِي, venir : ici, le a est long. Damma sur le préfixe au présent : يُؤْتِي.",
    "added": "2026-12-29T09:00:00+01:00",
-   "presAudio": "audio/l-ata-pres.mp4"
+   "presAudio": "audio/l-ata-pres.mp4",
+   "audio": "audio/l-ata.mp4"
   },
   {
    "id": "l-zakat",
@@ -291,7 +293,8 @@
    "fr": "alors, donc, et",
    "type": "outil",
    "note": "Toujours collé au mot qui suit.",
-   "added": "2026-12-29T09:00:00+01:00"
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-fa.mp4"
   },
   {
    "id": "l-huwa",
