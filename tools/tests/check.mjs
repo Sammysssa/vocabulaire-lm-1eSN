@@ -3,6 +3,7 @@
 //   node tools/tests/check.mjs
 // Le script sert le dossier en local, ouvre l'app dans Chromium (taille téléphone) et contrôle :
 // - aucun fichier audio référencé ne manque ;
+// - le lexique (sens des mots touchés) est complet et l'arabe découpé mot à mot redonne la ligne exacte ;
 // - aucune erreur JavaScript, sur chaque écran principal ;
 // - chaque exercice de grammaire et de conjugaison a une seule bonne réponse, des choix distincts
 //   et aucun texte « undefined » ;
@@ -24,8 +25,22 @@ const words = JSON.parse(await readFile(join(ROOT, 'words.json'), 'utf8'));
 const grammar = JSON.parse(await readFile(join(ROOT, 'grammar.json'), 'utf8'));
 const audio = new Set();
 const walk = x => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { if (typeof v === 'string' && v.startsWith('audio/')) audio.add(v); else walk(v); } };
-walk(words); walk(grammar);
+const lexique = JSON.parse(await readFile(join(ROOT, 'lexique.json'), 'utf8'));
+walk(words); walk(grammar); walk(lexique);
 for (const a of audio) await access(join(ROOT, a)).catch(() => fail('audio manquant :', a));
+
+// 1 bis. Le sens des mots : identifiants uniques, renvois qui existent, et l'arabe découpé redonne la ligne exacte.
+const classe = new Set(words.words.map(w => w.id)), lex = new Set(lexique.mots.map(w => w.id)), connu = id => classe.has(id) || lex.has(id);
+if (lex.size !== lexique.mots.length || [...lex].some(id => !/^l-[a-z-]+$/.test(id) || classe.has(id))) fail('lexique : identifiant en double, ou qui n’est pas de la forme l-mot');
+for (const w of lexique.mots){
+  if (!w.ar || !w.fr || !w.type || (w.pres && !(w.frPast && w.frPres)) || (w.plural && !w.frPlural)) fail('lexique : fiche incomplète', w.id);
+  if (w.classe && !classe.has(w.classe)) fail('lexique : mot de la classe introuvable', w.id);
+}
+for (const [f, x] of Object.entries(lexique.formes)) if (!connu(x[0])) fail('lexique : forme sans fiche', f);
+for (const l of grammar.lessons) for (const b of (l.blocks || []).filter(b => b.type === 'arlines')) for (const li of b.lines.filter(li => li.mots)){
+  if (li.mots.map(m => m[0]).join(' ') !== li.ar) fail('mots à toucher différents de la ligne :', l.id, li.ar);
+  for (const m of li.mots) if (!(m[2] || m[1]) || (m[1] && !connu(m[1]))) fail('mot sans sens ou sans fiche :', l.id, m[0]);
+}
 
 // 2. The app in a headless browser.
 const server = createServer(async (req, res) => {

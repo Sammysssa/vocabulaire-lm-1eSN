@@ -1653,25 +1653,170 @@
           "lines": [
             {
               "ar": "الْإِسْلَامُ أَنْ تَشْهَدَ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ وَأَنَّ مُحَمَّدًا رَسُولُ اللّٰهِ",
-              "fr": "L’islam, c’est que tu attestes qu’il n’y a de divinité qu’Allah et que Muhammad est le Messager d’Allah,"
+              "fr": "L’islam, c’est que tu attestes qu’il n’y a de divinité qu’Allah et que Muhammad est le Messager d’Allah,",
+              "audio": "audio/arkan-1.mp4",
+              "mots": [
+                [
+                  "الْإِسْلَامُ",
+                  "l-islam"
+                ],
+                [
+                  "أَنْ",
+                  "l-an",
+                  "que"
+                ],
+                [
+                  "تَشْهَدَ",
+                  "l-shahida",
+                  "que tu attestes"
+                ],
+                [
+                  "أَنْ",
+                  "l-anna",
+                  "que",
+                  "C’est أَنَّ sans sa chadda : aucun verbe ne suit. أَنْ لَا se lit d’un trait, « allâ » : le ن se fond dans le ل."
+                ],
+                [
+                  "لَا",
+                  "l-la",
+                  "il n’y a pas de"
+                ],
+                [
+                  "إِلٰهَ",
+                  "l-ilah",
+                  "de divinité",
+                  "Après ce لَا qui nie tout, une seule fatha et pas de tanwîn."
+                ],
+                [
+                  "إِلَّا",
+                  "l-illa",
+                  "sauf"
+                ],
+                [
+                  "اللّٰهُ",
+                  null,
+                  "Allah"
+                ],
+                [
+                  "وَأَنَّ",
+                  "l-anna",
+                  "et que",
+                  "وَ, « et », est collé devant."
+                ],
+                [
+                  "مُحَمَّدًا",
+                  null,
+                  "Muhammad ﷺ",
+                  "Fatha parce qu’il suit أَنَّ. Tanwîn parce que c’est un nom sans ال et sans complément."
+                ],
+                [
+                  "رَسُولُ",
+                  "s5-rasul",
+                  "le Messager (d’Allah)",
+                  "Pas de tanwîn : il est suivi de son complément."
+                ],
+                [
+                  "اللّٰهِ",
+                  null,
+                  "Allah",
+                  "Kasra : « le Messager d’Allah »."
+                ]
+              ]
             },
             {
               "ar": "وَتُقِيمَ الصَّلَاةَ",
-              "fr": "que tu accomplisses la prière,"
+              "fr": "que tu accomplisses la prière,",
+              "audio": "audio/arkan-2.mp4",
+              "mots": [
+                [
+                  "وَتُقِيمَ",
+                  "l-aqama",
+                  "et que tu accomplisses",
+                  "Fatha à la fin, toujours à cause du premier أَنْ : أَنْ تَشْهَدَ."
+                ],
+                [
+                  "الصَّلَاةَ",
+                  "l-salat",
+                  "la prière"
+                ]
+              ]
             },
             {
               "ar": "وَتُؤْتِيَ الزَّكَاةَ",
-              "fr": "que tu t’acquittes de la zakât,"
+              "fr": "que tu t’acquittes de la zakât,",
+              "audio": "audio/arkan-3.mp4",
+              "mots": [
+                [
+                  "وَتُؤْتِيَ",
+                  "l-ata",
+                  "et que tu donnes"
+                ],
+                [
+                  "الزَّكَاةَ",
+                  "l-zakat",
+                  "la zakât"
+                ]
+              ]
             },
             {
               "ar": "وَتَصُومَ رَمَضَانَ",
-              "fr": "que tu jeûnes le mois de Ramadan,"
+              "fr": "que tu jeûnes le mois de Ramadan,",
+              "audio": "audio/arkan-4.mp4",
+              "mots": [
+                [
+                  "وَتَصُومَ",
+                  "l-sama",
+                  "et que tu jeûnes"
+                ],
+                [
+                  "رَمَضَانَ",
+                  "l-ramadan",
+                  "Ramadan"
+                ]
+              ]
             },
             {
               "ar": "وَتَحُجَّ الْبَيْتَ إِنِ اسْتَطَعْتَ إِلَيْهِ سَبِيلًا",
-              "fr": "et que tu fasses le pèlerinage à la Maison (la Kaaba), si tu en as les moyens."
+              "fr": "et que tu fasses le pèlerinage à la Maison (la Kaaba), si tu en as les moyens.",
+              "audio": "audio/arkan-5.mp4",
+              "mots": [
+                [
+                  "وَتَحُجَّ",
+                  "l-hajja",
+                  "et que tu fasses le pèlerinage"
+                ],
+                [
+                  "الْبَيْتَ",
+                  "l-bayt",
+                  "à la Maison, la Kaaba"
+                ],
+                [
+                  "إِنِ",
+                  "l-in",
+                  "si",
+                  "Le ن prend une kasra pour s’enchaîner avec la suite."
+                ],
+                [
+                  "اسْتَطَعْتَ",
+                  "l-istataa",
+                  "tu en es capable, tu peux",
+                  "Le verbe est au passé en arabe. Après إِنْ, « si », on le traduit par un présent."
+                ],
+                [
+                  "إِلَيْهِ",
+                  "l-ila",
+                  "vers elle (la Maison)",
+                  "إِلَى et ـهِ. En arabe, بَيْتٌ est masculin : mot à mot, « vers lui »."
+                ],
+                [
+                  "سَبِيلًا",
+                  "l-sabil",
+                  "un chemin, un moyen"
+                ]
+              ]
             }
-          ]
+          ],
+          "listen": true
         },
         {
           "type": "h",
@@ -1682,23 +1827,70 @@
           "lines": [
             {
               "ar": "الشَّهَادَتَانِ",
-              "fr": "Les deux attestations de foi"
+              "fr": "Les deux attestations de foi",
+              "audio": "audio/pilier-1.mp4",
+              "mots": [
+                [
+                  "الشَّهَادَتَانِ",
+                  "l-shahada",
+                  "les deux attestations",
+                  "ـَانِ à la fin d’un nom : ils sont deux."
+                ]
+              ]
             },
             {
               "ar": "الصَّلَاةُ",
-              "fr": "La prière"
+              "fr": "La prière",
+              "audio": "audio/pilier-2.mp4",
+              "mots": [
+                [
+                  "الصَّلَاةُ",
+                  "l-salat",
+                  "la prière"
+                ]
+              ]
             },
             {
               "ar": "الزَّكَاةُ",
-              "fr": "La zakât, l’aumône obligatoire"
+              "fr": "La zakât, l’aumône obligatoire",
+              "audio": "audio/pilier-3.mp4",
+              "mots": [
+                [
+                  "الزَّكَاةُ",
+                  "l-zakat",
+                  "la zakât"
+                ]
+              ]
             },
             {
               "ar": "صَوْمُ رَمَضَانَ",
-              "fr": "Le jeûne du mois de Ramadan"
+              "fr": "Le jeûne du mois de Ramadan",
+              "audio": "audio/pilier-4.mp4",
+              "mots": [
+                [
+                  "صَوْمُ",
+                  "l-sawm",
+                  "le jeûne (de)"
+                ],
+                [
+                  "رَمَضَانَ",
+                  "l-ramadan",
+                  "Ramadan",
+                  "Complément de صَوْمُ : on attendrait une kasra. Ce nom, qui n’a jamais de tanwîn, prend une fatha à la place."
+                ]
+              ]
             },
             {
               "ar": "الْحَجُّ",
-              "fr": "Le pèlerinage à La Mecque"
+              "fr": "Le pèlerinage à La Mecque",
+              "audio": "audio/pilier-5.mp4",
+              "mots": [
+                [
+                  "الْحَجُّ",
+                  "l-hajj",
+                  "le pèlerinage"
+                ]
+              ]
             }
           ]
         },

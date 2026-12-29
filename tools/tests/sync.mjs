@@ -118,7 +118,7 @@ async function device(name){
   await ctx.route('**/app.js', async route => {
     const r = await route.fetch(); let body = await r.text();
     const i = body.lastIndexOf('})();');
-    body = body.slice(0, i) + 'window.__T = { Store, Cloud, state, gramNote, gramList, buildGrammarPool, LEC, lsSet, K_CLASSE };\n' + body.slice(i);
+    body = body.slice(0, i) + 'window.__T = { Store, Cloud, state, persoSet, gramNote, gramList, buildGrammarPool, LEC, lsSet, K_CLASSE };\n' + body.slice(i);
     await route.fulfill({ response: r, body });
   });
   const page = await ctx.newPage();
@@ -201,6 +201,15 @@ await A.page.evaluate(() => { const T = window.__T, { app } = T.buildGrammarPool
 await A.page.waitForTimeout(3000);
 ok(await B.page.evaluate(() => window.__T.gramList().length) === 2, 'B reçoit les 2 questions ratées sur A');
 ok(await A.page.evaluate(() => window.__T.LEC.list && window.__T.LEC.list.textes.length > 0), 'la liste des textes est chargée');
+console.log('9. Liste personnelle : elle suit le compte, et reste à lui');
+const perso = d => d.page.evaluate(() => window.__T.state.perso.map(w => w.id).sort().join());
+await A.page.evaluate(() => { window.__T.persoSet('l-bayt', true, 'test'); window.__T.persoSet('l-ab', true, 'test'); }); await A.page.waitForTimeout(3000);
+ok(await perso(B) === 'l-ab,l-bayt', 'B reçoit les 2 mots ajoutés sur A (' + await perso(B) + ')');
+await B.page.evaluate(() => window.__T.persoSet('l-ab', false)); await B.page.waitForTimeout(3000);
+ok(await perso(A) === 'l-bayt', 'retiré sur B, retiré sur A (' + await perso(A) + ')');
+ok(Object.keys(DB.get('users/u2').progress || {}).every(id => !id.startsWith('l-')), 'rien chez u2');
+const D = await device('D'); await D.open('u2');
+ok(await perso(D) === '', 'u2, sur son appareil, ne voit pas la liste de u1');
 if (process.env.CODE){
   await A.page.evaluate(c => { location.hash = '#classe-' + c; }, process.env.CODE); await A.page.waitForTimeout(3500);
   ok(await A.page.evaluate(() => !!window.__T.LEC.key), 'le lien #classe-… ouvre les textes sur A');

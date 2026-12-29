@@ -5,6 +5,7 @@
   --arabic:var(--arabic-font, 'Scheherazade New'), 'Noto Naskh Arabic', 'Amiri', 'Geeza Pro', 'Traditional Arabic', serif;
   --ui:'Atkinson Hyperlegible', var(--arabic-font, 'Scheherazade New'), 'Noto Naskh Arabic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ar-scale:1;
+  --perso:#6B3FA8; --perso-soft:#EFE7FA;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
@@ -12,6 +13,7 @@
     --paper:#10131A; --surface:#181C25; --ink:#9DB4F5; --ink-soft:#1F2840; --on-ink:#10131A;
     --text:#E8EAF0; --muted:#9AA1B2; --line:#2B3142; --rule:#222838; --margin:#E57A88; --margin-soft:#4A2630;
     --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239AA1B2' stroke-width='1.6'/%3E%3C/svg%3E");
+    --perso:#C7A8F5; --perso-soft:#2C2340;
     color-scheme:dark;
   }
 }
@@ -19,6 +21,7 @@
   --paper:#10131A; --surface:#181C25; --ink:#9DB4F5; --ink-soft:#1F2840; --on-ink:#10131A;
   --text:#E8EAF0; --muted:#9AA1B2; --line:#2B3142; --rule:#222838; --margin:#E57A88; --margin-soft:#4A2630;
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239AA1B2' stroke-width='1.6'/%3E%3C/svg%3E");
+  --perso:#C7A8F5; --perso-soft:#2C2340;
   color-scheme:dark;
 }
 :root{ box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
@@ -28,6 +31,10 @@ html{ scroll-padding-top:env(safe-area-inset-top,0px); background:var(--paper); 
 body{ margin:0; background:var(--paper); color:var(--text); font-family:var(--ui); font-size:16px; line-height:1.5; -webkit-text-size-adjust:100%; }
 :focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }
 .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+/* Un mot qu'on peut toucher pour voir son sens (motBtn). Placé avant les autres règles : elles gardent la main sur la taille et la couleur. */
+.mot{ all:unset; cursor:pointer; border-radius:6px; border-bottom:2px dotted color-mix(in srgb, currentColor 38%, transparent); -webkit-tap-highlight-color:transparent; }
+.mot:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }
+.mot.mine{ border-bottom:2px solid var(--perso); }
 .ar{ font-family:var(--arabic); }
 .muted{ color:var(--muted); }
 
@@ -150,8 +157,10 @@ input:focus, select:focus, textarea:focus{ border-color:var(--ink); outline:none
 .form-cell.ask{ border-style:dashed; background:none; }
 .form-k{ font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
 .form-fr{ font-size:15px; line-height:1.3; color:var(--text); text-align:center; }
-.form-ar, .form-q{ margin:0; font-size:calc(clamp(36px, 11vw, 58px) * var(--ar-scale)); line-height:1.55; }
+.form-ar, .form-q{ margin:0; font-size:min(calc(clamp(36px, 11vw, 58px) * var(--ar-scale)), 11vw); line-height:1.55; }
 .form-ar{ color:var(--ink); overflow-wrap:anywhere; }
+.form-ar.l5{ font-size:calc(clamp(27px, 8.2vw, 46px) * var(--ar-scale)); line-height:2.05; }
+.form-ar.l6{ font-size:calc(clamp(23px, 7vw, 40px) * var(--ar-scale)); line-height:2.4; }
 .form-q{ color:var(--muted); font-weight:300; }
 .form-cell .icon-btn{ margin-top:2px; }
 .forms-spk{ display:flex; justify-content:center; margin-top:10px; }
@@ -195,6 +204,7 @@ input:focus, select:focus, textarea:focus{ border-color:var(--ink); outline:none
 .search input{ padding-left:14px; }
 .week + .week{ margin-top:28px; }
 .week-head{ display:flex; align-items:center; gap:10px; }
+.week-head .muted{ white-space:nowrap; }
 .week-head .btn{ margin-left:auto; }
 .rows{ list-style:none; margin:8px 0 0; padding:0; border-top:1px solid var(--line); }
 .row{ width:100%; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 2px; background:none; border:0; border-bottom:1px solid var(--line); font:inherit; color:var(--text); text-align:left; }
@@ -720,6 +730,45 @@ a.res-link{ text-decoration:none; }
 .arline-ar{ font-size:calc(25px * var(--ar-scale)); line-height:1.9; margin:0; text-align:right; }
 .arline-fr{ color:var(--muted); margin:4px 0 0; font-size:15px; }
 .arlines-src{ color:var(--muted); font-size:14px; margin:6px 0 0; text-align:right; }
+.arline-bas{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.arline-bas .arline-fr{ flex:1; }
+.arline.now{ border-color:var(--ink); background:var(--ink-soft); }
+.arline.now::before{ background:var(--ink); color:var(--on-ink); }
+.arl-tools{ display:flex; flex-wrap:wrap; gap:8px; }
+.arl-tools .btn{ flex:1 1 140px; min-height:44px; gap:8px; }
+.arl-tools .btn[aria-pressed="true"]{ background:var(--ink); color:var(--on-ink); }
+.arl-msg{ margin:8px 0 10px; }
+
+/* ---------- 1.23 : toucher un mot, liste personnelle ---------- */
+.mot.open, .lecture .mot.k.open, .lecture .mot.fo.open{ background:var(--ink); color:var(--on-ink); border-color:transparent; }
+.svo-w .mot.svo-ar{ cursor:pointer; }
+.ms{ position:fixed; left:0; right:0; bottom:0; z-index:30; width:min(100%, 560px); max-height:64vh; overflow:auto; margin:0 auto; display:grid; gap:12px; padding:14px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+  background:var(--surface); border:1px solid var(--line); border-bottom:0; border-radius:18px 18px 0 0; box-shadow:0 -10px 34px rgba(10,20,50,.22); outline:none; animation:ms-in .16s ease-out; }
+@keyframes ms-in{ from{ transform:translateY(14px); opacity:0; } }
+@media (prefers-reduced-motion: reduce){ .ms{ animation:none; } }
+.ms p{ margin:0; }
+.ms-top{ display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:8px; align-items:start; }
+.ms-f{ font-size:calc(34px * var(--ar-scale)); line-height:1.6; color:var(--ink); text-align:left; }
+.ms-s{ font-size:18px; font-weight:700; }
+.ms-rac{ white-space:nowrap; }
+.ms-n{ color:var(--muted); font-size:15px; }
+.ms-base{ display:grid; gap:8px; padding-top:12px; border-top:1px solid var(--line); }
+.ms-l{ font-size:15px; }
+.ms-forms{ display:flex; flex-wrap:wrap; gap:8px; }
+.ms-form{ flex:1 1 130px; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 10px; border:1px solid var(--line); border-radius:12px; }
+.ms-form .ar{ font-size:calc(25px * var(--ar-scale)); line-height:1.7; color:var(--ink); }
+.ms-k{ font-size:12.5px; color:var(--muted); }
+.ms-act{ display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:15px; }
+.ms-act .btn{ flex:none; min-height:44px; }
+.ms-h{ margin-top:-4px; }
+.perso-chip{ display:inline-block; vertical-align:middle; padding:1px 9px; border-radius:999px; border:1px dashed var(--perso); background:var(--perso-soft); color:var(--perso); font-size:12.5px; font-weight:700; line-height:1.6; }
+.perso-week .rows{ border:1px dashed var(--perso); border-radius:14px; overflow:hidden; }
+.perso-week .rows .row{ padding-left:14px; padding-right:14px; }
+.perso-week .rows .row:last-child{ border-bottom:0; }
+.perso-week > .hint{ margin:0 0 8px; }
+.perso-tip{ margin:0; }
+.perso-box{ display:grid; gap:10px; justify-items:start; padding:12px 14px; border:1px dashed var(--perso); border-radius:14px; background:var(--perso-soft); }
+.perso-box p{ margin:0; font-size:15px; }
 
 /* ---------- 1.19 : accueil, séance, onglets ---------- */
 .tab-new{ display:none; position:absolute; top:8px; left:50%; transform:translateX(9px); width:9px; height:9px; border-radius:50%; background:var(--margin); box-shadow:0 0 0 2px var(--surface); }
@@ -810,12 +859,7 @@ section.stack .lec-tools:has(> :nth-child(2):last-child){ grid-template-columns:
 .lec-list li.now .icon-btn{ background:var(--ink); color:var(--on-ink); border-color:var(--ink); }
 .lec-list li.now .lec-ar{ background:var(--ink-soft); border-radius:8px; }
 .lec-ar{ margin:0; font-size:var(--lec); line-height:1.9; text-align:right; padding:0 4px; }
-.lec-ar button.k{ all:unset; cursor:pointer; color:var(--ink); border-bottom:2px dotted currentColor; }
-.lec-ar button.k:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }
-.lec-ar button.k[aria-expanded="true"]{ background:var(--ink); color:var(--on-ink); border-radius:6px; border-color:transparent; }
 .lec-fr{ margin:2px 0 0; font-size:16px; }
-.lec-gloss{ margin:8px 0 0; padding:8px 12px; border-radius:10px; background:var(--ink-soft); font-size:15.5px; display:grid; gap:0; }
-.lec-gloss > bdi.ar{ font-size:26px; line-height:1.7; color:var(--ink); text-align:right; }
 .lec-notes{ display:grid; gap:14px; }
 .lec-notes p{ margin:0; line-height:1.7; }
 .lec-notes b{ display:block; }

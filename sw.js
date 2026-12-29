@@ -5,11 +5,11 @@
    - Sons, polices, icônes et Firebase : cache permanent. assets.json (tools/empreintes.mjs) donne l'empreinte
      de chaque fichier ; à la mise à jour, seuls ceux qui ont changé sont retéléchargés.
    Augmenter VERSION à chaque publication. */
-const VERSION = 'v45';
+const VERSION = 'v46';
 const SHELL = 'vocab-shell-' + VERSION;
 const STATIC = 'vocab-files-1';
 const SHELL_FILES = [
-  './', './index.html', './style.css', './app.js', './cloud.js', './firebase-config.js', './words.json', './grammar.json', './devoirs.json', './lecture.json', './coran.json', './manifest.webmanifest',
+  './', './index.html', './style.css', './app.js', './cloud.js', './firebase-config.js', './words.json', './grammar.json', './lexique.json', './devoirs.json', './lecture.json', './coran.json', './manifest.webmanifest',
   './assets.json', './fonts/fonts.css', './ecoute/moteur.js', './ecoute/suivi.js', './ecoute/micro.js'
 ];
 

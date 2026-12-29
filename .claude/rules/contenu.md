@@ -1,6 +1,7 @@
 ---
 paths:
   - "words.json"
+  - "lexique.json"
   - "grammar.json"
   - "devoirs.json"
 ---

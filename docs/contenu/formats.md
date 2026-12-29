@@ -1,6 +1,6 @@
 # Le format des fichiers de contenu
 
-À lire avant de modifier `words.json`, `grammar.json` ou `devoirs.json`. La marche à suivre de chaque semaine est dans la compétence `ajouter-semaine` (`.claude/skills/ajouter-semaine/SKILL.md`).
+À lire avant de modifier `words.json`, `lexique.json`, `grammar.json` ou `devoirs.json`. La marche à suivre de chaque semaine est dans la compétence `ajouter-semaine` (`.claude/skills/ajouter-semaine/SKILL.md`).
 
 ## Le vocabulaire : `words.json`
 
@@ -40,6 +40,16 @@ Un mot de `words.json` (un mot = une forme dans `ar` ; le pluriel va dans `plura
    - `pr` : traductions pour `3m 3f 2m 2f 1 1p` ;
    - `trans` : vrai s'il prend un complément.
 
+## Le sens des autres mots : `lexique.json`
+
+Quand un élève touche un mot (hadith, texte du livre, phrase d'une leçon, correction de traduction), l'app montre son sens. Les mots qui sont au programme viennent de `words.json`. **Tous les autres sont dans `lexique.json`** : personne ne les interroge, sauf l'élève qui les ajoute à sa liste personnelle.
+
+- `mots` : mêmes champs que `words.json`, sans `week`. `id` = `l-<mot>` (ne change jamais une fois publié), `type` (`nom`, `verbe`, `adjectif`, `outil` pour أَنْ, إِلَّا…), `frPast` / `frPres` avec `pres`, `frPlural` avec `plural`, et un son par forme (`audio/l-<mot>.mp4`, `-pres.mp4`, `-pl.mp4`).
+- `formes` : une forme que l'app ne sait pas calculer, avec la fiche et le sens (`"كُتُبًا": ["s1-kitab", "des livres (complément)"]`). Les conjugaisons et les cas (sujet, complément, avec ou sans ال) sont reconnus tout seuls.
+- **Le Moualim donne un de ces mots à apprendre** : l'ajouter dans `words.json` avec son identifiant normal, et mettre `"classe": "<id>"` sur la ligne du lexique. Il passe dans la liste de la classe et quitte les listes personnelles.
+
+Découper une ligne mot à mot : champ `mots` = liste de `[forme écrite, id ou null, sens ici, remarque facultative]`. Les formes jointes par une espace doivent redonner `ar` au signe près (`check.mjs` le contrôle). Le sens est celui **de la phrase** (« que tu attestes »), pas celui du dictionnaire : la forme de base s'affiche en dessous.
+
 ## Les leçons : `grammar.json`
 
 Tout le contenu est dans `grammar.json` :
@@ -67,7 +77,7 @@ Ajouter dans `grammar.json` → `traduction.objets` les compléments qui ont du 
 
 ### Bloc des signes d'arrêt et bloc des lignes à apprendre
 
-Voir `signs` et `arlines` dans `docs/contenu/programme.md` (semaine 11).
+Voir `signs` et `arlines` dans `docs/contenu/programme.md` (semaine 11). Une ligne d'`arlines` peut avoir `audio` (bouton d'écoute) et `mots` (mots à toucher, voir plus haut). `"listen": true` sur le bloc ajoute « Écouter tout » et « Répéter après » : à mettre sur tout texte à savoir par cœur.
 
 ## Les devoirs : `devoirs.json`
 

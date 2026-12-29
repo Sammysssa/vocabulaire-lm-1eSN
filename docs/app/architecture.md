@@ -9,7 +9,8 @@
 | `index.html`, `style.css`, `app.js` | L'app (JavaScript sans framework, tout dans une IIFE). `APP_VERSION` en haut de `app.js`. |
 | `sw.js` | Service worker (hors ligne). `VERSION` à augmenter à chaque publication ; `SHELL_FILES` liste les fichiers à garder en cache. |
 | `cloud.js`, `firebase-config.js` | Comptes (Firebase Auth), sauvegarde de la progression (Firestore), notifications (FCM). |
-| `words.json` | Vocabulaire. |
+| `words.json` | Vocabulaire de la classe. |
+| `lexique.json` | Sens des mots qu'on touche et qui ne sont pas au programme. Voir `docs/contenu/formats.md`. |
 | `grammar.json` | Leçons, questions sur les règles, phrases à traduire, audio du conjugueur. |
 | `devoirs.json` | Liste des devoirs de la semaine (page Réviser). |
 | `lecture.json`, `lecture/<id>.bin` | Textes du livre chiffrés avec le code de classe (`tools/lecture.mjs`). Seuls les titres sont lisibles. |
@@ -26,6 +27,7 @@
 | `fonts/`, `icons/`, `manifest.webmanifest` | Polices hébergées avec l'app, icône et informations d'installation. |
 | `tools/silma/`, `tools/podcast/` | Voix arabe SILMA (voir `docs/audio/voix.md`) et podcasts de révision (voir `docs/audio/podcast.md`). |
 | `tools/tests/erreurs.mjs` | Test du retour des erreurs de grammaire. |
+| `tools/tests/mots.mjs` | Test des mots à toucher, de l'écoute du hadith et de la liste personnelle. À lancer après toute modification de ces écrans. |
 
 ## Nom et icône
 

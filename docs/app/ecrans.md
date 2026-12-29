@@ -33,6 +33,21 @@ Côté code :
 
 - **cartes à deux formes** (demande de Sammy, 18 décembre) : un nom avec `plural` montre singulier et pluriel, un verbe avec `pres` passé et présent, côte à côte et en gros ; la forme à trouver est cachée sous un « ? » (la seconde en arabe → français, les deux en français → arabe). Chaque case porte sa traduction exacte (demande du 19 décembre) : `frPast` / `frPres` pour les verbes du tableau 1 (sinon `pc.3m` / `pr.3m`), `frPlural` pour les noms ; le haut de la carte montre le sens général sans parenthèse (« être »). Même affichage sur la fiche du mot ; en petit dans la liste et la feuille blanche ;
 
+## Toucher un mot, et la liste personnelle
+
+Demande de Sammy (29 décembre) : partout où il y a une traduction, toucher un mot donne son sens, et on peut l'ajouter à une liste **à soi**.
+
+- `motBtn({ f, r, s, n, b }, html, cls)` rend un mot touchable (`f` forme, `r` fiche, `s` sens ici, `n` remarque, `b` base) ; `motOuvrir` ouvre la fiche en bas de l'écran (`#motSheet`), fermée par la croix, Échap, un toucher ailleurs ou un changement de page.
+- `motTrouve(forme, suivante)` reconnaît une forme conjuguée ou déclinée sans rien écrire dans les données ; à défaut, `lexique.json` → `formes`.
+- Où : lignes d'`arlines`, « Comprendre » des textes du livre, phrases des leçons (`svo`), corrections de traduction. **Pas le Coran** : l'app n'en a pas la traduction, et un sens mot à mot demande une source sûre.
+- Un mot de la classe n'est jamais ajoutable : la fiche renvoie à sa semaine.
+- Liste personnelle : `state.perso`, `persoSet(id, oui, d'où)`. Étiquette violette en pointillé « Mot perso, bonus » sur la carte, la fiche et la liste ; section à part en haut de Vocabulaire. Dans la révision du jour, 3 mots personnels nouveaux au plus, **en plus** de ceux de la classe ; absents de l'examen et du défilement sauf si l'élève choisit « Ma liste personnelle » ; **aucun point au classement**.
+- Test : `node tools/tests/mots.mjs`.
+
+## Écouter un texte à savoir par cœur
+
+Bloc `arlines` avec `listen` : objet `ARL`, « Écouter tout » enchaîne les lignes, « Répéter après » laisse un silence (1,3 fois la ligne, plus 0,8 s). Un autre son ou un changement de page arrête tout.
+
 ## Progrès
 
 - **Progrès** : série, niveau des mots, « À revoir », classement ; le reste dans « Voir le détail » (`#moreStats`) ;

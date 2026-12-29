@@ -22,7 +22,7 @@ Ce fichier est lu à chaque session et relu après chaque compression du context
 | Mettre une version en ligne | compétence `publier` |
 | Un podcast de révision | compétence `podcast` |
 | Expliquer une règle, écrire un exercice, une phrase | `docs/contenu/pedagogie.md`, `docs/contenu/programme.md` |
-| Modifier `words.json`, `grammar.json`, `devoirs.json` | `docs/contenu/formats.md` |
+| Modifier `words.json`, `lexique.json`, `grammar.json`, `devoirs.json` | `docs/contenu/formats.md` |
 | Afficher de l'arabe | `docs/contenu/affichage-arabe.md` |
 | Toucher à `app.js`, `sw.js`, au mode hors connexion | `docs/app/architecture.md` |
 | Changer un écran, une carte, les statistiques | `docs/app/ecrans.md` |

@@ -4,12 +4,13 @@
 
 ## En ligne
 
-- Version **1.22.1** (23 décembre 2026), `sw.js` v45. Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
+- Version **1.23.0** (29 décembre 2026), `sw.js` v46 : écoute du hadith des piliers, mots à toucher, liste personnelle. Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
 - Prochain cours : **lundi 4 janvier 2027**, 19 h. Devoirs en ligne dans `devoirs.json`.
 
 ## En cours
 
-- Rien en plan. Podcast de révision pour la route (demande de Sammy, 26 décembre) : refait le 27 en cinq épisodes plus lents, livrés à Sammy seulement, pas dans l'app. Voir `docs/audio/podcast.md`.
+- Sons du lexique : 27 formes sans son pour l'instant (`audio` absent dans `lexique.json`), enregistrement en cours le 29 décembre.
+- Podcast de révision pour la route (demande de Sammy, 26 décembre) : refait le 27 en cinq épisodes plus lents, livrés à Sammy seulement, pas dans l'app. Voir `docs/audio/podcast.md`.
 
 ## Questions en attente pour Sammy
 

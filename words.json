@@ -532,11 +532,11 @@
     {
       "id": "s11-fi-hijr",
       "week": 11,
-      "ar": "فِي حِجْرِ",
+      "ar": "فِي حِجْرٍ",
       "fr": "être à la charge de…",
       "root": "ح ج ر",
       "type": "expression",
-      "note": "Mot à mot : dans le giron de… C’est-à-dire élevé et pris en charge par quelqu’un.",
+      "note": "Mot à mot : dans le giron de… C’est-à-dire élevé et pris en charge par quelqu’un. Seul, il prend un tanwîn, comme dans le tableau du livre. Suivi de la personne, il le perd : فِي حِجْرِ رَسُولِ اللّٰهِ.",
       "added": "2026-12-16T08:00:00+01:00",
       "audio": "audio/s11-fi-hijr.mp4"
     },

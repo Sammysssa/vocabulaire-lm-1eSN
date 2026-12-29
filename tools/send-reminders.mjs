@@ -33,6 +33,7 @@ initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT
 const db = getFirestore();
 const messaging = getMessaging();
 const words = JSON.parse(readFileSync(new URL('../words.json', import.meta.url), 'utf8')).words || [];
+const lexique = JSON.parse(readFileSync(new URL('../lexique.json', import.meta.url), 'utf8')).mots || [];
 let campaigns = [], weekly = [], devoirsUntil = NaN;
 try { devoirsUntil = Date.parse(JSON.parse(readFileSync(new URL('../devoirs.json', import.meta.url), 'utf8')).pour || ''); }
 catch (e) { console.log('Devoirs : fichier absent ou illisible (' + e.message + ').'); }
@@ -82,6 +83,13 @@ function dueCount(progress, dirs, perDay){
     const st = p[w.id] || {}, started = seen(st.arfr) || seen(st.frar);
     if (!started && left <= 0) continue;
     if (!started) left--;
+    for (const d of dirs) if (!seen(st[d]) || st[d].due <= now.getTime()) due++;
+  }
+  /* La liste personnelle : les cartes à revoir, et trois mots nouveaux par jour en plus (PERSO_NEW dans app.js). */
+  let mine = 3;
+  for (const w of lexique){
+    const st = p[w.id] || {}, started = seen(st.arfr) || seen(st.frar);
+    if (!st.p || !st.p.on || words.some(x => x.id === w.classe) || (!started && mine-- <= 0)) continue;
     for (const d of dirs) if (!seen(st[d]) || st[d].due <= now.getTime()) due++;
   }
   for (const id of Object.keys(p)) if (id.startsWith('g:') && p[id] && seen(p[id].g) && p[id].g.due <= now.getTime()) gram++;

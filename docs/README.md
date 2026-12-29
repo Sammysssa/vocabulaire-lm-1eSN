@@ -9,7 +9,7 @@ docs/
 │   └── journal.md            les décisions, avec leur date et leur raison
 ├── contenu/                  CE QU'ON ENSEIGNE
 │   ├── programme.md          ce que la classe a vu, semaine par semaine
-│   ├── formats.md            words.json, grammar.json, devoirs.json, champ par champ
+│   ├── formats.md            words.json, lexique.json, grammar.json, devoirs.json
 │   ├── pedagogie.md          les choix à garder cohérents
 │   └── affichage-arabe.md    les pièges d'affichage
 ├── app/                      COMMENT L'APP MARCHE

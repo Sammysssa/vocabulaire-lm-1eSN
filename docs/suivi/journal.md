@@ -4,6 +4,9 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **29** : toucher un mot pour voir son sens, partout où il y a une traduction, et l'ajouter à une **liste personnelle** (1.23). Elle ne touche jamais la liste de la classe, porte l'étiquette « Mot perso, bonus », et ne donne pas de points au classement.
+- **29** : le hadith des piliers s'écoute dans l'app, en entier ou en répétant, avec la voix SILMA.
+- **29** : فِي حِجْرٍ dans le tableau du livre (deux traits sous le ر, vu par Sammy) et non فِي حِجْرِ. Dans le texte, une seule kasra car le mot est suivi de رَسُولِ. Règle : agrandir la photo sur la **dernière voyelle** de chaque mot.
 - **27** : podcast refait après écoute de Sammy : une notion par épisode, plus lent, la réponse reconstruite pas à pas, voix française Supertonic, voyelles longues allongées. Le premier était trop rapide et n'expliquait pas assez.
 - **26** : podcast de révision pour la voiture, en trois épisodes (aller, retour, bonus). Voix française Kokoro, choisie pour la netteté des questions courtes.
 - **26** : documentation découpée en branches (`docs/`, compétences, règles par fichier), selon la méthode du webinaire Claude Code suivi par Sammy. Raison : ne rien perdre quand le contexte est compressé.

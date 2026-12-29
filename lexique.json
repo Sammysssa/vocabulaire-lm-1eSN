@@ -1,0 +1,369 @@
+{
+ "_aide": "Le lexique : le sens des mots des textes et des leçons qui ne sont pas dans words.json. Un élève peut les ajouter à sa liste personnelle ; ils ne sont jamais demandés à la classe. Si le Moualim donne un de ces mots à apprendre : l'ajouter dans words.json et mettre ici \"classe\": \"<id du mot>\".",
+ "formes": {
+  "كُتُبًا": [
+   "s1-kitab",
+   "des livres (complément)"
+  ],
+  "لَبِسْتُ": [
+   "l-labisa",
+   "j’ai porté"
+  ]
+ },
+ "mots": [
+  {
+   "id": "l-islam",
+   "ar": "الْإِسْلَامُ",
+   "fr": "l’islam",
+   "type": "nom",
+   "root": "س ل م",
+   "note": "Même racine que مُسْلِمٌ, un musulman.",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-islam.mp4"
+  },
+  {
+   "id": "l-an",
+   "ar": "أَنْ",
+   "fr": "que (devant un verbe)",
+   "type": "outil",
+   "note": "Le verbe qui suit prend une fatha à la fin : أَنْ تَشْهَدَ, que tu attestes.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-shahida",
+   "ar": "شَهِدَ",
+   "pres": "يَشْهَدُ",
+   "fr": "attester, témoigner",
+   "frPast": "il a attesté",
+   "frPres": "il atteste",
+   "type": "verbe",
+   "root": "ش ه د",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-shahida.mp4",
+   "presAudio": "audio/l-shahida-pres.mp4"
+  },
+  {
+   "id": "l-la",
+   "ar": "لَا",
+   "fr": "non ; ne… pas",
+   "type": "outil",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-la.mp4"
+  },
+  {
+   "id": "l-ilah",
+   "ar": "إِلٰهٌ",
+   "fr": "un dieu, une divinité",
+   "type": "nom",
+   "root": "أ ل ه",
+   "note": "Se prononce « ilâhoun » : le petit alif au-dessus du ل fait un a long.",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-ilah.mp4"
+  },
+  {
+   "id": "l-illa",
+   "ar": "إِلَّا",
+   "fr": "sauf, excepté",
+   "type": "outil",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-illa.mp4"
+  },
+  {
+   "id": "l-anna",
+   "ar": "أَنَّ",
+   "fr": "que (devant un nom)",
+   "type": "outil",
+   "note": "Le nom qui suit prend une fatha : أَنَّ مُحَمَّدًا. À ne pas confondre avec أَنْ, suivi d’un verbe.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-wa",
+   "ar": "وَ",
+   "fr": "et",
+   "type": "outil",
+   "note": "Toujours collé au mot qui suit.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-aqama",
+   "ar": "أَقَامَ",
+   "pres": "يُقِيمُ",
+   "fr": "accomplir, établir",
+   "frPast": "il a accompli",
+   "frPres": "il accomplit",
+   "type": "verbe",
+   "root": "ق و م",
+   "note": "Verbe de 4 lettres : damma sur le préfixe au présent, يُقِيمُ.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-salat",
+   "ar": "صَلَاةٌ",
+   "fr": "une prière",
+   "plural": "صَلَوَاتٌ",
+   "frPlural": "des prières",
+   "type": "nom",
+   "root": "ص ل و",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-salat.mp4",
+   "pluralAudio": "audio/l-salat-pl.mp4"
+  },
+  {
+   "id": "l-ata",
+   "ar": "آتَى",
+   "pres": "يُؤْتِي",
+   "fr": "donner, remettre",
+   "frPast": "il a donné",
+   "frPres": "il donne",
+   "type": "verbe",
+   "root": "أ ت ي",
+   "note": "Damma sur le préfixe au présent : يُؤْتِي.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-zakat",
+   "ar": "زَكَاةٌ",
+   "fr": "la zakât, l’aumône obligatoire",
+   "type": "nom",
+   "root": "ز ك و",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-sama",
+   "ar": "صَامَ",
+   "pres": "يَصُومُ",
+   "fr": "jeûner",
+   "frPast": "il a jeûné",
+   "frPres": "il jeûne",
+   "type": "verbe",
+   "root": "ص و م",
+   "note": "Même modèle que كَانَ et يَكُونُ : a long au passé, ou long au présent.",
+   "added": "2026-12-29T09:00:00+01:00",
+   "presAudio": "audio/l-sama-pres.mp4"
+  },
+  {
+   "id": "l-ramadan",
+   "ar": "رَمَضَانُ",
+   "fr": "Ramadan, le mois du jeûne",
+   "type": "nom",
+   "root": "ر م ض",
+   "note": "Ce nom ne prend jamais de tanwîn, et il prend une fatha là où les autres prennent une kasra.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-hajja",
+   "ar": "حَجَّ",
+   "pres": "يَحُجُّ",
+   "fr": "faire le pèlerinage",
+   "frPast": "il a fait le pèlerinage",
+   "frPres": "il fait le pèlerinage",
+   "type": "verbe",
+   "root": "ح ج ج",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-hajja.mp4"
+  },
+  {
+   "id": "l-bayt",
+   "ar": "بَيْتٌ",
+   "fr": "une maison",
+   "plural": "بُيُوتٌ",
+   "frPlural": "des maisons",
+   "type": "nom",
+   "root": "ب ي ت",
+   "note": "الْبَيْتُ, la Maison, désigne la Kaaba.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-in",
+   "ar": "إِنْ",
+   "fr": "si",
+   "type": "outil",
+   "note": "À ne pas confondre avec أَنْ, « que ».",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-istataa",
+   "ar": "اِسْتَطَاعَ",
+   "pres": "يَسْتَطِيعُ",
+   "fr": "pouvoir, être capable",
+   "frPast": "il a pu",
+   "frPres": "il peut",
+   "type": "verbe",
+   "root": "ط و ع",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-istataa.mp4",
+   "presAudio": "audio/l-istataa-pres.mp4"
+  },
+  {
+   "id": "l-ila",
+   "ar": "إِلَى",
+   "fr": "vers, à",
+   "type": "outil",
+   "note": "Le nom qui suit prend une kasra.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-sabil",
+   "ar": "سَبِيلٌ",
+   "fr": "un chemin, un moyen",
+   "plural": "سُبُلٌ",
+   "frPlural": "des chemins",
+   "type": "nom",
+   "root": "س ب ل",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-sabil.mp4"
+  },
+  {
+   "id": "l-shahada",
+   "ar": "شَهَادَةٌ",
+   "fr": "une attestation, un témoignage",
+   "plural": "شَهَادَاتٌ",
+   "frPlural": "des attestations",
+   "type": "nom",
+   "root": "ش ه د",
+   "note": "La shahâda est l’attestation de foi.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-sawm",
+   "ar": "صَوْمٌ",
+   "fr": "un jeûne, le fait de jeûner",
+   "type": "nom",
+   "root": "ص و م",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-hajj",
+   "ar": "حَجٌّ",
+   "fr": "un pèlerinage",
+   "type": "nom",
+   "root": "ح ج ج",
+   "note": "الْحَجُّ, avec ال, est le grand pèlerinage à La Mecque.",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-hajj.mp4"
+  },
+  {
+   "id": "l-ab",
+   "ar": "أَبٌ",
+   "fr": "un père",
+   "plural": "آبَاءٌ",
+   "frPlural": "des pères",
+   "type": "nom",
+   "root": "أ ب و",
+   "note": "Suivi d’un pronom ou d’un nom, il s’allonge : أَبُوهُ (sujet), أَبَاهُ (complément), أَبِيهِ (après une préposition). « Mon père » se dit أَبِي.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-ibn",
+   "ar": "اِبْنٌ",
+   "fr": "un fils",
+   "plural": "أَبْنَاءٌ",
+   "frPlural": "des fils",
+   "type": "nom",
+   "root": "ب ن و",
+   "note": "Entre deux prénoms, il s’écrit sans alif : عُمَرُ بْنُ …, ʿUmar fils de…",
+   "added": "2026-12-29T09:00:00+01:00",
+   "pluralAudio": "audio/l-ibn-pl.mp4"
+  },
+  {
+   "id": "l-fa",
+   "ar": "فَ",
+   "fr": "alors, donc, et",
+   "type": "outil",
+   "note": "Toujours collé au mot qui suit.",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-huwa",
+   "ar": "هُوَ",
+   "fr": "il, lui",
+   "type": "outil",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-huwa.mp4"
+  },
+  {
+   "id": "l-fi",
+   "ar": "فِي",
+   "fr": "dans",
+   "type": "outil",
+   "note": "Le nom qui suit prend une kasra.",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-fi.mp4"
+  },
+  {
+   "id": "l-min",
+   "ar": "مِنْ",
+   "fr": "de, parmi",
+   "type": "outil",
+   "note": "Le nom qui suit prend une kasra. Devant ال, le ن prend une fatha : مِنَ.",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-min.mp4"
+  },
+  {
+   "id": "l-faala",
+   "ar": "فَعَلَ",
+   "pres": "يَفْعَلُ",
+   "fr": "faire",
+   "frPast": "il a fait",
+   "frPres": "il fait",
+   "type": "verbe",
+   "root": "ف ع ل",
+   "note": "C’est le verbe modèle des tableaux de conjugaison.",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-faala.mp4"
+  },
+  {
+   "id": "l-darasa",
+   "ar": "دَرَسَ",
+   "pres": "يَدْرُسُ",
+   "fr": "étudier",
+   "frPast": "il a étudié",
+   "frPres": "il étudie",
+   "type": "verbe",
+   "root": "د ر س",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-darasa.mp4",
+   "presAudio": "audio/l-darasa-pres.mp4"
+  },
+  {
+   "id": "l-dars",
+   "ar": "دَرْسٌ",
+   "fr": "une leçon",
+   "plural": "دُرُوسٌ",
+   "frPlural": "des leçons",
+   "type": "nom",
+   "root": "د ر س",
+   "added": "2026-12-29T09:00:00+01:00",
+   "pluralAudio": "audio/l-dars-pl.mp4"
+  },
+  {
+   "id": "l-sarir",
+   "ar": "سَرِيرٌ",
+   "fr": "un lit",
+   "type": "nom",
+   "root": "س ر ر",
+   "added": "2026-12-29T09:00:00+01:00"
+  },
+  {
+   "id": "l-labisa",
+   "ar": "لَبِسَ",
+   "pres": "يَلْبَسُ",
+   "fr": "porter, mettre (un vêtement)",
+   "frPast": "il a porté",
+   "frPres": "il porte",
+   "type": "verbe",
+   "root": "ل ب س",
+   "added": "2026-12-29T09:00:00+01:00",
+   "presAudio": "audio/l-labisa-pres.mp4"
+  },
+  {
+   "id": "l-libas",
+   "ar": "لِبَاسٌ",
+   "fr": "un vêtement",
+   "type": "nom",
+   "root": "ل ب س",
+   "added": "2026-12-29T09:00:00+01:00",
+   "audio": "audio/l-libas.mp4"
+  }
+ ]
+}

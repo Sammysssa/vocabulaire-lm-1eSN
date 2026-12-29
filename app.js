@@ -3,10 +3,10 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.22.1';
+const APP_VERSION = '1.23.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
-const SLOTS = DIRS.concat('g');   /* « g » : question de grammaire ratée, voir gramNote() */
+const SLOTS = DIRS.concat('g', 'p');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() */
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
 const LS = 'vocab-arabe-';
 const K_PROGRESS = LS + 'progress-v1';
@@ -85,7 +85,7 @@ function toast(msg){
 
 /* ---------- state ---------- */
 const state = {
-  words: [], history: [], loaded: false, tab: 'review',
+  words: [], perso: [], lexique: [], formes: {}, history: [], loaded: false, tab: 'review',
   dir: lsGet(LS + 'dir') || 'both', scope: 'all',
   session: null, setup: null, settings: false, detailId: null, search: '',
   banner: '', confirmReset: false,
@@ -150,9 +150,15 @@ const Store = {
       pres: w.pres || '', pr: w.pr && typeof w.pr === 'object' ? w.pr : null, noPoss: !!w.noPoss, say: w.say || '', presAudio: w.presAudio || '', pluralAudio: w.pluralAudio || '', frPast: w.frPast || '', frPres: w.frPres || '', frPlural: w.frPlural || ''
     }));
     this.rebuild();
-    await Promise.all([loadGrammar(), loadDevoirs(), loadLecture(), loadCoran()]);
+    await Promise.all([loadLexique(), loadGrammar(), loadDevoirs(), loadLecture(), loadCoran()]);
   },
-  rebuild(){ state.words = this.base.map(w => Object.assign({}, w, { srs: this.progress[w.id] || null })); },
+  rebuild(){
+    state.words = this.base.map(w => Object.assign({}, w, { srs: this.progress[w.id] || null }));
+    /* La liste personnelle : les mots du lexique que l'élève a ajoutés. Un mot donné entre-temps par le Moualim (« classe ») en sort. */
+    const at = w => (((this.progress[w.id] || {}).p) || {}).last || 0;
+    state.perso = state.lexique.filter(w => persoOn(w.id) && !this.base.some(b => b.id === w.classe))
+      .map(w => Object.assign({}, w, { srs: this.progress[w.id] || null })).sort((a, b) => at(a) - at(b));
+  },
   saveProgress(){ if (!lsSet(K_PROGRESS, JSON.stringify(this.progress))) storageFailed(); },
   saveHistory(){
     const cutoff = Date.now() - 400 * DAY;
@@ -539,8 +545,9 @@ function changeReminderHour(hour){
 
 /* ---------- class leaderboard ---------- */
 function recPoints(h){
-  if (h.type === 'review') return Math.max(0, (h.answers || 0) - (h.fails || 0));
-  if (h.type === 'exam' || h.type === 'grammar') return (h.correct || 0) * 2;
+  /* h.perso : bonnes réponses sur la liste personnelle, hors classement (tout le monde joue sur les mêmes mots). */
+  if (h.type === 'review') return Math.max(0, (h.answers || 0) - (h.fails || 0) - (h.perso || 0));
+  if (h.type === 'exam' || h.type === 'grammar') return ((h.correct || 0) - (h.perso || 0)) * 2;
   /* A sentence written on paper takes longer than a quiz question. */
   if (h.type === 'translation') return (h.correct || 0) * 3 + (h.close || 0) * 2 + Math.max(0, (h.total || 0) - (h.correct || 0) - (h.close || 0));
   if (h.type === 'blank') return 5 + (h.correct || 0);
@@ -688,7 +695,7 @@ function lbSection(){
     '<div class="field"><span class="label sr" id="lbPeriodL">Période</span>' + seg('lbperiod', LB.period, [['week', 'Cette semaine'], ['total', 'Depuis le début']], 'lbPeriodL') + '</div>' +
     '<div class="field"><span class="label sr" id="lbMetricL">Critère</span>' + seg('lbmetric', LB.metric, [['secs', 'Temps de révision'], ['points', 'Points']], 'lbMetricL') + '</div>' +
     list +
-    '<p class="hint">' + (LB.metric === 'points' ? '1 point par carte réussie en révision, 2 points par bonne réponse en examen et en grammaire. ' : 'Temps passé à réviser, faire défiler, passer des examens ou faire de la grammaire. ') + 'Le classement de la semaine s’arrête chaque lundi de cours à 19 h (heure de Paris), puis repart à zéro. Pendant les vacances, il continue jusqu’à la reprise.</p>' +
+    '<p class="hint">' + (LB.metric === 'points' ? '1 point par carte réussie en révision, 2 points par bonne réponse en examen et en grammaire (hors mots personnels). ' : 'Temps passé à réviser, faire défiler, passer des examens ou faire de la grammaire. ') + 'Le classement de la semaine s’arrête chaque lundi de cours à 19 h (heure de Paris), puis repart à zéro. Pendant les vacances, il continue jusqu’à la reprise.</p>' +
     '<p class="hint">' + (lbJoined() ? 'Tu apparais sous le pseudo « ' + esc(lbName()) + ' ». ' : 'Tu n’apparais pas dans le classement. ') + '<button type="button" class="btn text inline" data-action="go-lb-settings">Modifier dans les réglages</button></p>' +
     '</div>';
 }
@@ -899,17 +906,116 @@ function reportsHtml(){
     '<button type="button" class="btn text" data-action="rp-toggle">' + (Reports.showDone ? 'Masquer les signalements traités' : 'Afficher aussi les signalements traités') + '</button>';
 }
 
+/* ---------- lexique et liste personnelle ----------
+   lexique.json : le sens des mots des textes et des leçons qui ne sont pas au vocabulaire de la classe. Un élève touche un mot,
+   voit son sens, et peut l'ajouter à SA liste. Le choix est rangé avec la progression (Store.progress['l-…'].p = { on, src }) :
+   il suit le compte, marche hors connexion, et ne change rien pour les autres. */
+const PERSO_NEW = 3;   /* mots personnels nouveaux par jour, en plus des mots de la classe */
+async function loadLexique(){
+  let d = null;
+  try { const r = await fetch('lexique.json', { cache: 'no-cache' }); if (r.ok){ d = await r.json(); lsSet(LS + 'lexique-cache', JSON.stringify(d)); } } catch(e){}
+  if (!d) d = lsJson(LS + 'lexique-cache', {});
+  state.formes = d.formes || {};
+  state.lexique = (d.mots || []).map((w, i) => Object.assign({ root: '', plural: '', example: '', note: '', audio: '', type: '', pres: '', presAudio: '', pluralAudio: '', frPast: '', frPres: '', frPlural: '', say: '', classe: '' }, w,
+    { perso: true, week: 0, createdAt: i, pc: null, pr: null, added: '' }));
+  Store.rebuild();
+}
+function lexById(id){ return state.lexique.find(w => w.id === id); }
+function persoOn(id){ const p = (Store.progress[id] || {}).p; return !!(p && p.on); }
+function persoSet(id, on, src){ const old = (Store.progress[id] || {}).p || {}; Store.setSrs(id, 'p', { due: 0, last: Date.now(), on: on ? 1 : 0, src: src || old.src || '' }); }
+function allWords(){ return state.words.concat(state.perso); }
+const PERSO_CHIP = '<span class="perso-chip">Mot perso, bonus</span>';
+function weekLabel(w){ return w.perso ? PERSO_CHIP : 'Semaine ' + weekOf(w); }
+
+/* ---- toucher un mot ----
+   Partout où une phrase est traduite (hadith, textes du livre, phrases des leçons, correction d'une traduction), chaque mot est un
+   bouton. d : { f: le mot tel qu'écrit, r: son identifiant (words.json ou lexique.json), s: son sens ici, n: remarque, b: forme de base }. */
+const MOT = { d: null, btn: null, page: '' };
+function motPage(){ return [state.tab, state.practice, state.lessonId, state.detailId, state.settings, state.setup, LEC.id, LEC.tab, state.session ? state.session.kind + state.session.idx : ''].join('|'); }
+function isClassWord(id){ return !!id && state.words.some(w => w.id === id); }
+function motBtn(d, html, cls){
+  return '<button type="button" class="mot' + (cls ? ' ' + cls : '') + (d.r && persoOn(d.r) ? ' mine' : '') + '" data-action="mot" data-mot="' + esc(JSON.stringify(d)) + '">' + (html || esc(d.f)) + '</button>';
+}
+function motSource(){
+  const l = state.lessonId && grammarLessons().find(x => x.id === state.lessonId); if (l) return l.title;
+  const x = lecNow(); if (x) return lecTitle(x);
+  return state.session && state.session.kind === 'translation' ? 'une phrase à traduire' : '';
+}
+function motForms(w){
+  const F = wordForms(w), one = (ar, k, spk) => '<div class="ms-form">' + (k ? '<span class="ms-k">' + k + '</span>' : '') + '<bdi class="ar" lang="ar" dir="rtl">' + esc(ar) + '</bdi>' + spk + '</div>';
+  if (!F) return one(w.ar, '', speakerHtml(w));
+  const src = F.verb ? (w.presAudio || conjAudio(w, 'p3m')) : w.pluralAudio;
+  return one(F.ar[0], F.labels[0], speakerHtml(w)) + one(F.ar[1], F.labels[1], src ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(src) + '" aria-label="Écouter ' + (F.verb ? 'le présent' : 'le pluriel') + '">' + ICON.speaker + '</button>' : '');
+}
+function motHtml(d, msg){
+  const w = d.r ? wordById(d.r) || lexById(d.r) : null, mine = !!(w && w.perso && persoOn(w.id)), F = w && wordForms(w);
+  return '<div class="ms-top"><div><p class="ms-f ar" id="msT" lang="ar" dir="rtl">' + esc(d.f) + '</p><p class="ms-s">' + arWrap(d.s || (w ? w.fr : '')) + '</p></div>' +
+      '<button type="button" class="icon-btn ms-x" data-action="mot-close" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+    (d.n ? '<p class="ms-n">' + arWrap(d.n) + '</p>' : '') +
+    (w ? '<div class="ms-base"><p class="ms-l">Forme de base : ' + arWrap(F ? frMain(w, F) : w.fr) + (w.root ? ', <span class="ms-rac">racine ' + arWrap(w.root) + '</span>' : '') + '</p><div class="ms-forms" dir="rtl">' + motForms(w) + '</div>' + (w.note ? '<p class="ms-n">' + arWrap(w.note) + '</p>' : '') + '</div>'
+      : d.b && d.b !== d.f ? '<div class="ms-base"><p class="ms-l">Forme de base : ' + arWrap(d.b) + '</p></div>' : '') +
+    (!w ? '' : !w.perso ? '<div class="ms-act"><p>Vocabulaire de la classe, semaine ' + weekOf(w) + '.</p><button type="button" class="btn small" data-action="mot-fiche" data-id="' + esc(w.id) + '">Voir sa fiche</button></div>'
+      : mine ? '<div class="ms-act"><p role="status">' + PERSO_CHIP + ' ' + (msg || 'Dans ta liste.') + ' Il vient dans ta révision du jour.</p><button type="button" class="btn small" data-action="mot-del" data-id="' + esc(w.id) + '">Retirer</button></div>'
+      : '<button type="button" class="btn primary big" data-action="mot-add" data-id="' + esc(w.id) + '">Ajouter à ma liste personnelle</button><p class="hint ms-h" role="status">' + (msg ? msg + ' ' : '') + 'En bonus, pour toi seul : la classe n’a pas à l’apprendre.</p>');
+}
+function motOuvrir(btn){
+  let d; try { d = JSON.parse(btn.dataset.mot); } catch(e){ return; }
+  if (MOT.btn === btn && $('#motSheet')) return motFermer(true);
+  motFermer();
+  const el = document.createElement('div'); el.id = 'motSheet'; el.className = 'ms'; el.tabIndex = -1;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'msT'); el.innerHTML = motHtml(d);
+  document.body.appendChild(el); MOT.d = d; MOT.btn = btn; MOT.page = motPage();
+  btn.classList.add('open'); el.focus({ preventScroll: true });
+  const r = btn.getBoundingClientRect(), top = innerHeight - el.offsetHeight - 16;
+  if (r.bottom > top) scrollBy({ top: r.bottom - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function motFermer(focus){
+  const el = $('#motSheet'); if (el) el.remove();
+  document.querySelectorAll('.mot.open').forEach(b => b.classList.remove('open'));
+  if (focus && MOT.btn && MOT.btn.isConnected) MOT.btn.focus({ preventScroll: true });
+  MOT.d = MOT.btn = null;
+}
+function motMaj(msg){
+  const el = $('#motSheet'); if (!el || !MOT.d) return;
+  el.innerHTML = motHtml(MOT.d, msg); el.focus({ preventScroll: true });
+  document.querySelectorAll('.mot').forEach(b => { let d = {}; try { d = JSON.parse(b.dataset.mot); } catch(e){} b.classList.toggle('mine', !!d.r && persoOn(d.r)); });
+}
+/* Les formes que l'app sait construire (conjugaison, cas) : elles servent à reconnaître les mots des phrases des leçons. */
+let FORMES = null;
+function motFormes(){
+  if (FORMES && FORMES.of === state.lexique && FORMES.n === state.words.length) return FORMES.map;
+  const map = new Map(), add = (f, r, s) => { f = f && f.normalize(); if (f && r && !map.has(f)) map.set(f, { r, s }); };   /* normalize : chadda et voyelle toujours dans le même ordre */
+  const ref = w => isClassWord(w.id) ? w.id : (state.lexique.find(x => x.ar === w.ar) || {}).id;
+  for (const v of grammarVerbs()){
+    for (const p of PERS){ const c = conjParts(v, p), fr = pcLabel(v, p.id); if (c && fr) add(c.base + c.end, ref(v), fr); }
+    if (presOk(v)) for (const P of PRES_P) if (presFr(v, P.id)) add(presForm(v, P.id), ref(v), presFr(v, P.id));
+  }
+  for (const n of state.words.concat(state.lexique).filter(w => w.type === 'nom' && frNoun(w) && /[\u064B-\u064D]$/.test(w.ar)))
+    for (const def of [false, true]) for (const [c, k] of [['u', 'sujet'], ['a', 'complément']]) add(nounCase(n, def, c), n.id, frNounPhrase(frNoun(n), def) + ' (' + k + ')');
+  for (const f of Object.keys(state.formes)) add(f, state.formes[f][0], state.formes[f][1]);
+  FORMES = { of: state.lexique, n: state.words.length, map }; return map;
+}
+function motTrouve(f, next){
+  const m = motFormes(), al = /^ا?ل/.test(next || ''); f = f.normalize();
+  return (al && (m.get(f.replace(/تِ$/, 'تْ')) || m.get(f.replace(/تُمُ$/, 'تُمْ')))) || m.get(f) || null;
+}
+function motsPhrase(ar){ const W = ar.split(' '); return W.map((f, i) => { const x = motTrouve(f, W[i + 1]); return x ? motBtn({ f, r: x.r, s: x.s }) : esc(f); }).join(' '); }
+
 /* ---------- vocabulary logic ---------- */
 function weekOf(w){ return Number(w.week) || 1; }
 function weeks(){ return [...new Set(state.words.map(weekOf))].sort((a, b) => a - b); }
 function latestWeek(){ const ws = weeks(); return ws.length ? ws[ws.length - 1] : 1; }
-function wordById(id){ return state.words.find(w => w.id === id); }
+function wordById(id){ return state.words.find(w => w.id === id) || state.perso.find(w => w.id === id); }
 function sortWords(arr){ return arr.slice().sort((a, b) => (weekOf(a) - weekOf(b)) || ((a.createdAt || 0) - (b.createdAt || 0))); }
 function activeDirs(){ return state.dir === 'both' ? DIRS : [state.dir]; }
-function inScope(w){ return state.scope === 'all' || weekOf(w) === Number(state.scope); }
+/* « all » : toutes les semaines de la classe et la liste personnelle (la révision du jour) ; « perso » : elle seule. */
+function inScope(w){ return state.scope === 'all' || (state.scope === 'perso' ? !!w.perso : !w.perso && weekOf(w) === Number(state.scope)); }
+/* Examen et défilement : la liste personnelle n'y entre que si on la choisit. */
+function scopeWords(){ return state.scope === 'perso' ? state.perso : sortWords(state.words.filter(inScope)); }
+function scopeTitle(){ return state.scope === 'all' ? 'Toutes les semaines' : state.scope === 'perso' ? 'Ma liste personnelle' : 'Semaine ' + state.scope; }
 function cardState(w, d){ return w.srs && w.srs[d] ? w.srs[d] : null; }
 function isDue(s, now){ return !s || (s.due || 0) <= now; }
-function scopeLabel(){ return state.scope === 'all' ? 'toutes les semaines' : 'semaine ' + state.scope; }
+function scopeLabel(){ return scopeTitle().replace(/^./, c => c.toLowerCase()); }
 function dirLabel(){ return state.dir === 'both' ? 'les deux sens' : DIR_LABEL[state.dir].toLowerCase(); }
 
 /* Spaced repetition.
@@ -967,17 +1073,20 @@ function moreNew(){ const d = newToday() || { day: dayKey(Date.now()), ids: [], 
 /* Today's cards: everything due, plus the new cards of the words allowed today. */
 function todayQueue(all){
   const now = Date.now(), d = newToday() || { ids: [], extra: 0 };
-  let left = newLimit() + d.extra - d.ids.length;
-  const q = [], newWords = new Set(); let fresh = 0, waiting = 0, again = 0;
-  for (const w of sortWords(state.words)){
+  const mine = d.ids.filter(id => id.startsWith('l-')).length;
+  let left = newLimit() + d.extra - (d.ids.length - mine), leftP = state.scope === 'perso' && !all ? Infinity : PERSO_NEW - mine;
+  const q = [], newWords = new Set(); let fresh = 0, waiting = 0, again = 0, perso = 0;
+  for (const w of sortWords(state.words).concat(state.perso)){
     if (!all && !inScope(w)) continue;
+    const n0 = q.length;
     const unseen = activeDirs().filter(x => !cardState(w, x)), started = DIRS.some(x => cardState(w, x)) || d.ids.includes(w.id);
     for (const x of activeDirs()) if (cardState(w, x) && isDue(cardState(w, x), now)){ q.push({ id: w.id, dir: x }); again++; }
-    if (!unseen.length) continue;
-    if (!started){ if (left <= 0){ waiting++; continue; } left--; newWords.add(w.id); }
+    if (unseen.length && !started && w.perso){ if (leftP <= 0){ perso += q.length - n0; continue; } leftP--; }
+    else if (unseen.length && !started){ if (left <= 0){ waiting++; continue; } left--; newWords.add(w.id); }
     unseen.forEach(x => { q.push({ id: w.id, dir: x }); fresh++; });
+    if (w.perso) perso += q.length - n0;
   }
-  return { q, due: q.length, fresh, again, words: newWords.size, waiting };
+  return { q, due: q.length, fresh, again, words: newWords.size, waiting, perso };
 }
 function dueStats(){ return todayQueue(); }
 
@@ -1043,18 +1152,18 @@ function gramNudge(sec){
 function nextDue(all){
   const now = Date.now(); const pick = w => all || inScope(w);
   let min = Infinity;
-  for (const w of state.words){ if (!pick(w)) continue;
+  for (const w of allWords()){ if (!pick(w)) continue;
     for (const d of activeDirs()){ const s = cardState(w, d); if (s && s.due > now) min = Math.min(min, s.due); } }
   if (min === Infinity) return null;
   const day = startOfDay(min); let count = 0;
-  for (const w of state.words){ if (!pick(w)) continue;
+  for (const w of allWords()){ if (!pick(w)) continue;
     for (const d of activeDirs()){ const s = cardState(w, d); if (s && s.due > now && startOfDay(s.due) === day) count++; } }
   return { day, count };
 }
 function forecast(n){
   const now = Date.now(); const today = startOfDay(now); const out = [];
   for (let i = 0; i < n; i++) out.push({ day: addDays(today, i), count: 0 });
-  for (const w of state.words) for (const d of activeDirs()){
+  for (const w of allWords()) for (const d of activeDirs()){
     const s = cardState(w, d); if (!s) continue;
     if (isDue(s, now)){ out[0].count++; continue; }
     const k = daysBetween(now, s.due);
@@ -1100,12 +1209,12 @@ function saveSessionRecord(s){
   let rec = null;
   trackTime(s);
   const base = { at: s.startedAt, day: dayKey(s.startedAt), secs: Math.round((s.active || 0) / 1000) };
-  if (s.kind === 'srs' && s.answers) rec = Object.assign({ type: 'review', answers: s.answers, fails: s.again, cards: s.done }, base);
+  if (s.kind === 'srs' && s.answers) rec = Object.assign({ type: 'review', answers: s.answers, fails: s.again, cards: s.done }, s.perso ? { perso: s.perso } : {}, base);
   else if (s.kind === 'browse' && s.seen.size) rec = Object.assign({ type: 'browse', seen: s.seen.size }, base);
   else if (s.kind === 'exam' && s.finished && s.queue.length) rec = Object.assign({
     type: 'exam', format: s.format, total: s.queue.length, correct: s.correct,
     mistakes: s.mistakes.map(m => ({ id: m.id, dir: m.dir }))
-  }, base);
+  }, s.queue.every(q => (wordById(q.id) || {}).perso) ? { perso: s.correct } : {}, base);
   else if (s.kind === 'grammar' && s.finished && s.queue.length) rec = Object.assign({ type: 'grammar', lesson: s.lesson, total: s.queue.length, correct: s.correct },
     s.byLesson && Object.keys(s.byLesson).length ? { byLesson: s.byLesson } : {}, s.timed ? { timed: s.timed } : {}, base);
   else if (s.kind === 'translation' && s.marks.length){ const c = trCounts(s); rec = Object.assign({ type: 'translation', src: s.src, total: s.marks.length, correct: c.ok, close: c.close }, base); }
@@ -1142,6 +1251,7 @@ if (TTS.supported){
 }
 function gtUrl(text){ return 'https://translate.google.com/?sl=ar&tl=fr&op=translate&text=' + encodeURIComponent(text); }
 function speakerHtml(w){
+  if (!w.audio && !isClassWord(w.id)) return '';   /* mot du lexique sans son sûr : muet plutôt que faux */
   if (!w.audio && TTS.useLink){
     return '<a class="icon-btn" href="' + esc(gtUrl(w.ar)) + '" target="_blank" rel="noopener" aria-label="Écouter sur Google Traduction">' + ICON.speaker + '</a>';
   }
@@ -1232,7 +1342,7 @@ function offlineFiles(){
     if (Array.isArray(x)) x.forEach(walk);
     else if (x && typeof x === 'object') for (const v of Object.values(x)){ if (typeof v === 'string' && /^audio\/[\w.-]+\.mp4$/.test(v)) set.add(v); else walk(v); }
   };
-  state.words.forEach(w => { if (w.audio) set.add(w.audio); if (w.presAudio) set.add(w.presAudio); if (w.pluralAudio) set.add(w.pluralAudio); });
+  allWords().concat(state.lexique).forEach(w => { if (w.audio) set.add(w.audio); if (w.presAudio) set.add(w.presAudio); if (w.pluralAudio) set.add(w.pluralAudio); });
   walk(state.grammar);
   return [...set].concat(FONT_FILES, lecFiles(), corFiles());
 }
@@ -1409,10 +1519,12 @@ function emptyVocab(){
 }
 
 function render(){
+  if (MOT.d && motPage() !== MOT.page) motFermer();
   document.body.classList.toggle('in-session', !!state.session);
   if (LEC.on && !lecNow()) lecStop();
   if (REC.w && !recNow()) recClose();
   if (COR.on && !corNow()) corStop();
+  if (ARL.box && (state.lessonId !== ARL.lesson || state.session || state.settings || state.setup || state.detailId || state.tab !== 'grammar')) arlStop();
   document.body.classList.toggle('in-welcome', !!state.welcome && !state.session);
   if (state.tab !== 'reader' || !READERS[state.practice] || state.session || state.settings || state.setup || state.detailId || state.lessonId) hideReader();
   document.querySelectorAll('.tabs button').forEach(b => {
@@ -1489,11 +1601,11 @@ function renderReview(){
   }
   if (!state.words.length){ setView('<section class="stack"><h1 class="h1">Réviser</h1>' + notes() + emptyVocab() + '</section>'); return; }
   const ws = weeks();
-  if (state.scope !== 'all' && !ws.includes(Number(state.scope))) state.scope = 'all';
+  if (state.scope !== 'all' && !(state.scope === 'perso' ? state.perso.length : ws.includes(Number(state.scope)))) state.scope = 'all';
   const T = todayQueue(), nd = nextDue(), streak = streakDays(), G = Math.min(gramDue().length, GRAM_MAX);
   const peek = [...new Set(T.q.map(c => c.id))].slice(0, 3).map(wordById);
   const mins = Math.max(1, Math.round((T.due * 12 + G * 15) / 60));
-  const parts = [T.again ? T.again + ' à revoir' : '', T.fresh ? plural(T.fresh, 'nouvelle', 'nouvelles') : ''].filter(Boolean).join(', ') + (G ? ', et ' + plural(G, 'question', 'questions') + ' de grammaire' : '');
+  const parts = [T.again ? T.again + ' à revoir' : '', T.fresh ? plural(T.fresh, 'nouvelle', 'nouvelles') : ''].filter(Boolean).join(', ') + (T.perso && state.scope !== 'perso' ? ', dont ' + T.perso + ' de ta liste perso' : '') + (G ? ', et ' + plural(G, 'question', 'questions') + ' de grammaire' : '');
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   setView('<section class="stack">' + '<h1 class="sr">Réviser</h1>' + notes() +
     '<div class="sheet today">' +
@@ -1507,9 +1619,10 @@ function renderReview(){
         : '<p class="end-ar" lang="ar" dir="rtl">أَحْسَنْتَ</p><p class="today-n"><b>À jour pour aujourd’hui</b><span>' + (nd ? 'Prochaine révision ' + esc(fmtDay(nd.day)) + ', ' + plural(nd.count, 'carte', 'cartes') + '.' : '') + '</span></p>' +
           (T.waiting ? '<button type="button" class="btn ghost big" data-action="more-new">Apprendre 10 mots de plus</button>' : '')) +
     '</div>' +
-    '<details class="tune"' + (state.tuneOpen ? ' open' : '') + '><summary><span>' + (state.scope === 'all' ? 'Toutes les semaines' : 'Semaine ' + state.scope) + ', ' + (state.dir === 'both' ? 'les deux sens' : DIR_LABEL[state.dir]) + (T.waiting ? ', ' + plural(T.waiting, 'mot nouveau en attente', 'mots nouveaux en attente') : '') + '</span><b>Régler</b></summary>' +
+    '<details class="tune"' + (state.tuneOpen ? ' open' : '') + '><summary><span>' + scopeTitle() + ', ' + (state.dir === 'both' ? 'les deux sens' : DIR_LABEL[state.dir]) + (T.waiting ? ', ' + plural(T.waiting, 'mot nouveau en attente', 'mots nouveaux en attente') : '') + '</span><b>Régler</b></summary>' +
       '<label class="field"><span class="label">Mots à réviser</span><select id="scopeSel">' +
         '<option value="all"' + (state.scope === 'all' ? ' selected' : '') + '>Toutes les semaines</option>' +
+        (state.perso.length ? '<option value="perso"' + (state.scope === 'perso' ? ' selected' : '') + '>Ma liste personnelle (' + state.perso.length + ')</option>' : '') +
         ws.slice().reverse().map(n => '<option value="' + n + '"' + (String(state.scope) === String(n) ? ' selected' : '') + '>Semaine ' + n + '</option>').join('') + '</select></label>' +
       '<div class="field"><span class="label" id="dirLabel">Sens des cartes</span>' + seg('dir', state.dir, [['arfr', 'Arabe → FR'], ['frar', 'FR → Arabe'], ['both', 'Les deux']], 'dirLabel') + '</div>' +
       '<div class="field"><span class="label" id="newLabel">Mots nouveaux par jour</span>' + seg('newlimit', lsGet(K_NEWLIMIT) || '10', [['5', '5'], ['10', '10'], ['20', '20'], ['all', 'Tous']], 'newLabel') + '</div>' +
@@ -1534,7 +1647,7 @@ function streakDays(){
 
 /* Setup screens */
 function renderSetup(){
-  const n = state.words.filter(inScope).length;
+  const n = scopeWords().length;
   if (!n){ state.setup = null; renderReview(); return; }
   if (state.setup === 'browse'){
     const o = state.browseOpts;
@@ -1600,6 +1713,8 @@ function wordForms(w){
 function frMain(w, F){ return F && F.verb && F.fr[0] ? w.fr.replace(/\s*\([^)]*\)\s*$/, '') : w.fr; }
 /* One recording says both forms (كَانَ، يَكُونُ): its button only appears once both are shown. */
 function audioBoth(w){ return !!(w.audio && w.pres && w.say && w.say.includes(w.pres)); }
+/* Un mot long est écrit plus petit : jamais coupé en deux dans sa case. */
+function formLong(ar){ const n = ar.replace(/[\u064B-\u0652\u0670]/g, '').length; return n > 5 ? ' l6' : n > 4 ? ' l5' : ''; }
 function formsGrid(w, F, vis, frVis){
   frVis = frVis || vis;
   const both = audioBoth(w);
@@ -1614,7 +1729,7 @@ function formsGrid(w, F, vis, frVis){
     }
     const fr = frVis[i] && F.fr[i] ? '<span class="form-fr" dir="ltr">' + esc(F.fr[i]) + '</span>' : '';
     return '<div class="form-cell' + (vis[i] ? '' : ' ask') + '"><span class="form-k" dir="ltr">' + F.labels[i] + '</span>' + fr +
-      (vis[i] ? '<p class="ar form-ar" lang="ar" dir="rtl">' + esc(ar) + '</p>' + spk : '<p class="form-q"><span aria-hidden="true">?</span><span class="sr">À trouver</span></p>') + '</div>';
+      (vis[i] ? '<p class="ar form-ar' + formLong(ar) + '" lang="ar" dir="rtl">' + esc(ar) + '</p>' + spk : '<p class="form-q"><span aria-hidden="true">?</span><span class="sr">À trouver</span></p>') + '</div>';
   }).join('');
   return '<div class="forms" dir="rtl">' + cells + '</div>' + (both && vis.every(Boolean) ? '<div class="forms-spk">' + speakerHtml(w) + '</div>' : '');
 }
@@ -1669,7 +1784,7 @@ function renderSession(){
     sessionTop(plural(left, 'carte', 'cartes')) +
     progressBar(s.done / (s.done + left) * 100) +
     '<div class="sheet card' + (s.revealed ? ' still' : '') + (f.forms ? ' has-forms' : '') + '"' + (s.revealed ? '' : ' data-action="reveal"') + '>' +
-      '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span><span>' + f.q + '</span></p>' +
+      '<p class="sheet-meta"><span>' + weekLabel(w) + '</span><span>' + f.q + '</span></p>' +
       '<div class="face front">' + f.front + '</div>' +
       (s.revealed && (f.back || hint) ? '<div class="face back">' + f.back + hint + '</div>' : '') +
     '</div>' +
@@ -1701,6 +1816,7 @@ function rate(r){
   if (w && DIRS.every(d => !cardState(w, d))) noteNew(w.id);
   if (w) Store.setSrs(w.id, card.dir, ns);
   s.answers++;
+  if (w && w.perso && r !== 'again') s.perso = (s.perso || 0) + 1;
   if (r === 'again'){ s.again++; s.queue.splice(Math.min(s.queue.length, s.idx + 4), 0, card); }
   else if (ns && ns.ivl === 0){ s.queue.splice(Math.min(s.queue.length, s.idx + 6), 0, card); }
   else s.done++;
@@ -1711,7 +1827,7 @@ function rate(r){
 
 /* Browse session */
 function startBrowse(){
-  const list = sortWords(state.words.filter(inScope));
+  const list = scopeWords();
   if (!list.length){ toast('Aucun mot dans cette sélection.'); return; }
   const q = list.map(w => ({ id: w.id, dir: state.dir === 'both' ? (Math.random() < 0.5 ? 'arfr' : 'frar') : state.dir }));
   if (state.browseOpts.order === 'shuffle') shuffle(q);
@@ -1732,7 +1848,7 @@ function renderBrowse(){
     sessionTop((s.idx + 1) + ' sur ' + s.queue.length) +
     progressBar((s.idx + 1) / s.queue.length * 100) +
     '<div class="sheet card' + (s.both ? ' still' : '') + (f.forms ? ' has-forms' : '') + '"' + (s.both ? '' : ' data-action="flip"') + '>' +
-      '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span><span>' + f.q + '</span></p>' +
+      '<p class="sheet-meta"><span>' + weekLabel(w) + '</span><span>' + f.q + '</span></p>' +
       '<div class="face front">' + f.front + '</div>' +
       (showBack && f.back ? '<div class="face back">' + f.back + '</div>' : '') +
       (s.both ? '' : '<p class="flip-hint' + (s.flipped ? ' quiet' : '') + '">' + ICON.flip + (s.flipped ? 'Touche pour cacher' : 'Touche pour retourner') + '</p>') +
@@ -1774,7 +1890,7 @@ function answerOf(w, dir){ return dir === 'arfr' ? w.fr : w.ar; }
 function buildChoices(c){
   const w = wordById(c.id); const right = answerOf(w, c.dir);
   const seen = new Set([norm(right)]);
-  const pool = shuffle(state.words.filter(x => x.id !== w.id)).sort((a, b) => (inScope(b) ? 1 : 0) - (inScope(a) ? 1 : 0));
+  const pool = shuffle(allWords().filter(x => x.id !== w.id)).sort((a, b) => (inScope(b) ? 1 : 0) - (inScope(a) ? 1 : 0));
   const choices = [{ text: right, ok: true }];
   for (const x of pool){
     if (choices.length >= 4) break;
@@ -1790,7 +1906,7 @@ function startExam(override){
   if (override) q = override.filter(c => wordById(c.id)).map(c => ({ id: c.id, dir: c.dir }));
   else {
     q = [];
-    for (const w of state.words){ if (!inScope(w)) continue; for (const d of activeDirs()) q.push({ id: w.id, dir: d }); }
+    for (const w of scopeWords()) for (const d of activeDirs()) q.push({ id: w.id, dir: d });
     spreadPairs(shuffle(q));
     if (o.count !== 'all') q = q.slice(0, Number(o.count) || 10);
   }
@@ -1869,7 +1985,7 @@ function renderExam(){
     sessionTop('Question ' + (s.idx + 1) + ' sur ' + s.queue.length) +
     progressBar(s.idx / s.queue.length * 100) +
     '<div class="sheet card still compact">' +
-      '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span><span>' + (q.dir === 'arfr' ? 'Que veut dire ce mot ?' : 'Comment dit-on en arabe ?') + '</span></p>' +
+      '<p class="sheet-meta"><span>' + weekLabel(w) + '</span><span>' + (q.dir === 'arfr' ? 'Que veut dire ce mot ?' : 'Comment dit-on en arabe ?') + '</span></p>' +
       '<div class="face front">' + prompt + '</div>' +
     '</div>' + answer +
     '</section>');
@@ -1952,22 +2068,25 @@ function renderListShell(){
 function renderListItems(){
   const box = $('#listItems'); if (!box) return;
   const ws = weeks();
-  $('#listSummary').textContent = state.words.length ? plural(state.words.length, 'mot', 'mots') + ' sur ' + plural(ws.length, 'semaine', 'semaines') + '.' : '';
+  $('#listSummary').textContent = state.words.length ? plural(state.words.length, 'mot', 'mots') + ' sur ' + plural(ws.length, 'semaine', 'semaines') + (state.perso.length ? ', et ' + plural(state.perso.length, 'mot personnel', 'mots personnels') : '') + '.' : '';
   if (!state.words.length){ box.innerHTML = emptyVocab(); return; }
-  const q = norm(state.search.trim());
-  let html = '', shown = 0;
+  const q = norm(state.search.trim()), found = w => !q || [w.ar, w.fr, w.root, w.plural, w.pres, w.example, w.note].some(f => norm(f).includes(q));
+  const row = w => '<li><button type="button" class="row" data-action="detail" data-id="' + esc(w.id) + '">' +
+    '<span class="row-fr"><span>' + esc(w.fr) + '</span><small>' + esc(rowStatus(w)) + '</small></span>' +
+    '<span class="row-ar"><span class="ar" lang="ar" dir="rtl">' + esc(w.ar) + '</span>' + form2Html(w) + '</span></button></li>';
+  const mine = state.perso.slice().reverse().filter(found);
+  let html = '', shown = mine.length;
+  if (mine.length) html += '<section class="week perso-week"><div class="week-head"><h2 class="h2">Ma liste personnelle <span class="perso-chip">Perso</span></h2><span class="muted">' + plural(mine.length, 'mot', 'mots') + '</span>' +
+    '<button type="button" class="btn small" data-action="review-week" data-week="perso">Réviser</button></div>' +
+    '<p class="hint">En bonus, pour toi seul : la classe n’a pas ces mots à apprendre.</p><ul class="rows">' + mine.map(row).join('') + '</ul></section>';
+  else if (!q) html += '<p class="hint perso-tip">Dans un texte du livre, un hadith ou une phrase de leçon, touche un mot : tu vois son sens, et tu peux l’ajouter à ta liste personnelle.</p>';
   for (const wk of ws.slice().reverse()){
-    const items = sortWords(state.words.filter(w => weekOf(w) === wk))
-      .filter(w => !q || [w.ar, w.fr, w.root, w.plural, w.pres, w.example, w.note].some(f => norm(f).includes(q)));
+    const items = sortWords(state.words.filter(w => weekOf(w) === wk)).filter(found);
     if (!items.length) continue;
     shown += items.length;
     html += '<section class="week"><div class="week-head"><h2 class="h2">Semaine ' + wk + (items.some(isNewItem) ? ' <span class="new-chip">Nouveau</span>' : '') + '</h2><span class="muted">' + plural(items.length, 'mot', 'mots') + '</span>' +
       '<button type="button" class="btn small" data-action="review-week" data-week="' + wk + '">Réviser</button></div>' +
-      '<ul class="rows">' + items.map(w =>
-        '<li><button type="button" class="row" data-action="detail" data-id="' + esc(w.id) + '">' +
-          '<span class="row-fr"><span>' + esc(w.fr) + '</span><small>' + esc(rowStatus(w)) + '</small></span>' +
-          '<span class="row-ar"><span class="ar" lang="ar" dir="rtl">' + esc(w.ar) + '</span>' + form2Html(w) + '</span>' +
-        '</button></li>').join('') + '</ul></section>';
+      '<ul class="rows">' + items.map(row).join('') + '</ul></section>';
   }
   box.innerHTML = shown ? html : '<p class="muted">Aucun mot ne correspond à « ' + esc(state.search.trim()) + ' ».</p>';
 }
@@ -1977,15 +2096,20 @@ function renderDetail(){
   setView('<section class="stack">' +
     '<button type="button" class="btn text" data-action="close-detail">Retour</button>' +
     '<div class="sheet card still compact detail-card">' +
-      '<p class="sheet-meta"><span>Semaine ' + weekOf(w) + '</span></p>' +
+      '<p class="sheet-meta"><span>' + weekLabel(w) + '</span></p>' +
       (wordForms(w) ? '<div class="face front">' + formsGrid(w, wordForms(w), [true, true]) + '<p class="fr big">' + esc(frMain(w, wordForms(w))) + '</p></div>' + details(w, true)
         : '<div class="face front">' + arBlock(w) + frBlock(w) + '</div>' + details(w)) +
     '</div>' +
     '<div class="track"><span class="label">Prochaines révisions</span><ul>' +
       DIRS.map(d => '<li><span>' + (d === 'arfr' ? 'Arabe → FR' : 'FR → arabe') + '</span><span>' + esc(trackText(cardState(w, d))) + '</span></li>').join('') +
-    '</ul></div>' + askLink('ask-word', 'Demander de l’aide pour retenir ce mot', w.id) + '<button type="button" class="btn text report-link" data-action="report-word" data-id="' + esc(w.id) + '">Signaler une erreur sur ce mot</button>' +
+    '</ul></div>' + (w.perso ? '<div class="perso-box"><p>' + persoSrc(w) + ' Il n’est que dans ta liste : la classe n’a pas à l’apprendre.</p><button type="button" class="btn ghost" data-action="perso-off" data-id="' + esc(w.id) + '">Retirer de ma liste</button></div>' : '') + askLink('ask-word', 'Demander de l’aide pour retenir ce mot', w.id) + '<button type="button" class="btn text report-link" data-action="report-word" data-id="' + esc(w.id) + '">Signaler une erreur sur ce mot</button>' +
     '</section>');
   prefetchAudio(w);
+}
+
+function persoSrc(w){
+  const p = (Store.progress[w.id] || {}).p || {};
+  return 'Mot ajouté ' + (p.last ? 'le ' + esc(fmtShort(p.last)) : 'par toi') + (p.src ? ' depuis « ' + arWrap(p.src) + ' ».' : '.');
 }
 
 /* Stats */
@@ -2060,7 +2184,7 @@ function renderStats(){
         const list = state.words.filter(w => weekOf(w) === wk);
         const ok = list.filter(w => ['known', 'mastered'].includes(wordLevel(w))).length;
         return '<li><span>Semaine ' + wk + '</span><span class="track-bar"><span data-w="' + (ok / list.length * 100).toFixed(1) + '"></span></span><b>' + ok + '/' + list.length + '</b></li>';
-      }).join('') + '</ul>' +
+      }).join('') + (state.perso.length ? (ok => '<li><span>Ma liste perso</span><span class="track-bar"><span data-w="' + (ok / state.perso.length * 100).toFixed(1) + '"></span></span><b>' + ok + '/' + state.perso.length + '</b></li>')(state.perso.filter(w => ['known', 'mastered'].includes(wordLevel(w))).length) : '') + '</ul>' +
       '<p class="hint">Mots acquis ou maîtrisés sur le total de la semaine.</p>' +
     '</div>' +
 
@@ -3013,14 +3137,15 @@ function caseSplit(ar){
   if (/\u064B\u0627$/.test(ar)){ const [b, l] = splitLast(ar.slice(0, -2)); return [b, l + '\u064B\u0627']; }
   return splitLast(ar);
 }
-function svoWords(words){
-  return '<span class="svo-line" dir="rtl">' + words.map(w => {
+function svoWords(words, tap){
+  return '<span class="svo-line" dir="rtl">' + words.map((w, i) => {
+    const x = tap ? motTrouve(w.ar, (words[i + 1] || {}).ar) : null;
     const parts = w.parts || (w.role === 'v' ? [[w.ar, '']] : (([b, e]) => [[b, ''], [e, 'end']])(caseSplit(w.ar)));
-    return '<span class="svo-w svo-' + w.role + (w.parts && w.role === 'v' ? ' svo-vs' : '') + '"><span class="ar svo-ar" lang="ar">' + splitHtml(parts) + '</span><small class="svo-l" lang="fr">' + esc(w.l || ROLE_FR[w.role]) + '</small></span>';
+    return '<span class="svo-w svo-' + w.role + (w.parts && w.role === 'v' ? ' svo-vs' : '') + '">' + (x ? motBtn({ f: w.ar, r: x.r, s: x.s }, splitHtml(parts), 'ar svo-ar') : '<span class="ar svo-ar" lang="ar">' + splitHtml(parts) + '</span>') + '<small class="svo-l" lang="fr">' + esc(w.l || ROLE_FR[w.role]) + '</small></span>';
   }).join('') + '</span>';
 }
 function svoBlock(b){
-  return '<figure class="svo">' + svoWords(b.words || []) +
+  return '<figure class="svo">' + svoWords(b.words || [], true) +
     '<div class="svo-cap">' + (b.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(b.audio) + '" aria-label="Écouter">' + ICON.speaker + '</button>' : '') +
     '<span class="svo-fr">' + arWrap(b.fr || '') + '</span></div>' +
     (b.note ? '<p class="svo-note">' + arWrap(b.note) + '</p>' : '') + '</figure>';
@@ -3057,9 +3182,15 @@ function lessonBlock(b){
   }
   if (b.type === 'ptable') return conjTable(b, ptableCell);
   /* Texte à apprendre par cœur, ligne par ligne (hadith, verset) : numéro, arabe en grand, traduction. */
-  if (b.type === 'arlines') return '<ol class="arlines">' + (b.lines || []).map(l =>
-    '<li class="arline"><p class="ar arline-ar" lang="ar" dir="rtl">' + esc(l.ar) + '</p>' + (l.fr ? '<p class="arline-fr">' + arWrap(l.fr) + '</p>' : '') + '</li>').join('') + '</ol>' +
-    (b.source ? '<p class="arlines-src">' + arWrap(b.source) + '</p>' : '');
+  if (b.type === 'arlines') return '<div class="arl-box">' + (b.listen ? '<div class="arl-tools">' +
+      '<button type="button" class="btn small" data-action="arl-play" data-mode="tout" aria-pressed="false">' + ICON.speaker + '<span>Écouter tout</span></button>' +
+      '<button type="button" class="btn small" data-action="arl-play" data-mode="repete" aria-pressed="false">' + ICON.speaker + '<span>Répéter après</span></button></div>' +
+      '<p class="hint arl-msg" role="status">' + ARL_AIDE + '</p>' : '') +
+    '<ol class="arlines">' + (b.lines || []).map(l =>
+    '<li class="arline' + (l.audio ? ' has-audio' : '') + '"' + (l.audio ? ' data-src="' + esc(l.audio) + '"' : '') + '><p class="ar arline-ar" lang="ar" dir="rtl">' + (l.mots ? l.mots.map(m => motBtn({ f: m[0], r: m[1] || '', s: m[2] || '', n: m[3] || '' })).join(' ') : esc(l.ar)) + '</p>' +
+    '<div class="arline-bas">' + (l.fr ? '<p class="arline-fr">' + arWrap(l.fr) + '</p>' : '') +
+    (l.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(l.audio) + '" aria-label="Écouter cette ligne">' + ICON.speaker + '</button>' : '') + '</div></li>').join('') + '</ol>' +
+    (b.source ? '<p class="arlines-src">' + arWrap(b.source) + '</p>' : '') + '</div>';
   /* Signes du mushaf (arrêt et liaison) : le signe dans une pastille colorée, rouge = s'arrêter, vert = continuer. */
   if (b.type === 'signs') return '<div class="signs">' + (b.items || []).map(s =>
     '<div class="sign sign-' + esc(s.tone || 'info') + '"><span class="sign-mark ar" lang="ar" dir="rtl" aria-hidden="true">' + esc(s.mark) + '</span>' +
@@ -3153,6 +3284,54 @@ function renderLesson(){
     askLink('ask-lesson', 'Demander une explication sur cette leçon', l.id) +
     '<button type="button" class="btn text report-link" data-action="report-lesson" data-id="' + esc(l.id) + '">Signaler une erreur dans cette fiche</button>' +
     '</section>');
+  arlReprendre();
+}
+/* Un hadith à apprendre s'écoute d'un trait, ou ligne par ligne avec un silence pour répéter. Un seul lecteur, réutilisé :
+   sur iPhone, un nouveau lecteur créé hors d'un toucher n'aurait pas le droit de démarrer. */
+const ARL_AIDE = 'Touche un mot pour voir son sens. « Répéter après » laisse un silence après chaque ligne.';
+const ARL = { au: null, box: null, lesson: '', mode: '', i: 0, wait: 0 };
+function arlStop(msg){
+  clearTimeout(ARL.wait); const box = ARL.box, au = ARL.au; ARL.box = null; ARL.mode = '';
+  if (au && !au.paused) au.pause();
+  if (!box) return;
+  box.querySelectorAll('.arline.now').forEach(e => e.classList.remove('now'));
+  box.querySelectorAll('[data-action="arl-play"]').forEach(b => { b.setAttribute('aria-pressed', 'false'); b.lastElementChild.textContent = b.dataset.mode === 'tout' ? 'Écouter tout' : 'Répéter après'; });
+  box.querySelector('.arl-msg').textContent = msg || ARL_AIDE;
+}
+/* La fiche a été redessinée pendant l'écoute (une synchronisation, par exemple) : on rebranche le lecteur dessus. */
+function arlReprendre(){
+  if (!ARL.box || ARL.box.isConnected) return;
+  const tools = view.querySelector('.arl-tools'); if (!tools) return arlStop();
+  ARL.box = tools.closest('.arl-box'); const b = tools.querySelector('[data-mode="' + ARL.mode + '"]'), li = ARL.box.querySelectorAll('.arline.has-audio')[ARL.i];
+  b.setAttribute('aria-pressed', 'true'); b.lastElementChild.textContent = 'Arrêter'; if (li) li.classList.add('now');
+}
+function arlPlay(btn){
+  const box = btn.closest('.arl-box'), same = ARL.box === box && ARL.mode === btn.dataset.mode;
+  arlStop(); if (same) return;
+  ARL.box = box; ARL.lesson = state.lessonId; ARL.mode = btn.dataset.mode; btn.setAttribute('aria-pressed', 'true'); btn.lastElementChild.textContent = 'Arrêter'; arlSay(0);
+}
+function arlSay(i){
+  if (!ARL.box || !ARL.box.isConnected) return arlStop();
+  if (!ARL.au){
+    ARL.au = new Audio(); ARL.au.addEventListener('ended', arlEnded);
+    ARL.au.addEventListener('pause', () => { if (ARL.box && !ARL.au.ended) arlStop(); });   /* un autre son a pris la place */
+    ARL.au.addEventListener('error', () => { if (ARL.box){ arlStop(); toast('Audio indisponible.'); } });
+  }
+  if (currentAudio && currentAudio !== ARL.au) currentAudio.pause();
+  currentAudio = ARL.au; ARL.i = i;
+  const L = [...ARL.box.querySelectorAll('.arline.has-audio')], li = L[i], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  L.forEach(e => e.classList.toggle('now', e === li)); ARL.box.querySelector('.arl-msg').textContent = 'Ligne ' + (i + 1) + ' sur ' + L.length;
+  const r = li.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 90) li.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  ARL.au.src = li.dataset.src; const p = ARL.au.play(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'AbortError' && ARL.box) arlStop('Le son n’a pas démarré, touche encore.'); });
+}
+function arlEnded(){
+  if (!ARL.box || !ARL.box.isConnected) return arlStop();
+  const last = ARL.i === ARL.box.querySelectorAll('.arline.has-audio').length - 1, next = () => {
+    if (currentAudio !== ARL.au) return arlStop();
+    if (last) arlStop(ARL.mode === 'tout' ? 'Terminé. Essaie maintenant de le réciter sans regarder.' : 'Terminé. Recommence jusqu’à ne plus avoir besoin du modèle.'); else arlSay(ARL.i + 1);
+  };
+  if (ARL.mode === 'repete'){ ARL.box.querySelector('.arl-msg').textContent = 'À toi ! Répète la ligne.'; ARL.wait = setTimeout(next, (ARL.au.duration * 1.3 + .8) * 1000); }
+  else ARL.wait = setTimeout(next, last ? 0 : 350);
 }
 function playSrc(src, btn){
   try {
@@ -3166,9 +3345,9 @@ function playSrc(src, btn){
 }
 
 /* "New" announcement, shown once per announcement id (change ANNOUNCE.id for the next one). */
-const ANNOUNCE = { id: '2026-12-v122', ar: 'اِقْرَأْ', title: 'Lis à voix haute, l’app te suit',
-  text: 'Dans Pratique, ouvre le texte 1 d’Atalamou 3 et touche « Réciter » : le mot que tu lis s’allume, et l’app note les mots sautés ou à reprendre. Tu y trouves aussi cheikh Al-Husary, verset par verset, sur les sourates à préparer.',
-  tab: 'reader' };
+const ANNOUNCE = { id: '2026-12-v123', ar: 'كَلِمَةٌ', title: 'Touche un mot, garde-le',
+  text: 'Dans le hadith des piliers, le texte 1 ou les phrases des leçons, touche un mot : tu vois son sens. Tu peux l’ajouter à ta liste personnelle, en bonus. Et le hadith s’écoute maintenant, ligne par ligne ou en entier.',
+  link: '#grammaire-arkan' };
 const K_ANNOUNCE = LS + 'announce-seen';
 function maybeAnnounceGrammar(){
   if (lsGet(K_ANNOUNCE) === ANNOUNCE.id || !grammarLessons().length || state.session || state.welcome) return;
@@ -3198,7 +3377,7 @@ function maybeAnnounceGrammar(){
 function closeAnnouncement(open){
   const el = $('#newFeature');
   if (el){ el.classList.add('closing'); setTimeout(() => el.remove(), 260); }
-  if (open){ switchTab(ANNOUNCE.tab || 'grammar'); }
+  if (open){ if (ANNOUNCE.link) openLink(ANNOUNCE.link); else switchTab(ANNOUNCE.tab || 'grammar'); }
 }
 function hasNewLessons(){ return grammarLessons().some(isNewItem); }
 function hasNewWords(){ return state.words.some(isNewItem); }
@@ -3313,7 +3492,7 @@ function renderSettings(){
         '<button type="button" class="btn ghost big" data-action="export">Sauvegarder ma progression</button>' +
         '<label class="btn ghost big" for="importFile">Restaurer une sauvegarde</label>' +
         '<input type="file" id="importFile" class="sr" accept=".json,application/json">' +
-        '<button type="button" class="btn danger big" data-action="reset">' + (state.confirmReset ? (Cloud.user ? 'Confirmer : tout effacer, aussi en ligne' : 'Confirmer : tout effacer') : 'Effacer ma progression') + '</button>' +
+        '<button type="button" class="btn danger big" data-action="reset">' + (state.confirmReset ? (Cloud.user ? 'Confirmer : tout effacer, aussi en ligne' : 'Confirmer : tout effacer') + (state.confirmReset && state.perso.length ? ' (avec ta liste personnelle)' : '') : 'Effacer ma progression') + '</button>' +
       '</div></div>' +
     '<p class="about">Version ' + APP_VERSION + '.' + updated + '</p>' +
     '</section>');
@@ -3698,14 +3877,14 @@ function renderLecture(){
       '<label class="check"><input type="checkbox" id="chronoRec"' + (s.opts.record ? ' checked' : '') + '> <span>M’enregistrer pour me réécouter<br><small class="hint">L’enregistrement reste sur ton téléphone et disparaît quand tu quittes la page.</small></span></label>' +
       '<button type="button" class="btn primary big" data-action="chrono-start">Démarrer</button>');
   } else if (tab === 'comprendre'){
-    body = '<p class="hint">Touche un mot bleu pour voir sa forme de base et son sens.</p>' + tools +
+    body = '<p class="hint">Touche n’importe quel mot pour voir son sens. En bleu, le vocabulaire de la classe ; les autres, tu peux les ajouter à ta liste personnelle.</p>' + tools +
       '<ol class="lec-list">' + x.phrases.map((f, i) => '<li data-i="' + i + '"><button type="button" class="icon-btn" data-action="lec-say" data-i="' + i + '" aria-label="Écouter la phrase ' + (i + 1) + '">' + ICON.speaker + '</button>' +
-        '<div><p class="lec-ar ar" lang="ar" dir="rtl">' + lecWords(x, i, P, true) + '</p><p class="lec-fr">' + esc(f.fr) + '</p><p class="lec-gloss" hidden></p></div></li>').join('') + '</ol>' +
+        '<div><p class="lec-ar ar" lang="ar" dir="rtl">' + lecWords(x, i, P, true) + '</p><p class="lec-fr">' + esc(f.fr) + '</p></div></li>').join('') + '</ol>' +
       ((x.notes || []).length ? '<h2 class="h2">À remarquer</h2><div class="lec-notes">' + x.notes.map(n => '<p><b>' + esc(n.t) + '</b>' + arWrap(n.x) + '</p>').join('') + '</div>' : '') +
       '<button type="button" class="btn text report-link" data-action="lec-report">Signaler une erreur dans ce texte</button>';
   } else {
     body = '<div class="field">' + seg('lecmode', P.mode, [['all', 'Enchaîner'], ['repeat', 'Répéter'], ['loop', 'Boucle']], 'lecModeL') + '<span class="sr" id="lecModeL">Mode d’écoute</span></div>' + tools + flow +
-      '<p class="hint">Touche une phrase pour l’écouter. En bleu, les mots de vocabulaire du texte.</p>';
+      '<p class="hint">Touche une phrase pour l’écouter. Pour le sens de chaque mot, va dans « Comprendre ».</p>';
   }
   setView('<section class="stack lecture' + (tab === 'chrono' ? '' : ' with-dock') + '" style="--lec:' + P.size + 'px">' + (running ? '' : head + seg3) + body + '</section>' +
     (tab === 'chrono' ? '' : '<div class="lec-dock"><div class="lec-segs" aria-hidden="true">' + x.phrases.map(() => '<i></i>').join('') + '</div><div class="lec-row">' +
@@ -3713,15 +3892,17 @@ function renderLecture(){
       '<button type="button" data-action="lec-step" data-d="1" aria-label="Phrase suivante">' + LEC_ICON.next + '</button><p role="status"><b></b><span></span></p></div></div>'));
   lecMark(false);
 }
-/* Les mots d'une phrase : texte simple, [mot, forme de base, sens], ou { f: formule } (ﷺ…). */
+/* Les mots d'une phrase : [mot, forme de base, sens ici, identifiant, remarque], { f: formule, s: sens } (ﷺ…), ou un signe de ponctuation.
+   En bleu, le vocabulaire de la classe ; dans Comprendre, tous les mots se touchent. */
 function lecWords(x, i, P, study){
   const bare = s => P.vow ? s : s.replace(/[\u064B-\u0652\u0670]/g, ''), M = x.phrases[i].m, stop = m => typeof m === 'string' && /^[،.]$/.test(m);
   let h = '';
   M.forEach((m, k) => {
     if (stop(m)) return;
     const end = stop(M[k + 1]) ? M[k + 1] : '';
-    const w = typeof m === 'string' ? esc(bare(m)) : m.f ? '<span class="fo">' + esc(bare(m.f)) + '</span>'
-      : study ? '<button type="button" class="k" data-action="lec-word" data-g="' + i + '-' + k + '" aria-expanded="false">' + esc(bare(m[0])) + '</button>' : '<span class="k">' + esc(bare(m[0])) + '</span>';
+    const k1 = Array.isArray(m) && (!m[3] && m[1] && m.length < 4 || isClassWord(m[3])) ? 'k' : '';
+    const w = typeof m === 'string' ? esc(bare(m)) : m.f ? (study && m.s ? motBtn({ f: m.f, s: m.s }, esc(bare(m.f)), 'fo') : '<span class="fo">' + esc(bare(m.f)) + '</span>')
+      : study ? motBtn({ f: m[0], b: m[1] || '', s: m[2] || '', r: m[3] || '', n: m[4] || '' }, esc(bare(m[0])), k1) : k1 ? '<span class="k">' + esc(bare(m[0])) + '</span>' : esc(bare(m[0]));
     h += (k ? ' ' : '') + (end ? '<span class="np">' + w + end + '</span>' : w);
   });
   return h;
@@ -3921,14 +4102,6 @@ function lecMark(scroll, msg, you){
   const st = dock.querySelector('p'); st.classList.toggle('you', !!you);
   st.firstElementChild.textContent = 'Phrase ' + (LEC.cur + 1) + ' sur ' + x.phrases.length; st.lastElementChild.textContent = msg || LEC_MODES[lecPref().mode];
   if (scroll){ const e = view.querySelector('.now'), r = e && e.getBoundingClientRect(); if (r && (r.top < 60 || r.bottom > innerHeight - 190)) e.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
-}
-function lecGloss(btn){
-  const x = lecNow(); if (!x) return;
-  const [i, k] = btn.dataset.g.split('-').map(Number), m = x.phrases[i].m[k], li = btn.closest('li'), box = li.querySelector('.lec-gloss'), open = btn.getAttribute('aria-expanded') === 'true';
-  li.querySelectorAll('.k').forEach(b => b.setAttribute('aria-expanded', 'false'));
-  box.hidden = open; if (open) return;
-  btn.setAttribute('aria-expanded', 'true');
-  box.innerHTML = '<bdi class="ar" lang="ar" dir="rtl">' + esc(m[1]) + '</bdi><span>' + arWrap(m[2]) + '</span>';
 }
 function lecSet(patch){ lsSet(K_LECTURE, JSON.stringify(Object.assign(lecPref(), patch))); }
 function openLecture(id, tab){ if (LEC.id !== (id || '')) { lecStop(); LEC.cur = 0; } LEC.id = id || ''; LEC.tab = tab || 'ecouter'; LEC.error = ''; openPractice('lecture'); }
@@ -4200,7 +4373,7 @@ function renderTranslation(){
       '<div class="answer-bar"><button type="button" class="btn primary big" data-action="tr-reveal">Voir la correction</button></div>' +
       '<p class="hint tr-tip">Écris d’abord ta phrase sur ta feuille, avec les voyelles.</p>';
   } else {
-    after = '<div class="reveal tr-reveal">' + (it.words ? '<div class="reveal-svo">' + svoWords(it.words) + '</div>' : '<p class="ar tr-ar" lang="ar" dir="rtl">' + esc(it.ar) + '</p>') +
+    after = '<div class="reveal tr-reveal">' + (it.words ? '<div class="reveal-svo">' + svoWords(it.words, true) + '</div>' : '<p class="ar tr-ar" lang="ar" dir="rtl">' + motsPhrase(it.ar) + '</p>') +
         (it.audio ? '<button type="button" class="icon-btn tr-play" data-action="lplay" data-src="' + esc(it.audio) + '" aria-label="Écouter">' + ICON.speaker + '</button>' : '') + '</div>' +
       (it.notes && it.notes.length ? '<ul class="tr-notes">' + it.notes.map(n => '<li>' + arWrap(n) + '</li>').join('') + '</ul>' : '') +
       '<p class="label tr-cmp">Compare avec ta feuille</p>' +
@@ -4468,6 +4641,7 @@ let suppressClick = false;
 document.addEventListener('click', e => {
   if (suppressClick){ e.preventDefault(); return; }
   if (state.session && state.session.tick) trackTime(state.session);
+  if (MOT.d && !e.target.closest('.ms, .mot')) motFermer();   /* toucher ailleurs ferme la fiche du mot */
   const link = e.target.closest('a');
   if (link){
     if (link.id === 'audioLink') $('#audioHelp').hidden = true;
@@ -4502,7 +4676,7 @@ document.addEventListener('click', e => {
     case 'override': override(); break;
     case 'next-q': nextQ(); break;
     case 'quit': quitSession(); break;
-    case 'speak': { const w = wordById(t.dataset.id); if (w) playWord(w, t); break; }
+    case 'speak': { const w = wordById(t.dataset.id) || lexById(t.dataset.id); if (w) playWord(w, t); break; }
     case 'test-voice': speakTts('كِتَابٌ', t, true); break;
     case 'close-audio': $('#audioHelp').hidden = true; break;
     case 'settings': if (!state.session){ state.settings = true; state.confirmReset = false; if (Reports.admin) loadReports(); render(); scrollTop(); offlineCheck(); } break;
@@ -4551,6 +4725,7 @@ document.addEventListener('click', e => {
     case 'lesson-back': state.lessonId = null; render(); scrollTop(); break;
     case 'lesson-train': startGrammar(t.dataset.id); break;
     case 'lplay': playSrc(t.dataset.src, t); break;
+    case 'arl-play': arlPlay(t); break;
     case 'reader': setReader(t.dataset.value); break;
     case 'cor-open': openCoran(t.dataset.id); break;
     case 'cor-waqf': corStop(); openLink('#grammaire-waqf'); break;
@@ -4569,7 +4744,12 @@ document.addEventListener('click', e => {
     case 'rec-go': if (REC.on || REC.wait) recStop(); else recStart(); break;
     case 'lec-play': if (LEC.on){ lecStop(); lecMark(false); } else lecSay(LEC.cur); break;
     case 'lec-step': lecSay(LEC.cur + Number(t.dataset.d)); break;
-    case 'lec-word': lecGloss(t); break;
+    case 'mot': motOuvrir(t); break;
+    case 'mot-close': motFermer(true); break;
+    case 'mot-add': persoSet(t.dataset.id, true, motSource()); motMaj('Ajouté à ta liste.'); break;
+    case 'mot-del': persoSet(t.dataset.id, false); motMaj('Retiré de ta liste.'); break;
+    case 'mot-fiche': motFermer(); state.detailId = t.dataset.id; render(); scrollTop(); break;
+    case 'perso-off': persoSet(t.dataset.id, false); state.detailId = null; render(); toast('Retiré de ta liste personnelle.'); break;
     case 'lec-rate': { const k = Object.keys(LEC_RATES).sort(), r = k[(k.indexOf(lecPref().rate) + 1) % k.length]; lecSet({ rate: r }); if (LEC.au) LEC.au.playbackRate = Number(r); t.textContent = 'Vitesse ' + LEC_RATES[r]; break; }
     case 'lec-vow': lecSet({ vow: !lecPref().vow }); render(); break;
     case 'lec-size': lecSet({ size: Math.min(48, Math.max(24, lecPref().size + Number(t.dataset.d))) }); { const s = $('.lecture'); if (s) s.style.setProperty('--lec', lecPref().size + 'px'); } break;
@@ -4607,12 +4787,12 @@ document.addEventListener('click', e => {
     }
     case 'detail': state.detailId = t.dataset.id; render(); scrollTop(); break;
     case 'close-detail': state.detailId = null; render(); break;
-    case 'review-week': state.scope = Number(t.dataset.week); state.tab = 'review'; state.setup = null; state.detailId = null; render(); scrollTop(); break;
+    case 'review-week': state.scope = t.dataset.week === 'perso' ? 'perso' : Number(t.dataset.week); state.tab = 'review'; state.setup = null; state.detailId = null; render(); scrollTop(); break;
   }
 });
 document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.cor){ corSet({ [e.target.dataset.cor]: e.target.checked }); COR.tune = true; render(); return; }
-  if (e.target.id === 'scopeSel'){ state.scope = e.target.value === 'all' ? 'all' : Number(e.target.value); renderReview(); }
+  if (e.target.id === 'scopeSel'){ state.scope = ['all', 'perso'].includes(e.target.value) ? e.target.value : Number(e.target.value); renderReview(); }
   else if (e.target.id === 'notifHour'){ changeReminderHour(Number(e.target.value)); }
   else if (e.target.id === 'gLessonSel'){ setGLesson(e.target.value); render(); const sel = $('#gLessonSel'); if (sel) sel.focus({ preventScroll: true }); }
   else if (e.target.id === 'blankSel'){ state.blankOpts.week = e.target.value; lsSet(LS + 'blank', JSON.stringify(state.blankOpts)); render(); const sel = $('#blankSel'); if (sel) sel.focus({ preventScroll: true }); }
@@ -4631,6 +4811,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#newFeature')){ closeAnnouncement(false); return; }
   if (e.key === 'Escape' && $('#reportSheet')){ closeReport(); return; }
+  if (e.key === 'Escape' && $('#motSheet')){ motFermer(true); return; }
   if ($('#reportSheet')) return;
   if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ph')){ lecSay(Number(e.target.dataset.i)); return; }
   if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ay')){ corTap(Number(e.target.dataset.v), e.target); return; }
