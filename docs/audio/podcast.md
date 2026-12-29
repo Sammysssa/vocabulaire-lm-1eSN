@@ -24,7 +24,7 @@ Une confusion fréquente, à travailler : « je » au passé, c'est ـتُ (kata
 2. `arabe-brut.json` (texte → prise) et `decoupes.json` (la table `DECOUPES` du script : les terminaisons seules, comme ـتُ, coupées dans un mot).
 3. `python tools/podcast/longueurs.py <dossier>`, puis `node tools/silma/fins.mjs <dossier>/finales.json`.
 4. Si `fins.mjs` entend moins bien un son réglé que la prise d'origine, l'alignement s'est trompé : `longueurs.py <dossier> "mot|mot"` ralentit alors tout le mot, sans toucher aux proportions.
-5. `monter.py … voix`, `ecoute`, encore `voix` et `ecoute` pour les phrases redites, puis `son`.
+5. `python tools/podcast/monter.py script_construction <dossier> voix`, puis `ecoute`, encore `voix` et `ecoute` pour les phrases redites, puis `son`.
 
 Ne pas lancer SILMA en même temps qu'une autre étape : sur deux cœurs, tout devient dix fois plus lent.
 
@@ -39,5 +39,5 @@ Ne pas lancer SILMA en même temps qu'une autre étape : sur deux cœurs, tout d
 
 | Date | Script | Contenu |
 |---|---|---|
-| 27 décembre 2026 | `script_construction.py` | 1 Le passé, 2 Les possessifs, 3 Le présent, 4 La phrase, 5 Le vocabulaire du tableau 1 |
+| 27 décembre 2026 | `script_construction.py` | 1 Le passé, 2 Les possessifs, 3 Le présent, 4 La phrase, 5 Le vocabulaire du tableau 1 (remonté le 29 décembre avec فِي حِجْرٍ) |
 | 26 décembre 2026 | (dans l'historique git) `script_rentree.py` | Première version, aller, retour, bonus : jugée trop rapide |
