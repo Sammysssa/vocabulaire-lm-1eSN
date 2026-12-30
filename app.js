@@ -3,10 +3,10 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.23.3';
+const APP_VERSION = '1.23.4';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
-const SLOTS = DIRS.concat('g', 'p');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() */
+const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
 const LS = 'vocab-arabe-';
 const K_PROGRESS = LS + 'progress-v1';
@@ -124,6 +124,7 @@ const Store = {
   loadLocal(){
     try { const p = JSON.parse(lsGet(K_PROGRESS) || '{}'); this.progress = p && typeof p === 'object' && !Array.isArray(p) ? p : {}; }
     catch(e){ this.progress = {}; }
+    devoirsMigrate();
     try { const h = JSON.parse(lsGet(K_HISTORY) || '[]'); this.history = Array.isArray(h) ? h.filter(x => x && x.id) : []; }
     catch(e){ this.history = []; }
     state.history = this.history.slice();
@@ -204,9 +205,13 @@ const Store = {
     return words;
   },
   reset(){
-    this.progress = {}; this.history = [];
+    /* Les devoirs cochés ne sont pas de la progression : ils restent. */
+    const homework = {};
+    for (const id of Object.keys(this.progress)) if (this.progress[id].h) homework[id] = { h: this.progress[id].h };
+    this.progress = homework; this.history = [];
     this.saveProgress(); this.saveHistory(); this.rebuild();
     Cloud.reset();
+    Cloud.queue(homework);
   }
 };
 
@@ -278,7 +283,7 @@ const Cloud = {
     if (!resetAt || resetAt <= seen) return;
     for (const id of Object.keys(Store.progress)){
       const cur = Store.progress[id], out = {};
-      for (const d of SLOTS) if (cur[d] && (cur[d].last || 0) > resetAt) out[d] = cur[d];
+      for (const d of SLOTS) if (cur[d] && (d === 'h' || (cur[d].last || 0) > resetAt)) out[d] = cur[d];
       if (Object.keys(out).length) Store.progress[id] = out; else delete Store.progress[id];
     }
     Store.history = Store.history.filter(h => (h.at || 0) > resetAt);
@@ -4576,9 +4581,26 @@ function blankNudge(){
     '<div class="nudge-actions"><button type="button" class="btn primary" data-action="blank-go">Commencer</button><button type="button" class="btn text" data-action="blank-later">Plus tard</button></div></div></div>';
 }
 
-/* -- Homework checklist (devoirs.json), ticked on this device -- */
-function devoirsKey(d){ return LS + 'devoirs-' + (d.id || d.pour || 'x'); }
-function devoirsDone(d){ try { const v = JSON.parse(lsGet(devoirsKey(d)) || '{}'); return v && typeof v === 'object' ? v : {}; } catch(e){ return {}; } }
+/* -- Homework checklist (devoirs.json) --
+   Chaque coche est rangée avec la progression (Store.progress['d:<liste>:<devoir>'].h = { due: 0, last, on }) : elle suit donc le
+   compte d'un appareil à l'autre. Décocher garde la case avec on: 0, sinon un autre appareil remettrait la coche. */
+function devoirId(d, item){ return 'd:' + (d.id || d.pour || 'x') + ':' + item; }
+function devoirsDone(d){
+  const done = {};
+  for (const i of d.items){ const h = (Store.progress[devoirId(d, i.id)] || {}).h; if (h && h.on) done[i.id] = true; }
+  return done;
+}
+/* Jusqu'à la 1.23.3, les coches restaient sur l'appareil, dans « devoirs-<liste> ». Reprises une seule fois (_repris), avec last: 1 :
+   une coche ou un retrait fait depuis sur un autre appareil l'emporte. Appelé par loadLocal(), avant toute synchronisation. */
+function devoirsMigrate(){
+  const d = lsJson(LS + 'devoirs-cache', {}), key = LS + 'devoirs-' + (d.id || d.pour || 'x'), old = lsJson(key, {});
+  if (!Object.keys(old).length || old._repris) return;
+  for (const item of Object.keys(old)){
+    const id = devoirId(d, item);
+    if (old[item] && !(Store.progress[id] || {}).h) Store.progress[id] = { h: { due: 0, last: 1, on: 1 } };
+  }
+  if (lsSet(K_PROGRESS, JSON.stringify(Store.progress))) lsSet(key, JSON.stringify(Object.assign(old, { _repris: 1 })));
+}
 function devoirsActive(){
   const d = state.devoirs;
   if (!d || !Array.isArray(d.items) || !d.items.length) return null;
@@ -4608,8 +4630,9 @@ function devoirsHtml(){
 function toggleDevoir(id){
   const d = devoirsActive(); if (!d) return;
   const done = devoirsDone(d);
+  const key = devoirId(d, id), last = (((Store.progress[key] || {}).h) || {}).last || 0;
   if (done[id]) delete done[id]; else done[id] = true;
-  lsSet(devoirsKey(d), JSON.stringify(done));
+  Store.setSrs(key, 'h', { due: 0, last: Math.max(Date.now(), last + 1), on: done[id] ? 1 : 0 });
   if (d.items.every(i => done[i.id])){ state.devoirsOpen = false; toast('Tous les devoirs sont faits, bravo !'); }
   renderReview();
 }

@@ -81,4 +81,4 @@ Voir `signs` et `arlines` dans `docs/contenu/programme.md` (semaine 11). Une lig
 
 ## Les devoirs : `devoirs.json`
 
-`devoirs.json` contient la liste des devoirs donnés en cours. Elle s'affiche en haut de la page Réviser jusqu'à la date `pour` (le prochain cours), et chaque élève coche ce qu'il a fait (sur son appareil). Pour une nouvelle liste, change `id` (par exemple `2026-s6`), la date `pour` et les `items` : `id`, `titre`, `detail`, `facultatif` et un `lien` facultatif vers l'app (`#semaine-6`, `#grammaire-present`…) avec son texte `lienTexte`.
+`devoirs.json` contient la liste des devoirs donnés en cours. Elle s'affiche en haut de la page Réviser jusqu'à la date `pour` (le prochain cours), et chaque élève coche ce qu'il a fait (les coches suivent son compte, voir `docs/app/comptes-et-donnees.md` ; ne pas changer l'`id` d'une liste ou d'un devoir en ligne, les coches y sont rattachées). Pour une nouvelle liste, change `id` (par exemple `2026-s6`), la date `pour` et les `items` : `id`, `titre`, `detail`, `facultatif` et un `lien` facultatif vers l'app (`#semaine-6`, `#grammaire-present`…) avec son texte `lienTexte`.

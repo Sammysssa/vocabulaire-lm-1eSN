@@ -4,7 +4,7 @@
 // Deux « appareils » (deux navigateurs) partagent la fausse base. Le test compte les lectures facturées
 // et vérifie : premier passage (lecture complète), réouverture (seulement les nouvelles séances),
 // séance d'un autre appareil reçue en direct, séance faite déconnecté puis envoyée, changement de
-// compte, et repli si les règles de sécurité refusaient le champ savedAt.
+// compte, devoirs cochés, et repli si les règles de sécurité refusaient le champ savedAt.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -24,10 +24,13 @@ const URL0 = `http://localhost:${server.address().port}/index.html`;
 const DB = new Map();             // path -> data (savedAt stored as ms number under key savedAt)
 let reads = 0, rejectSavedAt = false, clock = Date.parse('2026-12-02T12:00:00Z');
 const tick = () => (clock += 1000);
+// Comme Firestore avec { merge: true } : les objets sont fusionnés case par case, pas remplacés en bloc.
+const plain = v => !!v && typeof v === 'object' && !Array.isArray(v) && !v.__st && !v.__ts;
+const deep = (old, neu) => { const o = Object.assign({}, old); for (const k of Object.keys(neu)) o[k] = plain(neu[k]) && plain(o[k]) ? deep(o[k], neu[k]) : neu[k]; return o; };
 function op(name, a){
   if (name === 'set'){
     if (rejectSavedAt && a.data && 'savedAt' in a.data) return { error: 'permission-denied' };
-    const data = Object.assign({}, a.merge ? DB.get(a.path) || {} : {}, a.data);
+    const data = a.merge ? deep(DB.get(a.path) || {}, a.data) : Object.assign({}, a.data);
     for (const k of Object.keys(data)) if (data[k] && data[k].__st) data[k] = { __ts: tick() };
     DB.set(a.path, data); return { ok: true };
   }
@@ -118,7 +121,7 @@ async function device(name){
   await ctx.route('**/app.js', async route => {
     const r = await route.fetch(); let body = await r.text();
     const i = body.lastIndexOf('})();');
-    body = body.slice(0, i) + 'window.__T = { Store, Cloud, state, persoSet, gramNote, gramList, buildGrammarPool, LEC, lsSet, K_CLASSE };\n' + body.slice(i);
+    body = body.slice(0, i) + 'window.__T = { Store, Cloud, state, persoSet, gramNote, gramList, buildGrammarPool, LEC, lsSet, K_CLASSE, renderReview };\n' + body.slice(i);
     await route.fulfill({ response: r, body });
   });
   const page = await ctx.newPage();
@@ -210,6 +213,41 @@ ok(await perso(A) === 'l-bayt', 'retiré sur B, retiré sur A (' + await perso(A
 ok(Object.keys(DB.get('users/u2').progress || {}).every(id => !id.startsWith('l-')), 'rien chez u2');
 const D = await device('D'); await D.open('u2');
 ok(await perso(D) === '', 'u2, sur son appareil, ne voit pas la liste de u1');
+console.log('10. Devoirs : les coches suivent le compte, celles d’avant la 1.23.4 sont reprises');
+// Horloge du navigateur calée avant la date « pour », sinon la liste n'est plus affichée et le test ne vérifie rien.
+const dv = JSON.parse(await readFile(join(ROOT, 'devoirs.json'), 'utf8')), [i1, i2, i3] = dv.items.map(i => i.id);
+const avant = new Date(Date.parse(dv.pour) - 5 * 86400000);
+const E1 = await device('E1'), E2 = await device('E2'), E3 = await device('E3');
+for (const x of [E1, E2, E3]) await x.page.clock.setFixedTime(avant);
+const vieux = (x, ids) => x.page.evaluate(([id, dv, ids]) => {
+  localStorage.setItem('vocab-arabe-devoirs-cache', JSON.stringify(dv));
+  localStorage.setItem('vocab-arabe-devoirs-' + id, JSON.stringify(Object.fromEntries(ids.map(i => [i, true]))));
+}, [dv.id, dv, ids]);
+const coches = async x => { await x.page.evaluate(() => { const T = window.__T; T.state.welcome = null; T.state.devoirsOpen = true; T.state.tab = 'review'; T.state.reviseMode = 'vocab'; T.renderReview(); });
+  return x.page.evaluate(() => [...document.querySelectorAll('.dv-check[aria-checked="true"]')].map(b => b.dataset.id).sort().join()); };
+const clic = (x, id) => x.page.evaluate(id => { window.__T.state.devoirsOpen = true; window.__T.renderReview(); document.querySelector('.dv-check[data-id="' + id + '"]').click(); }, id);
+const attendu = (...ids) => ids.sort().join();
+DB.set('users/u5', { progress: {} });
+await E1.page.goto(URL0); await vieux(E1, [i1]); await E2.page.goto(URL0); await vieux(E2, [i2]);
+await E1.open('u5'); await E2.open('u5'); await E1.page.waitForTimeout(2500);
+ok(await coches(E1) === attendu(i1, i2), 'téléphone : ses anciennes coches et celles de l’ordinateur (' + await coches(E1) + ')');
+ok(await coches(E2) === attendu(i1, i2), 'ordinateur : pareil (' + await coches(E2) + ')');
+await clic(E1, i3); await E2.page.waitForTimeout(3000);
+ok(await coches(E2) === attendu(i1, i2, i3), 'coché sur le téléphone, coché sur l’ordinateur');
+await clic(E2, i1); await E1.page.waitForTimeout(3000);
+ok(await coches(E1) === attendu(i2, i3), 'décoché sur l’ordinateur, décoché sur le téléphone');
+await E1.open('u5'); await E2.open('u5');
+ok(await coches(E1) === attendu(i2, i3) && await coches(E2) === attendu(i2, i3), 'après réouverture, l’ancienne coche ne revient pas');
+await E3.page.goto(URL0); await vieux(E3, [i1]); await E3.open(null);
+ok(await coches(E3) === attendu(i1), 'sans compte : l’ancienne coche reste sur l’appareil');
+await clic(E3, i2);
+await E3.open(null);
+ok(await coches(E3) === attendu(i1, i2), 'sans compte : les coches restent après réouverture');
+await E1.page.evaluate(() => window.__T.Store.reset()); await E2.page.waitForTimeout(3500);
+ok(await coches(E1) === attendu(i2, i3) && await coches(E2) === attendu(i2, i3), 'effacer la progression ne décoche pas les devoirs');
+await E1.open('u2');
+ok(await coches(E1) === '', 'un autre compte sur le même appareil ne reçoit pas ces coches');
+ok(!Object.keys(DB.get('users/u2').progress || {}).some(id => id.startsWith('d:')), 'rien chez u2');
 if (process.env.CODE){
   await A.page.evaluate(c => { location.hash = '#classe-' + c; }, process.env.CODE); await A.page.waitForTimeout(3500);
   ok(await A.page.evaluate(() => !!window.__T.LEC.key), 'le lien #classe-… ouvre les textes sur A');
