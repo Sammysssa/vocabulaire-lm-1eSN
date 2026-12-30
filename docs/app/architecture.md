@@ -23,7 +23,6 @@
 | `tools/tests/check.mjs` | Vérification automatique avant publication. |
 | `ecoute/`, `tools/tests/ecoute.mjs` | L'écoute de la lecture à voix haute (« Réciter ») et son test. Modèle Tilawa (MIT), sur le téléphone. Licences dans `ecoute/LICENCES.txt`. Voir `docs/pratique/reciter.md`. |
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
-| `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
 | `photos/` | Grandes photos de fond (webp), voir `ecrans.md`. |
 | `fonts/`, `icons/`, `manifest.webmanifest` | Polices hébergées avec l'app, icône et informations d'installation. |
 | `tools/silma/`, `tools/podcast/` | Voix arabe SILMA (voir `docs/audio/voix.md`) et podcasts de révision (voir `docs/audio/podcast.md`). |
