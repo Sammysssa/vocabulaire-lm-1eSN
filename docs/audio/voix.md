@@ -3,6 +3,7 @@
 - **Voix principale depuis le 19 décembre 2026 : SILMA TTS** (validée par Sammy), scripts dans `tools/silma/` :
   - `python tools/silma/gen.py <prises> <éléments.json> --takes 2` : éléments `[{"id", "say", "person"?, "check"?}]`, une prise ≈ 17 à 25 s sur 2 cœurs ; `--k0 2 --seed0 1010` pour des prises de plus avec d'autres graines (une graine donnée redonne la même prise) ;
   - `python tools/silma/pick.py <prises> <éléments.json> <sortie>` (avec `PYTHONPATH=tools`) : Whisper note chaque prise comme `best_of.py`, saute les prises muettes, pénalise une fin coupée, encode en AAC ;
+  - `python tools/silma/finir.py <prises> <éléments.json> <travail>` : **la voie normale depuis le 29 décembre**. Choisit la prise avec `fins.mjs`, allonge les voyelles longues, encode, réécoute, et signale « À VOIR » ce qui reste douteux. `pick.py` (Whisper) sert de second avis ;
   - installation et accès réseau : en-tête de `gen.py` (Python 3.12 avec uv ; huggingface.co autorisé dans les paramètres de l'organisation Volta Groupe).
 - Réglages importants de `gen.py` :
   - **voyelle finale gardée** : SILMA remplace par défaut la dernière voyelle par un soukoun (prononciation de pause), ce qui rendait كَتَبْتُ, كَتَبْتَ et كَتَبْتِ identiques ; `normalize_last_word` est neutralisé ;

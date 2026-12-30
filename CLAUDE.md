@@ -30,6 +30,7 @@ Ce fichier est lu à chaque session et relu après chaque compression du context
 | Notifications | `docs/app/notifications.md` |
 | Textes du livre, Réciter, Coran, exercices sur papier | `docs/pratique/` (une page par sujet) |
 | Prononciations | `docs/audio/voix.md` |
+| Machine neuve, outil manquant, réseau bloqué, code de classe | `docs/app/claude-code.md` |
 | Comprendre pourquoi un choix a été fait | `docs/suivi/journal.md` |
 
 Plan complet : `docs/README.md`.

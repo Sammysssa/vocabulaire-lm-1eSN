@@ -4,6 +4,8 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **30** : la suite du travail se fait dans Claude Code. Les outils de finition des sons sont dans le dépôt (`tools/silma/finir.py`), les tests marchent aussi sous Windows.
+- **30** : phrases à trou affichées à part, en grand (1.23.3), après un signalement de Sammy : le « … » se plaçait du mauvais côté.
 - **29** : de l'audio partout (1.23.2) : mots courts, pronoms attachés, noms des signes d'arrêt, cases muettes du conjugueur. Contrôlé à chaque publication.
 - **29** : toucher un mot pour voir son sens, partout où il y a une traduction, et l'ajouter à une **liste personnelle** (1.23). Elle ne touche jamais la liste de la classe, porte l'étiquette « Mot perso, bonus », et ne donne pas de points au classement.
 - **29** : le hadith des piliers s'écoute dans l'app, en entier ou en répétant, avec la voix SILMA.

@@ -17,6 +17,7 @@ docs/
 │   ├── ecrans.md             chaque onglet, les cartes, la révision espacée
 │   ├── comptes-et-donnees.md Firebase, synchronisation, classement, signalements
 │   ├── notifications.md      rappels, campagnes, tâche planifiée
+│   ├── claude-code.md        cloud ou PC, installations, ce qui n'est pas dans le dépôt
 │   └── premiere-installation.md
 ├── pratique/                 LES EXERCICES DE LECTURE ET D'ÉCRITURE
 │   ├── lecture.md            textes du livre (chiffrés)

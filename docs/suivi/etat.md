@@ -9,11 +9,13 @@
 
 ## En cours
 
-- Rien en plan.
+- Rien en plan. Passage de la conversation Claude à **Claude Code** le 30 décembre 2026 : voir `docs/app/claude-code.md`.
 - Podcast de révision pour la route (demande de Sammy, 26 décembre) : refait le 27 en cinq épisodes plus lents, livrés à Sammy seulement, pas dans l'app. Voir `docs/audio/podcast.md`.
 
 ## Questions en attente pour Sammy
 
+- Son de مَسَحَا (conjugueur) : le « â » final est-il assez long ? Demandé le 29 décembre.
+- Audio des formes touchées dans le hadith et le texte 1 (تَشْهَدَ…) : pas fait, signalé à Sammy le 29 décembre.
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?
 - Voix SILMA : Sammy n'a pas noté la page d'écoute, il a dit « Go pour la suite » (18 décembre). Il reste 33 sons en ancienne voix ; s'il entend un son faux, le refaire avec d'autres graines (`--k0`, `--seed0`) ou le remettre muet.
 - Texte 1 d'Atalamou 3 : l'école est d'accord (Sammy, 23 décembre). Choix fait pour lui : fichier chiffré avec un code de classe plutôt que Firestore (pas de règles à changer, marche hors connexion, pas de lecture facturée). Connexion obligatoire en plus du code depuis la 1.20.1, contrôlée par l'app et non par le serveur. Page privée de Sammy : artefact « Texte 1 : lecture », avec un onglet **Traduire** (23 décembre) : il écrit sa traduction phrase par phrase, Claude la corrige sur son propre compte (indices d'abord, réponses sur demande). C'est volontairement hors de l'app : une correction par IA n'y est pas possible sans clé ni coût. Lui proposer la même chose pour chaque nouveau texte. Lecture suivie avec SILMA : une phrase par prise, vitesse 0,88, fins de phrase à la pause (soukoun), formules ﷺ et رضي الله عنه écrites en entier.

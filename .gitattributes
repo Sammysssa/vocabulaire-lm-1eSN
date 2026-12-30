@@ -1,0 +1,11 @@
+# Fins de ligne identiques partout : sinon Git les change sous Windows, et les empreintes d'assets.json deviennent fausses.
+* text=auto eol=lf
+*.bin binary
+*.mp4 binary
+*.wav binary
+*.onnx binary
+*.wasm binary
+*.woff2 binary
+*.ttf binary
+*.png binary
+*.ico binary

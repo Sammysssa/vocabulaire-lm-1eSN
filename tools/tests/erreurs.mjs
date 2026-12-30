@@ -12,7 +12,7 @@ const ROOT = process.cwd(), DAY = 86400000;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 let bad = 0; const ok = (c, t) => { console.log((c ? '  ok   ' : '  NON  ') + t); if (!c) bad++; };
 const server = createServer(async (req, res) => {
-  const p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/+/, '') || 'index.html';
+  const p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[\\/]+/, '') || 'index.html';
   try {
     let b = await readFile(join(ROOT, p));
     if (p === 'app.js') b = b.toString().replace(/\}\)\(\);\s*$/, 'window.__t = { state, Store, gramDue, gramList, gramKey, buildGrammarPool, mergeProgress, grammarLessons, todayQueue };})();');

@@ -56,7 +56,7 @@ def voix():
 
 def ecoute():
     import re, difflib, glob, shutil, sherpa_onnx, unicodedata
-    D = os.environ.get('WHISPER', '/home/claude/models/sherpa-onnx-whisper-small'); f = os.listdir(D); notes = W + '/ecoute.json'
+    D = os.environ.get('WHISPER', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '.models', 'sherpa-onnx-whisper-small')); f = os.listdir(D); notes = W + '/ecoute.json'
     g = lambda k: D + '/' + sorted([x for x in f if k in x], key=lambda x: 'int8' not in x)[0]
     r = sherpa_onnx.OfflineRecognizer.from_whisper(encoder=g('encoder'), decoder=g('decoder'), tokens=g('tokens'), language='fr', num_threads=int(os.environ.get('FILS', '2')))
     N = lambda s: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', s.lower().replace('œ', 'oe')).encode('ascii', 'ignore').decode())
@@ -89,7 +89,7 @@ def bip():
     t = np.arange(int(SR * .34)) / SR; f = lambda hz, d: np.where(t >= d, np.sin(2 * np.pi * hz * (t - d)) * np.exp(-(t - d) * 16), 0); x = .13 * (f(880, 0) + f(1318.5, .09)); x[-240:] *= np.linspace(1, 0, 240); return x.astype('float32')
 
 def son():
-    A = json.load(open(W + '/arabe.json')); [A.update(json.load(open(W + '/' + c))) for c in ('finales-choix.json', 'imposes.json') if os.path.exists(W + '/' + c)]; manque = [t for t in AR if not os.path.exists(A.get(t, ''))]
+    A = json.load(open(W + '/arabe.json')); [A.update(json.load(open(W + '/' + c))) for c in ('finales-choix.json', 'imposes.json') if os.path.exists(W + '/' + c)]; A = {t: os.path.join(W, f) for t, f in A.items()}; manque = [t for t in AR if not os.path.exists(A.get(t, ''))]
     if manque: sys.exit('Sons arabes manquants : ' + ' | '.join(manque))
     C = {t: ouvrir(A[t]) for t in AR}; F = {t: net(*sf.read(fichier(t), dtype='float32'), .13) for t in FR}; B = bip(); os.makedirs(W + '/sortie', exist_ok=True); plan = {}
     for nom, titre, E in EPS:
