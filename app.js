@@ -6,7 +6,7 @@
 const APP_VERSION = '1.24.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
-const SLOTS = DIRS.concat('g', 'p');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() */
+const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
 const DIR_LABEL = { arfr: 'Arabe → français', frar: 'Français → arabe' };
 const LS = 'vocab-arabe-';
 const K_PROGRESS = LS + 'progress-v1';
@@ -130,6 +130,7 @@ const Store = {
   loadLocal(){
     try { const p = JSON.parse(lsGet(K_PROGRESS) || '{}'); this.progress = p && typeof p === 'object' && !Array.isArray(p) ? p : {}; }
     catch(e){ this.progress = {}; }
+    devoirsMigrate();
     try { const h = JSON.parse(lsGet(K_HISTORY) || '[]'); this.history = Array.isArray(h) ? h.filter(x => x && x.id) : []; }
     catch(e){ this.history = []; }
     state.history = this.history.slice();
@@ -210,9 +211,13 @@ const Store = {
     return words;
   },
   reset(){
-    this.progress = {}; this.history = [];
+    /* Les devoirs cochés ne sont pas de la progression : ils restent. */
+    const homework = {};
+    for (const id of Object.keys(this.progress)) if (this.progress[id].h) homework[id] = { h: this.progress[id].h };
+    this.progress = homework; this.history = [];
     this.saveProgress(); this.saveHistory(); this.rebuild();
     Cloud.reset();
+    Cloud.queue(homework);
   }
 };
 
@@ -284,7 +289,7 @@ const Cloud = {
     if (!resetAt || resetAt <= seen) return;
     for (const id of Object.keys(Store.progress)){
       const cur = Store.progress[id], out = {};
-      for (const d of SLOTS) if (cur[d] && (cur[d].last || 0) > resetAt) out[d] = cur[d];
+      for (const d of SLOTS) if (cur[d] && (d === 'h' || (cur[d].last || 0) > resetAt)) out[d] = cur[d];
       if (Object.keys(out).length) Store.progress[id] = out; else delete Store.progress[id];
     }
     Store.history = Store.history.filter(h => (h.at || 0) > resetAt);
@@ -1620,7 +1625,7 @@ function renderReview(){
   const big = (n, a, b, sub) => '<p class="today-n"><b class="big-n">' + n + ' <span>' + a + ' <br>' + b + '</span></b><span class="today-sub">' + sub + '</span></p>';
   const pick = '<button type="button" class="btn glass" data-action="tune" aria-expanded="' + !!state.tuneOpen + '" aria-controls="tune">Choisir</button>';
   setView('<section class="home"><h1 class="sr">Aujourd’hui</h1>' +
-    '<div class="today">' + (night ? photo('dune', '60% 0%') : photo('cour', '50% 40%')) + '<div class="today-in">' +
+    '<div class="today">' + (night ? photo('dune', '20% 0%') : photo('cour', '50% 40%')) + '<div class="today-in">' +
       '<p class="today-date"><span>' + today + '</span>' + (streak > 1 ? '<span>' + streak + ' jours d’affilée</span>' : '') + '</p>' +
       (T.due
         ? big(T.due, T.due > 1 ? 'cartes' : 'carte', 'à revoir', parts) +
@@ -1810,7 +1815,7 @@ function renderSrsEnd(){
   const total = s.done, bad = (s.missed || []).filter(c => wordById(c.id)), known = Math.max(0, total - bad.length);
   const facts = [[streak, streak > 1 ? 'jours d’affilée' : 'jour d’affilée'], [esc(fmtDuration((s.active || 0) / 1000)), 'de révision'], nd ? [nd.count, 'à revoir ' + esc(fmtDay(nd.day))] : null].filter(Boolean);
   const go = G ? '<button type="button" class="btn white big" data-action="gram-review">Continuer : ' + plural(Math.min(G, GRAM_MAX), 'question', 'questions') + ' de grammaire</button>' : '';
-  setView(endPhoto('dune', '50% 40%', 'أَحْسَنْتَ',
+  setView(endPhoto('dune', '15% 40%', 'أَحْسَنْتَ',
     '<h2 class="end-n"><b>' + known + '</b><span>' + (known > 1 ? 'cartes sues' : 'carte sue') + ' du premier coup sur ' + total + '</span></h2>' +
     '<dl class="end-facts">' + facts.map(([n, l]) => '<div><dt>' + l + '</dt><dd>' + n + '</dd></div>').join('') + '</dl>' +
     '<div class="actions">' + go + (bad.length ? '<button type="button" class="btn ' + (G ? 'glass' : 'white') + ' big" data-action="missed">' + (bad.length > 1 ? 'Relire les ' + bad.length + ' ratées' : 'Relire la carte ratée') + '</button>' : '') +
@@ -2179,7 +2184,7 @@ function renderStats(){
       '<p class="hint">Acquis : le mot revient dans 7 jours ou plus. Maîtrisé\u00a0: dans 3 semaines ou plus' + (state.dir === 'both' ? ', dans les deux sens' : '') + '.</p>' +
     '</div>' +
     '<div class="section"><div class="sec-head"><h2 class="h2">' + plural(sum7, 'carte', 'cartes') + ' en 7 jours</h2><span>' + (streak ? plural(streak, 'jour', 'jours') + ' d’affilée' : '') + '</span></div>' +
-      '<div class="chart7" role="img" aria-label="Cartes travaillées sur 7 jours : ' + week7.map(x => x.wd + ' ' + x.n).join(', ') + '">' + week7.map(x => '<div><span class="n">' + (x.n || '') + '</span><span class="bar' + (x.today ? ' today' : '') + '" data-h="' + (x.n ? Math.max(5, x.n / max7 * 70) : 2) + '"></span><span class="d">' + x.wd + '</span></div>').join('') + '</div>' +
+      '<div class="chart7" role="img" aria-label="Cartes travaillées sur 7 jours : ' + week7.map(x => x.wd + ' ' + x.n).join(', ') + '">' + week7.map(x => '<div><span class="n">' + (x.n || '') + '</span><span class="c7' + (x.today ? ' now' : '') + '" data-h="' + (x.n ? Math.max(5, x.n / max7 * 70) : 2) + '"></span><span class="d">' + x.wd + '</span></div>').join('') + '</div>' +
       (success == null ? '' : '<p class="hint">' + success + ' % de réussite en révision sur 30 jours.</p>') +
     '</div>' +
     toReviewHtml() + lbSection() +
@@ -2196,7 +2201,7 @@ function renderStats(){
 
     '<div class="section"><h2 class="h2">Activité des 14 derniers jours</h2>' +
       '<div class="chart" role="img" aria-label="Cartes travaillées par jour">' + days.map(x =>
-        '<div><span class="n">' + (x.n || '') + '</span><span class="bar' + (x.today ? ' today' : '') + '" data-h="' + (x.n ? Math.max(3, x.n / maxN * 85) : 0) + '"></span></div>').join('') + '</div>' +
+        '<div><span class="n">' + (x.n || '') + '</span><span class="c7' + (x.today ? ' now' : '') + '" data-h="' + (x.n ? Math.max(3, x.n / maxN * 85) : 0) + '"></span></div>').join('') + '</div>' +
       '<div class="chart-labels" aria-hidden="true">' + days.map(x => '<span>' + x.label + '</span>').join('') + '</div>' +
       '<p class="hint">Révisions, défilement, examens, grammaire et exercices sur feuille confondus.</p>' +
     '</div>' +
@@ -4574,9 +4579,26 @@ function blankNudge(){
     '<div class="nudge-actions"><button type="button" class="btn primary" data-action="blank-go">Commencer</button><button type="button" class="btn text" data-action="blank-later">Plus tard</button></div></div></div>';
 }
 
-/* -- Homework checklist (devoirs.json), ticked on this device -- */
-function devoirsKey(d){ return LS + 'devoirs-' + (d.id || d.pour || 'x'); }
-function devoirsDone(d){ try { const v = JSON.parse(lsGet(devoirsKey(d)) || '{}'); return v && typeof v === 'object' ? v : {}; } catch(e){ return {}; } }
+/* -- Homework checklist (devoirs.json) --
+   Chaque coche est rangée avec la progression (Store.progress['d:<liste>:<devoir>'].h = { due: 0, last, on }) : elle suit donc le
+   compte d'un appareil à l'autre. Décocher garde la case avec on: 0, sinon un autre appareil remettrait la coche. */
+function devoirId(d, item){ return 'd:' + (d.id || d.pour || 'x') + ':' + item; }
+function devoirsDone(d){
+  const done = {};
+  for (const i of d.items){ const h = (Store.progress[devoirId(d, i.id)] || {}).h; if (h && h.on) done[i.id] = true; }
+  return done;
+}
+/* Jusqu'à la 1.23.3, les coches restaient sur l'appareil, dans « devoirs-<liste> ». Reprises une seule fois (_repris), avec last: 1 :
+   une coche ou un retrait fait depuis sur un autre appareil l'emporte. Appelé par loadLocal(), avant toute synchronisation. */
+function devoirsMigrate(){
+  const d = lsJson(LS + 'devoirs-cache', {}), key = LS + 'devoirs-' + (d.id || d.pour || 'x'), old = lsJson(key, {});
+  if (!Object.keys(old).length || old._repris) return;
+  for (const item of Object.keys(old)){
+    const id = devoirId(d, item);
+    if (old[item] && !(Store.progress[id] || {}).h) Store.progress[id] = { h: { due: 0, last: 1, on: 1 } };
+  }
+  if (lsSet(K_PROGRESS, JSON.stringify(Store.progress))) lsSet(key, JSON.stringify(Object.assign(old, { _repris: 1 })));
+}
 function devoirsActive(){
   const d = state.devoirs;
   if (!d || !Array.isArray(d.items) || !d.items.length) return null;
@@ -4608,8 +4630,9 @@ function devoirsHtml(){
 function toggleDevoir(id){
   const d = devoirsActive(); if (!d) return;
   const done = devoirsDone(d);
+  const key = devoirId(d, id), last = (((Store.progress[key] || {}).h) || {}).last || 0;
   if (done[id]) delete done[id]; else done[id] = true;
-  lsSet(devoirsKey(d), JSON.stringify(done));
+  Store.setSrs(key, 'h', { due: 0, last: Math.max(Date.now(), last + 1), on: done[id] ? 1 : 0 });
   if (d.items.every(i => done[i.id])){ state.devoirsOpen = false; toast('Tous les devoirs sont faits, bravo !'); }
   renderReview();
 }

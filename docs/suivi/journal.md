@@ -4,6 +4,8 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **30** : nouveau design (1.24.0), choisi par Sammy sur maquettes, version « avec les photos ». Grandes photos, gros chiffres, une action principale par écran ; « Réviser » devient « Aujourd'hui », « Vocabulaire » devient « Mots ». Les exercices de grammaire ne se lancent plus que depuis Leçons. Photos générées par IA, sans personne ni texte ; rien n'est repris d'une autre app. « Relire les ratées » ne note pas les cartes, pour ne pas les repousser trop loin.
+- **30** : les devoirs cochés suivent le compte (1.23.4), après un signalement de Sammy. Avant, ils restaient volontairement sur chaque appareil. Rangés avec la progression : aucune règle Firebase à changer.
 - **30** : les fichiers qui ne vont pas dans ce dépôt public (sons du podcast, scans, textes du livre) sont rangés dans un dossier iCloud de Sammy. Le code de classe n'y va pas.
 - **30** : la suite du travail se fait dans Claude Code. Les outils de finition des sons sont dans le dépôt (`tools/silma/finir.py`), les tests marchent aussi sous Windows.
 - **30** : phrases à trou affichées à part, en grand (1.23.3), après un signalement de Sammy : le « … » se plaçait du mauvais côté.

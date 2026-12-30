@@ -1087,7 +1087,7 @@ body.in-session main{ padding:8px 14px 12px; }
 .legend{ grid-template-columns:repeat(4, auto); justify-content:space-between; gap:6px; } .legend li{ display:grid; gap:0; font-size:13px; color:var(--muted); } .legend li b{ margin:0; color:var(--text); font-size:26px; line-height:1.15; font-weight:800; } .legend li > span{ display:flex; align-items:center; gap:5px; } .legend .sw{ width:9px; height:9px; }
 .sec-head{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 12px; } .sec-head span{ font-size:14px; color:var(--muted); }
 .chart7{ display:grid; grid-template-columns:repeat(7, 1fr); gap:8px; height:150px; margin-top:14px; } .chart7 > div{ display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:6px; }
-.chart7 .bar{ width:100%; border-radius:8px; background:color-mix(in srgb, var(--ink) 32%, var(--surface)); } .chart7 .bar.today{ background:var(--ink); } .chart7 .n{ font-size:14px; font-weight:600; line-height:1; } .chart7 .d{ font-size:13px; line-height:1.2; color:var(--muted); }
+.chart7 .c7{ width:100%; border-radius:8px; background:color-mix(in srgb, var(--ink) 32%, var(--surface)); } .chart7 .c7.now{ background:var(--ink); } .chart7 .n{ font-size:14px; font-weight:600; line-height:1; } .chart7 .d{ font-size:13px; line-height:1.2; color:var(--muted); }
 .lb-rank{ display:flex; align-items:flex-end; gap:12px; margin:0; font-size:15px; color:var(--muted); } .lb-rank b{ color:var(--text); font-size:52px; line-height:.85; font-weight:800; letter-spacing:-.04em; } .lb-rank sup{ font-size:22px; line-height:1; vertical-align:baseline; }
 .more-stats .section{ margin-top:12px; }
 

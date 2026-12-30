@@ -15,7 +15,7 @@
 | `devoirs.json` | Liste des devoirs de la semaine (page Réviser). |
 | `lecture.json`, `lecture/<id>.bin` | Textes du livre chiffrés avec le code de classe (`tools/lecture.mjs`). Seuls les titres sont lisibles. |
 | `coran.json`, `tools/coran.mjs` | Passages du Coran au programme (texte exact du mushaf). **Jamais de verset tapé ou corrigé à la main** : toujours l'outil. |
-| `assets.json` | Empreintes des sons, polices, icônes et textes (`node tools/empreintes.mjs` avant chaque publication). |
+| `assets.json` | Empreintes des sons, polices, photos, icônes et textes (`node tools/empreintes.mjs` avant chaque publication). |
 | `audio/` | Prononciations (`<id>.mp4`). |
 | `tools/generate_audio.py` | Voix de synthèse arabe pour les mots de `words.json`. |
 | `tools/best_of.py` | Plusieurs prises par texte, Whisper garde la plus claire (leçons, phrases, conjugaisons). |
@@ -24,6 +24,7 @@
 | `ecoute/`, `tools/tests/ecoute.mjs` | L'écoute de la lecture à voix haute (« Réciter ») et son test. Modèle Tilawa (MIT), sur le téléphone. Licences dans `ecoute/LICENCES.txt`. Voir `docs/pratique/reciter.md`. |
 | `tools/tests/sync.mjs` | Test de la synchronisation des séances (fausse base Firestore, deux appareils, lectures comptées). À lancer après toute modification de `cloud.js` ou de `Cloud` dans `app.js`. |
 | `vocabulaire-arabe/` | **Ancienne copie de l'app** (20 octobre), ajoutée par erreur lors d'un envoi. Elle est publiée sur le site mais n'est pas utilisée. Demander à Sammy avant de la supprimer. |
+| `photos/` | Grandes photos de fond (webp), voir `ecrans.md`. |
 | `fonts/`, `icons/`, `manifest.webmanifest` | Polices hébergées avec l'app, icône et informations d'installation. |
 | `tools/silma/`, `tools/podcast/` | Voix arabe SILMA (voir `docs/audio/voix.md`) et podcasts de révision (voir `docs/audio/podcast.md`). |
 | `tools/tests/erreurs.mjs` | Test du retour des erreurs de grammaire. |
@@ -55,7 +56,7 @@ Pour les phrases et les formes conjuguées, `tools/best_of.py` fait plusieurs pr
 
 ## Sans connexion
 
-L'app s'ouvre toujours depuis le téléphone, sans attendre le réseau. Une nouvelle version se télécharge en arrière-plan : un bandeau « Nouvelle version prête » propose de l'appliquer, et elle s'applique seule quand on revient dans l'app en dehors d'une séance. Les sons, polices et icônes restent dans un cache permanent (`vocab-files-1`) : seuls ceux dont l'empreinte a changé sont retéléchargés.
+L'app s'ouvre toujours depuis le téléphone, sans attendre le réseau. Une nouvelle version se télécharge en arrière-plan : un bandeau « Nouvelle version prête » propose de l'appliquer, et elle s'applique seule quand on revient dans l'app en dehors d'une séance. Les sons, polices, photos et icônes restent dans un cache permanent (`vocab-files-1`) : seuls ceux dont l'empreinte a changé sont retéléchargés.
 
 L'app marche sans réseau (avion, métro). Le service worker garde l'app, le vocabulaire et les leçons ; au démarrage, l'app télécharge aussi en arrière-plan tous les fichiers audio (mots, leçons, conjugueur, phrases) et les polices. Dans Réglages, le bloc « Sans connexion » indique si tout est prêt et propose « Tout télécharger maintenant ». Hors connexion, un badge le signale en haut de l'écran.
 

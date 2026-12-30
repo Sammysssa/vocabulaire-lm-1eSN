@@ -4,12 +4,23 @@
 
 ## Vue d'ensemble
 
-Onglets : **Réviser** (révision espacée, examen, devoirs, sélecteur Vocabulaire / Grammaire / Conjugaison / Coran / Tarbiya), **Vocabulaire** (liste par semaine, fiches), **Leçons** (anciennement Grammaire ; quatre parties : Grammaire, Conjugaison avec le conjugueur, Coran, Tarbiya ; exercices en mode Entraînement ou Examen chronométré), **Pratique** (traduction sur feuille, feuille blanche, lecture chronométrée, alphabet, dictée, ressources), **Progrès** (statistiques, maîtrise des mots et de chaque leçon, travail sur feuille, classement).
+Onglets (nom affiché, puis `data-tab`) : **Aujourd'hui** (`review` : révision du jour, devoirs, examen, défilement), **Mots** (`list` : liste par semaine, fiches), **Leçons** (`grammar` : Grammaire, Conjugaison avec le conjugueur, Coran, Tarbiya ; exercices en Entraînement ou Examen chronométré), **Pratique** (`reader` : traduction sur feuille, feuille blanche, lecture chronométrée, alphabet, dictée, ressources), **Progrès** (`stats` : statistiques, maîtrise, classement).
 
-## Accueil (Réviser)
+## Le design (depuis la 1.24)
 
-- **accueil** : la révision du jour en premier (`todayQueue()`), 10 mots nouveaux par jour réglables, devoirs repliés, tuiles `.go-tiles` (ne pas réutiliser `.tiles` / `.tile`, qui sont les tuiles d'exercice : la 1.19.0 les avait cassées) ;
-- **premier accueil** (`renderWelcome`) : installer, compte, dix cartes ;
+- **Principe** : une grande photo, un gros chiffre, une seule action principale par écran. Bleu LM pour agir, safran (`--gold`) pour ce qui est fait, rouge pour « À revoir ».
+- **Polices** : Bricolage Grotesque (`--display`, titres et chiffres), Figtree (`--ui`, texte). L'arabe reste en Scheherazade New.
+- **Photos** : `photos/*.webp`, listées dans `PHOTOS` (`app.js`), posées par `photo(nom, cadrage)`, gardées hors connexion. Jamais de personne ni de texte. Un voile sombre passe toujours sous le texte blanc.
+- **Styles** : la section « 1.24 » à la fin de `style.css` l'emporte sur les règles plus anciennes.
+- À vérifier à chaque changement : 360 et 390 px, clair et sombre, arabe en grand.
+
+## Aujourd'hui
+
+- `renderReview` : nombre de cartes du jour (`todayQueue()`) sur la photo, l'en-tête passe par-dessus (`body.on-photo`). « Choisir » ouvre `#tune` (semaine, sens, mots nouveaux par jour), qui reste visible quand un choix particulier est actif.
+- Devoirs (`devoirsHtml`) : jours avant le cours, barre d'avancement, les trois premiers devoirs à faire ; « Voir les N devoirs » montre tout avec les détails.
+- Bilan de fin (`renderSrsEnd`) : cartes sues du premier coup ; « Relire les ratées » (`startMissed`) les fait défiler sans les noter.
+- Ne pas réutiliser `.tiles` / `.tile`, qui sont les tuiles d'exercice : la 1.19.0 les avait cassées.
+- **premier accueil** (`renderWelcome`) : installer, compte, dix cartes.
 
 ## Premier accueil
 
@@ -31,7 +42,7 @@ Côté code :
 
 ## Cartes de révision
 
-- **cartes à deux formes** (demande de Sammy, 18 décembre) : un nom avec `plural` montre singulier et pluriel, un verbe avec `pres` passé et présent, côte à côte et en gros ; la forme à trouver est cachée sous un « ? » (la seconde en arabe → français, les deux en français → arabe). Chaque case porte sa traduction exacte (demande du 19 décembre) : `frPast` / `frPres` pour les verbes du tableau 1 (sinon `pc.3m` / `pr.3m`), `frPlural` pour les noms ; le haut de la carte montre le sens général sans parenthèse (« être »). Même affichage sur la fiche du mot ; en petit dans la liste et la feuille blanche ;
+- **cartes à deux formes** (demande de Sammy, 18 décembre) : un nom avec `plural` montre singulier et pluriel, un verbe avec `pres` passé et présent, l'un sous l'autre et en très gros (depuis la 1.24) ; la forme à trouver est cachée sous un « ? » (la seconde en arabe → français, les deux en français → arabe). Chaque case porte sa traduction exacte (demande du 19 décembre) : `frPast` / `frPres` pour les verbes du tableau 1 (sinon `pc.3m` / `pr.3m`), `frPlural` pour les noms ; le haut de la carte montre le sens général sans parenthèse (« être »). Même affichage sur la fiche du mot ; en petit dans la liste et la feuille blanche ;
 
 ## Toucher un mot, et la liste personnelle
 
@@ -41,7 +52,7 @@ Demande de Sammy (29 décembre) : partout où il y a une traduction, toucher un 
 - `motTrouve(forme, suivante)` reconnaît une forme conjuguée ou déclinée sans rien écrire dans les données ; à défaut, `lexique.json` → `formes`.
 - Où : lignes d'`arlines`, « Comprendre » des textes du livre, phrases des leçons (`svo`), corrections de traduction. **Pas le Coran** : l'app n'en a pas la traduction, et un sens mot à mot demande une source sûre.
 - Un mot de la classe n'est jamais ajoutable : la fiche renvoie à sa semaine.
-- Liste personnelle : `state.perso`, `persoSet(id, oui, d'où)`. Étiquette violette en pointillé « Mot perso, bonus » sur la carte, la fiche et la liste ; section à part en haut de Vocabulaire. Dans la révision du jour, 3 mots personnels nouveaux au plus, **en plus** de ceux de la classe ; absents de l'examen et du défilement sauf si l'élève choisit « Ma liste personnelle » ; **aucun point au classement**.
+- Liste personnelle : `state.perso`, `persoSet(id, oui, d'où)`. Étiquette violette en pointillé « Mot perso, bonus » sur la carte, la fiche et la liste ; puce « Perso » en haut de Mots. Dans la révision du jour, 3 mots personnels nouveaux au plus, **en plus** de ceux de la classe ; absents de l'examen et du défilement sauf si l'élève choisit « Ma liste personnelle » ; **aucun point au classement**.
 - Test : `node tools/tests/mots.mjs`.
 
 ## Écouter un texte à savoir par cœur
@@ -50,13 +61,13 @@ Bloc `arlines` avec `listen` : objet `ARL`, « Écouter tout » enchaîne les li
 
 ## Progrès
 
-- **Progrès** : série, niveau des mots, « À revoir », classement ; le reste dans « Voir le détail » (`#moreStats`) ;
+- **Progrès** : mots acquis ou maîtrisés, niveau des mots, 7 derniers jours et série, « À revoir », classement ; le reste dans « Voir le détail » (`#moreStats`) ;
 
 La progression est enregistrée dans le navigateur de chaque appareil. Dans Réglages, « Sauvegarder ma progression » crée un fichier à garder de côté, et « Restaurer une sauvegarde » le recharge sur un autre appareil. Les deux progressions sont fusionnées, en gardant la plus récente pour chaque mot.
 
 ## Leçons et exercices
 
-L'onglet Grammaire contient les fiches des leçons et des exercices, en parties choisies en haut de l'onglet : Grammaire (le nom, les pronoms, la phrase verbale…) et Conjugaison (le passé, le présent). Une leçon va dans une partie grâce à son champ `section` (`"conjugaison"`, sinon Grammaire). Une partie « Lettres » (`"section": "lettres"`) est prévue dans le code mais n'apparaît que si une leçon la demande : les lettres du livre et la leçon sur les lettres solaires et lunaires ne sont pas dans l'app : elles se travaillent dans le cahier et figurent seulement dans les devoirs ; `short` donne un nom court pour le sélecteur de leçon. Les exercices se lancent pour une leçon ou pour toute une partie, depuis l'onglet ou depuis Réviser (choix Vocabulaire, Grammaire, Conjugaison ou Lettres).
+L'onglet Leçons contient les fiches des leçons et des exercices (« S'entraîner »), en parties choisies en touchant leur photo : Grammaire (le nom, les pronoms, la phrase verbale…) et Conjugaison (le passé, le présent). Une leçon va dans une partie grâce à son champ `section` (`"conjugaison"`, sinon Grammaire). Une partie « Lettres » (`"section": "lettres"`) est prévue dans le code mais n'apparaît que si une leçon la demande : les lettres du livre et la leçon sur les lettres solaires et lunaires ne sont pas dans l'app : elles se travaillent dans le cahier et figurent seulement dans les devoirs ; `short` donne un nom court pour le sélecteur de leçon. Les exercices se lancent pour une leçon ou pour toute une partie, depuis l'onglet Leçons.
 
 Deux blocs servent aux lettres : `letters` (une grille de lettres, `tone` : `sun` ou `moon`, `highlight` : les lettres à surligner) et `letter` (une fiche de lettre, non utilisée pour l'instant : `ar`, `name`, `fr`, `sound`, `dots`, `page`, `audio` du nom, `examples` avec `ar`, `fr`, `audio`, et `note` ; les quatre formes sont calculées par l'app). Les exercices sur les lettres et sur ال (solaire ou lunaire) sont générés à partir de ces blocs et du vocabulaire. L'article s'écrit avec une soukoun devant une lettre lunaire (الْقَلَمُ) et sans voyelle sur le ل, avec une chadda, devant une lettre solaire (الشَّمْسُ).
 

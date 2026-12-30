@@ -4,7 +4,7 @@
 
 ## En ligne
 
-- Version **1.23.3** (30 décembre 2026), `sw.js` v49 : écoute du hadith des piliers, mots à toucher, liste personnelle. Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
+- Version **1.24.0** (30 décembre 2026), `sw.js` v51 : nouveau design avec grandes photos et gros chiffres (voir `docs/app/ecrans.md`). Elle contient la 1.23.4 (devoirs cochés sur tous les appareils). Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
 - Prochain cours : **lundi 4 janvier 2027**, 19 h. Devoirs en ligne dans `devoirs.json`.
 
 ## En cours
@@ -14,6 +14,8 @@
 
 ## Questions en attente pour Sammy
 
+- Nouveau design (1.24.0) : à regarder sur un vrai iPhone. Le bilan de fin dit أَحْسَنْتَ, au masculin : garder, ou mettre une formule neutre s'il y a des femmes dans la classe ?
+- Devoirs cochés (1.23.4) : à confirmer sur son téléphone et son ordinateur, les deux à jour. Testé sur appareils simulés seulement.
 - Son de مَسَحَا (conjugueur) : le « â » final est-il assez long ? Demandé le 29 décembre.
 - Audio des formes touchées dans le hadith et le texte 1 (تَشْهَدَ…) : pas fait, signalé à Sammy le 29 décembre.
 - Supprimer l'ancienne copie `vocabulaire-arabe/` ?

@@ -1,5 +1,5 @@
 {
-  "_aide": "Devoirs affichés en haut de l'onglet Réviser jusqu'à la date « pour » (heure de Paris). Chaque élève les coche sur son appareil. Changer « id » à chaque nouvelle liste. « lien » ouvre l'app au bon endroit (#semaine-N, #grammaire-<leçon>, #traduction, #feuille-blanche, #alphabet, #dictee…) ou un autre site (adresse en https://, ouverte dans un nouvel onglet).",
+  "_aide": "Devoirs affichés en haut de l'onglet Réviser jusqu'à la date « pour » (heure de Paris). Chaque élève les coche ; ses coches suivent son compte. Changer « id » à chaque nouvelle liste. « lien » ouvre l'app au bon endroit (#semaine-N, #grammaire-<leçon>, #traduction, #feuille-blanche, #alphabet, #dictee…) ou un autre site (adresse en https://, ouverte dans un nouvel onglet).",
   "id": "2026-s11-vacances",
   "semaine": 11,
   "pour": "2027-01-04T19:00:00+01:00",
