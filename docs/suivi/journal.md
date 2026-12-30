@@ -4,6 +4,7 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **30** : 13 mots et phrases réenregistrés avec SILMA (1.24.2), publiés après écoute de Sammy : leur voyelle longue restait trop courte et le réglage de durée abîmait l'ancien son.
 - **30** : voyelles longues allongées dans l'app (1.24.1), publié après écoute de Sammy. Sons du podcast repris, même réglage pour les autres. Un mot garde son ancien son quand aucune version corrigée n'est mieux entendue.
 - **30** : nouveau design (1.24.0), choisi par Sammy sur maquettes, version « avec les photos ». Grandes photos, gros chiffres, une action principale par écran ; « Réviser » devient « Aujourd'hui », « Vocabulaire » devient « Mots ». Les exercices de grammaire ne se lancent plus que depuis Leçons. Photos générées par IA, sans personne ni texte ; rien n'est repris d'une autre app. « Relire les ratées » ne note pas les cartes, pour ne pas les repousser trop loin. Ouvert par Sammy en ligne : « Parfait ». أَحْسَنْتَ reste au masculin, la classe est composée d’hommes.
 - **30** : les devoirs cochés suivent le compte (1.23.4), après un signalement de Sammy. Avant, ils restaient volontairement sur chaque appareil. Rangés avec la progression : aucune règle Firebase à changer.

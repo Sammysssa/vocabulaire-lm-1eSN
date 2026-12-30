@@ -4,7 +4,7 @@
 
 ## En ligne
 
-- Version **1.24.1** (30 décembre 2026), `sw.js` v52 : voyelles longues allongées sur 199 sons (voir `docs/audio/voix.md`), sur la base de la 1.24.0, nouveau design avec grandes photos et gros chiffres (voir `docs/app/ecrans.md`). Elle contient la 1.23.4 (devoirs cochés sur tous les appareils). Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
+- Version **1.24.2** (30 décembre 2026), `sw.js` v53 : voyelles longues allongées sur 199 sons (1.24.1), puis 13 mots réenregistrés (voir `docs/audio/voix.md`), sur la base de la 1.24.0, nouveau design avec grandes photos et gros chiffres (voir `docs/app/ecrans.md`). Elle contient la 1.23.4 (devoirs cochés sur tous les appareils). Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
 - Prochain cours : **lundi 4 janvier 2027**, 19 h. Devoirs en ligne dans `devoirs.json`.
 
 ## En cours
@@ -22,6 +22,5 @@
 - Texte 1 d'Atalamou 3 : l'école est d'accord (Sammy, 23 décembre). Choix fait pour lui : fichier chiffré avec un code de classe plutôt que Firestore (pas de règles à changer, marche hors connexion, pas de lecture facturée). Connexion obligatoire en plus du code depuis la 1.20.1, contrôlée par l'app et non par le serveur. Page privée de Sammy : artefact « Texte 1 : lecture », avec un onglet **Traduire** (23 décembre) : il écrit sa traduction phrase par phrase, Claude la corrige sur son propre compte (indices d'abord, réponses sur demande). C'est volontairement hors de l'app : une correction par IA n'y est pas possible sans clé ni coût. Lui proposer la même chose pour chaque nouveau texte. Lecture suivie avec SILMA : une phrase par prise, vitesse 0,88, fins de phrase à la pause (soukoun), formules ﷺ et رضي الله عنه écrites en entier.
 - **À tester par Sammy sur un vrai iPhone** : ouverture, son en mode avion, premier accueil, lecture des textes, et surtout « Réciter » (micro, vitesse, chaleur du téléphone, avec sa propre voix). Tout a été vérifié sur téléphone simulé seulement.
 - Vocabulaire de 2e année : Sammy envoie les photos (colonnes de droite et de gauche). Ne pas extraire les données de l'appli Madrassah de Mehdi Kermad sans son accord.
-- 13 mots et phrases réenregistrés avec SILMA (accord de Sammy du 30 décembre), page d'écoute envoyée : publier ? Sons prêts sur la branche `claude/project-thread-k02hbe`, **pas en ligne**.
 - (Pour Claude) au prochain changement de `ecoute/suivi.js`, corriger le commentaire de `seuils()` : les mesures sont dans `docs/pratique/reciter.md`, plus dans le README.
 - « Réciter » sur les sourates des devoirs : proposé le 23 décembre, sans réponse pour l'instant.
