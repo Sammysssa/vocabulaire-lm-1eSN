@@ -14,7 +14,6 @@
 
 ## Questions en attente pour Sammy
 
-- Nouveau design (1.24.0) : à regarder sur un vrai iPhone. Le bilan de fin dit أَحْسَنْتَ, au masculin : garder, ou mettre une formule neutre s'il y a des femmes dans la classe ?
 - Devoirs cochés (1.23.4) : à confirmer sur son téléphone et son ordinateur, les deux à jour. Testé sur appareils simulés seulement.
 - Son de مَسَحَا (conjugueur) : le « â » final est-il assez long ? Demandé le 29 décembre.
 - Audio des formes touchées dans le hadith et le texte 1 (تَشْهَدَ…) : pas fait, signalé à Sammy le 29 décembre.
