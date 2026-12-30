@@ -10,6 +10,32 @@
    "j’ai porté"
   ]
  },
+ "sons": {
+  "تَشْهَدَ": "audio/f-tashhada.mp4",
+  "إِلٰهَ": "audio/f-ilaha.mp4",
+  "اللّٰهُ": "audio/f-allahu.mp4",
+  "وَأَنَّ": "audio/f-wa-anna.mp4",
+  "مُحَمَّدًا": "audio/f-muhammadan.mp4",
+  "رَسُولُ": "audio/f-rasulu.mp4",
+  "اللّٰهِ": "audio/f-allahi.mp4",
+  "وَتُقِيمَ": "audio/f-wa-tuqima.mp4",
+  "الصَّلَاةَ": "audio/f-as-salata.mp4",
+  "وَتُؤْتِيَ": "audio/f-wa-tutiya.mp4",
+  "الزَّكَاةَ": "audio/f-az-zakata.mp4",
+  "وَتَصُومَ": "audio/f-wa-tasuma.mp4",
+  "رَمَضَانَ": "audio/f-ramadana.mp4",
+  "وَتَحُجَّ": "audio/f-wa-tahujja.mp4",
+  "الْبَيْتَ": "audio/f-al-bayta.mp4",
+  "إِنِ": "audio/f-ini.mp4",
+  "اسْتَطَعْتَ": "audio/f-istatata.mp4",
+  "إِلَيْهِ": "audio/f-ilayhi.mp4",
+  "سَبِيلًا": "audio/f-sabilan.mp4",
+  "الشَّهَادَتَانِ": "audio/f-ash-shahadatani.mp4",
+  "الصَّلَاةُ": "audio/f-as-salatu.mp4",
+  "الزَّكَاةُ": "audio/f-az-zakatu.mp4",
+  "صَوْمُ": "audio/f-sawmu.mp4",
+  "الْحَجُّ": "audio/f-al-hajju.mp4"
+ },
  "mots": [
   {
    "id": "l-islam",

@@ -13,7 +13,7 @@ const nav = await chromium.launch(Object.assign({ args: ['--autoplay-policy=no-u
 const ctx = await nav.newContext({ viewport: { width: +LARGEUR, height: 740 }, deviceScaleFactor: 1.5, colorScheme: SOMBRE ? 'dark' : 'light', hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 await ctx.route(/everyayah|gstatic|googleapis/, r => r.abort());
 const p = await ctx.newPage(), err = []; p.on('pageerror', e => err.push(String(e)));
-await p.addInitScript(() => { localStorage.setItem('vocab-arabe-announce-seen', '2026-12-v124'); localStorage.setItem('vocab-arabe-welcome', '1'); });
+await p.addInitScript(() => { window.__sons = []; const jouer = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function(){ window.__sons.push(this.src); return jouer.call(this); }; localStorage.setItem('vocab-arabe-announce-seen', '2026-12-v124'); localStorage.setItem('vocab-arabe-welcome', '1'); });
 let rate = 0, n = 0; const ok = (c, m) => { if (!c) rate++; console.log((c ? '  ok   ' : '  RATÉ ') + m); };
 const vue = async (nom, tout) => { if (VUES) await p.screenshot({ path: join(VUES, String(++n).padStart(2, '0') + '-' + nom + '.png'), fullPage: !!tout }); };
 const aller = async h => { await p.evaluate(x => { location.hash = ''; location.hash = x; }, h); await p.waitForTimeout(250); };
@@ -26,7 +26,7 @@ await aller('grammaire-arkan'); await p.waitForSelector('.arlines .mot');
 ok(await p.evaluate(() => [...document.querySelectorAll('.arl-box')].every(b => [...b.querySelectorAll('.arline-ar')].every(l => !l.querySelector('.mot') || [...l.childNodes].every(x => x.nodeType === 3 ? !x.data.trim() : x.matches('.mot'))))), 'chaque mot du hadith se touche');
 ok(await nb('.arline.has-audio') === 10, 'chaque ligne a son bouton d’écoute'); await vue('hadith', true);
 await mot('تَشْهَدَ').click(); await p.waitForSelector('#motSheet');
-ok(/que tu attestes/.test(await texte('#motSheet')) && /attester, témoigner/.test(await texte('#motSheet')), 'le sens ici et la forme de base'); await p.waitForTimeout(250); await vue('fiche');
+ok(/que tu attestes/.test(await texte('#motSheet')) && /attester, témoigner/.test(await texte('#motSheet')), 'le sens ici et la forme de base'); ok(await nb('#motSheet .ms-son') === 1 && await p.evaluate(() => window.__sons.length === 1), 'le mot touché se fait entendre'); await p.waitForTimeout(250); await vue('fiche');
 await p.click('[data-action=mot-add]');
 ok(/bonus/i.test(await texte('#motSheet .perso-chip')) && await nb('.mot.mine') === 1, 'ajouté, marqué bonus, souligné dans le texte'); await vue('ajoute');
 await p.waitForTimeout(1700); ok(await p.evaluate(() => window.__envois.some(x => x['l-shahida'] && x['l-shahida'].p && x['l-shahida'].p.on === 1)), 'envoyé avec la progression');
@@ -63,7 +63,8 @@ if (CODE) {
   console.log('Texte du livre'); await aller('lecture-a3-t1'); await p.waitForSelector('#classeForm'); await p.fill('#classeCode', CODE); await p.click('#classeForm button'); await p.waitForSelector('.lec-flow', { timeout: 30000 });
   await p.click('[data-name=lectab][data-value=comprendre]'); await p.waitForSelector('.lec-ar .mot');
   ok(await p.evaluate(() => [...document.querySelectorAll('.lec-ar')].every(l => !/[\u0621-\u064A]/.test([...l.childNodes].map(x => x.nodeType === 3 ? x.data : x.matches('.np') ? [...x.childNodes].filter(y => y.nodeType === 3).map(y => y.data).join('') : '').join('')))), 'chaque mot du texte se touche'); await vue('texte');
-  await mot('أَبُوهُ', '.lec-list').click(); ok(/son père/.test(await texte('.ms-s')), 'sens ici : ' + await texte('.ms-s')); await p.waitForTimeout(300); await vue('texte-mot'); await p.click('[data-action=mot-add]');
+  await mot('أَبُوهُ', '.lec-list').click(); ok(/son père/.test(await texte('.ms-s')), 'sens ici : ' + await texte('.ms-s')); ok(/^blob:/.test(await p.evaluate(() => window.__sons.at(-1))), 'son du mot, chiffré avec le texte');
+  ok(await p.evaluate(() => [...document.querySelectorAll('.lec-list .mot')].every(b => { const n = window.__sons.length; b.click(); const x = window.__sons.length > n; b.click(); return x; })), 'chaque mot du texte a un son'); await mot('أَبُوهُ', '.lec-list').click(); await p.waitForTimeout(300); await vue('texte-mot'); await p.click('[data-action=mot-add]');
   await p.click('[data-name=lectab][data-value=reciter]'); await p.waitForTimeout(300); ok(!(await nb('#motSheet')), 'changer d’onglet ferme la fiche');
   await p.click('.tabs [data-tab=list]'); await p.click('[data-week=perso]'); await p.waitForSelector('.perso-week'); ok(await nb('.perso-week .row') === 4, 'ajouté depuis le texte');
 }
