@@ -4,6 +4,7 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **30** : les derniers sons en ancienne voix refaits avec SILMA (26), et un son pour les 24 mots du hadith et les 37 du texte 1 qui n’en avaient pas (1.28.0), publiés après écoute de Sammy. Le mot se dit dès qu’on le touche. Les sons du texte 1 sont chiffrés avec lui. Un mot du Coran n’est jamais dit par la voix de synthèse.
 - **30** : textes du livre de nouveau visibles dans « Écouter » (1.27.1). Depuis la 1.24.0, le style des photos (`.ph`) s’appliquait aussi aux phrases du texte : il ne vise plus que `img.ph`. `mots.mjs` l’aurait vu, mais seulement avec `CODE` : le lancer avec le code après tout changement de style.
 - **30** : bilan de « Réciter » : écouter le mot juste seul, puis le même mot dit par soi (1.27), demande de Sammy pour savoir si c'est une vraie faute ou une erreur de l'app. Le mot juste est découpé dans les sons existants, sans rien créer. La voix reste en mémoire le temps du bilan : la phrase « ni gardée » a été corrigée dans l'app.
 - **30** : un verset en exemple sous chacun des neuf signes d'arrêt (1.26), demande de Sammy. Versets entiers et courts, mot qui porte le signe en couleur, sens et explication. C'est le mot entier qui est coloré, pas le signe seul, pour ne pas casser l'affichage. Pas de récitation : le site des récitations est bloqué dans le cloud, donc impossible de contrôler où le cheikh s'arrête.
