@@ -4,7 +4,7 @@
 
 ## En ligne
 
-- Version **1.25.0** (30 décembre 2026), `sw.js` v54 : « Réciter » sur les sourates des devoirs (voir `docs/pratique/reciter.md`). Avant : 1.24.2, voyelles longues allongées sur 199 sons (1.24.1), puis 13 mots réenregistrés (voir `docs/audio/voix.md`), sur la base de la 1.24.0, nouveau design avec grandes photos et gros chiffres (voir `docs/app/ecrans.md`). Elle contient la 1.23.4 (devoirs cochés sur tous les appareils). Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
+- Version **1.25.1** (30 décembre 2026), `sw.js` v55 : un verset par ligne et défilement automatique dans « Réciter ». Avant : 1.25.0, « Réciter » sur les sourates des devoirs (voir `docs/pratique/reciter.md`). Avant : 1.24.2, voyelles longues allongées sur 199 sons (1.24.1), puis 13 mots réenregistrés (voir `docs/audio/voix.md`), sur la base de la 1.24.0, nouveau design avec grandes photos et gros chiffres (voir `docs/app/ecrans.md`). Elle contient la 1.23.4 (devoirs cochés sur tous les appareils). Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
 - Prochain cours : **lundi 4 janvier 2027**, 19 h. Devoirs en ligne dans `devoirs.json`.
 
 ## En cours

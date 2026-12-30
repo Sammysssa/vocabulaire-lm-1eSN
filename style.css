@@ -891,7 +891,8 @@ main:has(.lec-dock) ~ .update-bar{ bottom:calc(160px + env(safe-area-inset-botto
 .cor-text{ font-family:'KFGQPC Hafs', serif; font-size:var(--lec); line-height:2.1; text-align:right; padding:14px 18px; background-image:none; }
 .cor-text::before, .cor-text::after{ display:none; }
 .hint a{ color:var(--ink); }
-.cor-text p{ margin:0; }
+.cor-text p{ margin:0; }                 /* un verset par paragraphe (demande de Sammy, 30 décembre) */
+.cor-text p + p{ margin-top:.12em; }
 .cor-text .cor-bas{ text-align:center; margin-bottom:.1em; }
 .cor-text .ay{ cursor:pointer; border-radius:8px; padding:.05em .08em; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
 .cor-text .no{ color:var(--ink); white-space:nowrap; }

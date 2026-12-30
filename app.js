@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.25.0';
+const APP_VERSION = '1.25.1';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -4023,8 +4023,17 @@ function recPaint(all){
   const st = dock.querySelector('p'), a = REC.wait ? 'Préparation…' : REC.on ? 'Je t’écoute' : REC.fin ? 'Recommencer' : x.coran ? 'Récite à voix haute' : 'Lis à voix haute';
   const b = REC.wait ? 'Quelques secondes la première fois' : REC.on ? (E && E.retard > 4000 ? 'Ton téléphone a un peu de retard, continue.' : ph >= 0 ? recPh(x, ph) + (x.coran ? '' : ' sur ' + x.phrases.length) : REC.muet ? 'Je n’entends rien : parle plus près du micro.' : 'Commence où tu veux') : x.coran ? 'Touche le micro, puis récite' : 'Touche le micro, puis lis';
   if (st.firstElementChild.textContent !== a) st.firstElementChild.textContent = a; if (st.lastElementChild.textContent !== b) st.lastElementChild.textContent = b;
-  if (REC.on && ici && !all){ const e = view.querySelector('.w.ici'), r = e && e.getBoundingClientRect(); if (r && (r.top < 70 || r.bottom > innerHeight - 230)) scrollTo({ top: scrollY + r.top - innerHeight * .32, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  if (REC.on && ici && !all) recSuivre();
 }
+/* Le texte défile tout seul : dès que le mot dit passe sous le milieu de la partie visible, sa ligne remonte vers le haut.
+   Si l'élève fait défiler lui-même, on le laisse faire quelques secondes. */
+function recSuivre(){
+  const e = view.querySelector('.w.ici'), dock = $('.lec-dock'), now = performance.now(); if (!e || !dock || now - (REC.doigt || 0) < 3000 || now - (REC.defile || 0) < 700) return;
+  const r = e.getBoundingClientRect(), haut = 70, bas = dock.getBoundingClientRect().top; if (r.top >= haut && r.top <= haut + (bas - haut) * .45) return;
+  const y = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, scrollY + r.top - haut - (bas - haut) * .12)); if (Math.abs(y - scrollY) < 8) return;
+  REC.defile = now; scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+for (const ev of ['touchmove', 'wheel']) addEventListener(ev, () => { if (REC.on) REC.doigt = performance.now(); }, { passive: true });
 const REC_SON = { a: 'a', i: 'i', u: 'u', A: 'â long', I: 'î long', U: 'û long' };
 const recSon = s => /^[aiu]ن$/.test(s) ? s[0] + 'n' : REC_SON[s] || s;
 const recPh = (x, i) => x.coran ? (x.phrases[i].v ? 'Verset ' + x.phrases[i].v : 'Basmala') : 'Phrase ' + (i + 1);
@@ -4054,7 +4063,7 @@ function recWorker(){
 }
 async function recStart(){
   const x = recNow(); if (!x || REC.on || REC.wait) return;
-  lecStop(); corStop(); COR.shown = new Set(); view.querySelectorAll('.ay.seen').forEach(e => e.classList.remove('seen')); REC.err = ''; REC.wait = true; REC.fin = REC.etat = null; REC.t0 = 0; REC.muet = false; REC.vol = 0; recPaint();
+  lecStop(); corStop(); COR.shown = new Set(); view.querySelectorAll('.ay.seen').forEach(e => e.classList.remove('seen')); REC.err = ''; REC.wait = true; REC.fin = REC.etat = null; REC.t0 = 0; REC.doigt = REC.defile = 0; REC.muet = false; REC.vol = 0; recPaint();
   const turn = REC.turn = (REC.turn || 0) + 1;
   try {
     /* Le contexte audio se crée dans le geste de l'élève : iPhone l'exige. */
@@ -4184,7 +4193,7 @@ function corTexte(p){
 function corFlow(x, P){
   const one = (f, i) => '<span class="ay' + (COR.shown.has(f.v) ? ' seen' : '') + '"' + (P.hide ? ' role="button" tabindex="0" data-action="rec-voir" data-v="' + f.v + '"' : '') + '>' + f.m.map((m, k) => '<span class="w" data-w="' + i + '-' + k + '-0">' + esc(m[0]) + '</span>').join(' ') + (f.v ? '\u00a0<span class="no">۝' + arNum(f.v) + '</span>' : '') + '</span>';
   const H = x.phrases.map(one), bas = !x.phrases[0].v;
-  return '<div class="sheet cor-text rec-flow' + (P.hide ? ' cache' : '') + '" lang="ar" dir="rtl">' + (bas ? '<p class="cor-bas">' + H.shift() + '</p>' : '') + '<p>' + H.join(' ') + '</p></div>';
+  return '<div class="sheet cor-text rec-flow' + (P.hide ? ' cache' : '') + '" lang="ar" dir="rtl">' + (bas ? '<p class="cor-bas">' + H.shift() + '</p>' : '') + H.map(h => '<p>' + h + '</p>').join('') + '</div>';
 }
 function openCoran(id){ COR.tab = 'ecouter'; if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id || ''; openPractice('coran'); }
 
@@ -4213,7 +4222,7 @@ function renderCoran(){
   const check = (k, title, text) => '<label class="check"><input type="checkbox" data-cor="' + k + '"' + (P[k] ? ' checked' : '') + '> <span>' + title + '<br><small class="hint">' + text + '</small></span></label>';
   const sum = [r.a === p.de && r.b === p.a ? 'Tout le passage' : r.a === r.b ? 'Verset ' + r.a : 'Versets ' + r.a + ' à ' + r.b, P.n === '1' ? 'une écoute par verset' : 'chaque verset ' + P.n + ' fois', P.gap ? 'silence pour répéter' : '', P.loop ? 'en boucle' : ''].filter(Boolean).join(', ');
   const text = (p.basmala ? '<p class="cor-bas"><span class="ay' + (r.a === p.de ? '' : ' out') + '" role="button" tabindex="0" data-action="cor-say" data-v="0">' + esc(p.basmala) + '</span></p>' : '') +
-    '<p>' + p.versets.map((t, i) => { const v = p.de + i; return '<span class="ay' + (v < r.a || v > r.b ? ' out' : '') + (COR.shown.has(v) ? ' seen' : '') + '" role="button" tabindex="0" data-action="cor-say" data-v="' + v + '"><span class="tx">' + esc(t) + '</span>\u00a0<span class="no">۝' + arNum(v) + '</span></span>'; }).join(' ') + '</p>';
+    p.versets.map((t, i) => { const v = p.de + i; return '<p><span class="ay' + (v < r.a || v > r.b ? ' out' : '') + (COR.shown.has(v) ? ' seen' : '') + '" role="button" tabindex="0" data-action="cor-say" data-v="' + v + '"><span class="tx">' + esc(t) + '</span>\u00a0<span class="no">۝' + arNum(v) + '</span></span></p>'; }).join('');
   setView('<section class="stack lecture with-dock" style="--lec:' + P.size + 'px">' + top +
     '<div class="field"><span class="sr" id="corRecL">Récitation</span>' + seg('correc', P.rec, Object.entries(COR_RECS).map(([k, x]) => [k, x[0]]), 'corRecL') +
       '<p class="hint">' + (P.rec === 'muallim' ? 'Version d’enseignement, plus lente : celle que conseille le Moualim.' : 'Récitation suivie, un peu plus rapide.') + '</p></div>' +
