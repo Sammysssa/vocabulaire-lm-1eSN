@@ -91,7 +91,7 @@ function toast(msg){
 
 /* ---------- state ---------- */
 const state = {
-  words: [], perso: [], lexique: [], formes: {}, history: [], loaded: false, tab: 'review',
+  words: [], perso: [], lexique: [], formes: {}, sons: {}, history: [], loaded: false, tab: 'review',
   dir: lsGet(LS + 'dir') || 'both', scope: 'all',
   session: null, setup: null, settings: false, detailId: null, search: '',
   banner: '', confirmReset: false,
@@ -927,7 +927,7 @@ async function loadLexique(){
   let d = null;
   try { const r = await fetch('lexique.json', { cache: 'no-cache' }); if (r.ok){ d = await r.json(); lsSet(LS + 'lexique-cache', JSON.stringify(d)); } } catch(e){}
   if (!d) d = lsJson(LS + 'lexique-cache', {});
-  state.formes = d.formes || {};
+  state.formes = d.formes || {}; state.sons = d.sons || {};
   state.lexique = (d.mots || []).map((w, i) => Object.assign({ root: '', plural: '', example: '', note: '', audio: '', type: '', pres: '', presAudio: '', pluralAudio: '', frPast: '', frPres: '', frPlural: '', say: '', classe: '' }, w,
     { perso: true, week: 0, createdAt: i, pc: null, pr: null, added: '' }));
   Store.rebuild();
@@ -961,9 +961,9 @@ function motForms(w){
 }
 function motHtml(d, msg){
   const w = d.r ? wordById(d.r) || lexById(d.r) : null, mine = !!(w && w.perso && persoOn(w.id)), F = w && wordForms(w);
-  const son = w && [w.ar, w.pres, w.plural].includes(d.f) ? '' : sonDe(d.f);   /* la forme de base a déjà son bouton plus bas */
+  const son = sonDe(d.f), bas = !!w && [w.ar, w.pres, w.plural].includes(d.f);   /* la forme de base a déjà son bouton plus bas */
   return '<div class="ms-top"><div><p class="ms-f ar" id="msT" lang="ar" dir="rtl">' + esc(d.f) + '</p><p class="ms-s">' + arWrap(d.s || (w ? w.fr : '')) + '</p></div>' +
-      (son ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(son) + '" aria-label="Écouter ce mot">' + ICON.speaker + '</button>' : '') +
+      (son && !bas ? '<button type="button" class="icon-btn ms-son" data-action="lplay" data-src="' + esc(son) + '" aria-label="Écouter ce mot">' + ICON.speaker + '</button>' : '') +
       '<button type="button" class="icon-btn ms-x" data-action="mot-close" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     (d.n ? '<p class="ms-n">' + arWrap(d.n) + '</p>' : '') +
     (w ? '<div class="ms-base"><p class="ms-l">Forme de base : ' + arWrap(F ? frMain(w, F) : w.fr) + (w.root ? ', <span class="ms-rac">racine ' + arWrap(w.root) + '</span>' : '') + '</p><div class="ms-forms" dir="rtl">' + motForms(w) + '</div>' + (w.note ? '<p class="ms-n">' + arWrap(w.note) + '</p>' : '') + '</div>'
@@ -980,6 +980,8 @@ function motOuvrir(btn){
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'msT'); el.innerHTML = motHtml(d);
   document.body.appendChild(el); MOT.d = d; MOT.btn = btn; MOT.page = motPage();
   btn.classList.add('open'); el.focus({ preventScroll: true });
+  /* Le mot se dit tout de suite, sauf pendant une écoute suivie : elle ne doit pas s'interrompre. */
+  const son = sonDe(d.f); if (son && !ARL.box && !LEC.on) playSrc(son, el.querySelector('.ms-son'));
   const r = btn.getBoundingClientRect(), top = innerHeight - el.offsetHeight - 16;
   if (r.bottom > top) scrollBy({ top: r.bottom - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
@@ -1013,23 +1015,27 @@ function motTrouve(f, next){
   const m = motFormes(), al = /^ا?ل/.test(next || ''); f = f.normalize();
   return (al && (m.get(f.replace(/تِ$/, 'تْ')) || m.get(f.replace(/تُمُ$/, 'تُمْ')))) || m.get(f) || null;
 }
-/* Le son d'un texte affiché, s'il existe déjà ailleurs : mots, conjugaisons, phrases des leçons et du cours.
+/* Le son d'un texte affiché, s'il existe déjà ailleurs : mots, formes du lexique (sons), conjugaisons, phrases des leçons et du cours.
+   Un texte du livre apporte ses propres sons, chiffrés avec lui (motsSons).
    Sert aux formes touchées et aux phrases fabriquées par l'app. '' = pas de son. */
 let SONS = null;
+const sonCle = t => (t || '').normalize().replace(/للّٰه/g, 'للَّه').normalize();   /* le nom d'Allah s'écrit de deux façons */
 function sonDe(ar){
   if (!SONS || SONS.g !== state.grammar || SONS.of !== state.lexique || SONS.n !== state.words.length){
-    const m = new Map(), add = (t, a) => { t = (t || '').normalize(); if (t && a && !m.has(t)) m.set(t, a); };
+    const m = new Map(), add = (t, a) => { t = sonCle(t); if (t && a && !m.has(t)) m.set(t, a); };
     for (const w of state.words.concat(state.lexique)){ add(w.ar, w.audio); add(w.pres, w.presAudio); add(w.plural, w.pluralAudio); }
     for (const v of grammarVerbs()){
       for (const p of PERS){ const c = conjParts(v, p); if (c) add(c.base + c.end, conjAudio(v, p.id)); }
       if (presOk(v)) for (const P of PRES_P) if (presFr(v, P.id)) add(presForm(v, P.id), conjAudio(v, 'p' + (P.id === '2m' ? '3f' : P.id)));
     }
+    for (const f of Object.keys(state.sons)) add(f, state.sons[f]);
     const g = state.grammar || {};
     for (const x of (g.traduction && g.traduction.phrases) || []) add(x.ar, x.audio);
     for (const l of g.lessons || []) for (const b of l.blocks || []) if (b.type === 'svo') add((b.words || []).map(w => w.ar).join(' '), b.audio);
     SONS = { g: state.grammar, of: state.lexique, n: state.words.length, map: m };
   }
-  return SONS.map.get((ar || '').normalize()) || '';
+  const x = lecNow();
+  return (x && x.sonsMots && x.sonsMots[sonCle(ar)]) || SONS.map.get(sonCle(ar)) || '';
 }
 function motsPhrase(ar){ const W = ar.split(' '); return W.map((f, i) => { const x = motTrouve(f, W[i + 1]); return x ? motBtn({ f, r: x.r, s: x.s }) : esc(f); }).join(' '); }
 
@@ -3318,7 +3324,7 @@ function renderLesson(){
 }
 /* Un hadith à apprendre s'écoute d'un trait, ou ligne par ligne avec un silence pour répéter. Un seul lecteur, réutilisé :
    sur iPhone, un nouveau lecteur créé hors d'un toucher n'aurait pas le droit de démarrer. */
-const ARL_AIDE = 'Touche un mot pour voir son sens. « Répéter après » laisse un silence après chaque ligne.';
+const ARL_AIDE = 'Touche un mot pour l’entendre et voir son sens. « Répéter après » laisse un silence après chaque ligne.';
 const ARL = { au: null, box: null, lesson: '', mode: '', i: 0, wait: 0 };
 function arlStop(msg){
   clearTimeout(ARL.wait); const box = ARL.box, au = ARL.au; ARL.box = null; ARL.mode = '';
@@ -3849,6 +3855,8 @@ async function lecLoad(id){
     const buf = await lecOpenBytes(new Uint8Array(await r.arrayBuffer()), LEC.key), n = new DataView(buf).getUint32(0, true);
     const x = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
     x.urls = x.sons.map(([at, len]) => URL.createObjectURL(new Blob([new Uint8Array(buf, 4 + n + at, len)], { type: 'audio/mpeg' })));
+    x.sonsMots = {};
+    for (const [f, [at, len]] of Object.entries(x.motsSons || {})) x.sonsMots[sonCle(f)] = URL.createObjectURL(new Blob([new Uint8Array(buf, 4 + n + at, len)], { type: 'audio/mp4' }));
     LEC.data[id] = x;
   } catch (e) { LEC.error = navigator.onLine ? 'Le texte ne s’est pas ouvert. Réessaie dans un instant.' : 'Ce texte n’est pas encore sur ton téléphone : ouvre-le une fois avec une connexion.'; }
   LEC.busy = false; if (state.practice === 'lecture') render();
@@ -3904,7 +3912,7 @@ function renderLecture(){
       '<label class="check"><input type="checkbox" id="chronoRec"' + (s.opts.record ? ' checked' : '') + '> <span>M’enregistrer pour me réécouter<br><small class="hint">L’enregistrement reste sur ton téléphone et disparaît quand tu quittes la page.</small></span></label>' +
       '<button type="button" class="btn primary big" data-action="chrono-start">Démarrer</button>');
   } else if (tab === 'comprendre'){
-    body = '<p class="hint">Touche n’importe quel mot pour voir son sens. En bleu, le vocabulaire de la classe ; les autres, tu peux les ajouter à ta liste personnelle.</p>' + tools +
+    body = '<p class="hint">Touche n’importe quel mot pour l’entendre et voir son sens. En bleu, le vocabulaire de la classe ; les autres, tu peux les ajouter à ta liste personnelle.</p>' + tools +
       '<ol class="lec-list">' + x.phrases.map((f, i) => '<li data-i="' + i + '"><button type="button" class="icon-btn" data-action="lec-say" data-i="' + i + '" aria-label="Écouter la phrase ' + (i + 1) + '">' + ICON.speaker + '</button>' +
         '<div><p class="lec-ar ar" lang="ar" dir="rtl">' + lecWords(x, i, P, true) + '</p><p class="lec-fr">' + esc(f.fr) + '</p></div></li>').join('') + '</ol>' +
       ((x.notes || []).length ? '<h2 class="h2">À remarquer</h2><div class="lec-notes">' + x.notes.map(n => '<p><b>' + esc(n.t) + '</b>' + arWrap(n.x) + '</p>').join('') + '</div>' : '') +

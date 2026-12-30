@@ -5,6 +5,8 @@
 
    Chiffrer :   CODE=XXXXX-XXXXX node tools/lecture.mjs <dossier source> [<dossier source> …]
                 dossier source, hors du dépôt : texte.json (titre, phrases, notes) et p01.mp3, p02.mp3…, un son par phrase.
+                Facultatif : mots.json, { "forme telle qu'écrite dans le texte": "m01.mp4" }, le son des mots touchés qui n'en
+                ont pas ailleurs dans l'app. Ils sont chiffrés avec le texte.
                 Écrit lecture/<id>.bin et la liste lecture.json. Ensuite : node tools/empreintes.mjs
    Retrouver :  CODE=XXXXX-XXXXX node tools/lecture.mjs --ouvrir <id> <dossier de sortie>
    Changer le code : retrouver chaque texte avec l'ancien code, effacer lecture.json, rechiffrer avec le nouveau. */
@@ -29,12 +31,17 @@ if (args[0] === '--ouvrir') {
   const [, id, out] = args, buf = await open(await readFile(new URL('lecture/' + id + '.bin', root))), n = buf.readUInt32LE(0);
   const texte = JSON.parse(buf.subarray(4, 4 + n).toString()); await mkdir(out, { recursive: true });
   for (const [i, [a, l]] of texte.sons.entries()) await writeFile(join(out, 'p' + String(i + 1).padStart(2, '0') + '.mp3'), buf.subarray(4 + n + a, 4 + n + a + l));
-  delete texte.sons; await writeFile(join(out, 'texte.json'), JSON.stringify(texte, null, 1)); console.log(id + ' : ' + texte.phrases.length + ' phrases dans ' + out);
+  const mots = {}; let k = 0;
+  for (const [f, [a, l]] of Object.entries(texte.motsSons || {})) { const nom = 'm' + String(++k).padStart(2, '0') + '.mp4'; await writeFile(join(out, nom), buf.subarray(4 + n + a, 4 + n + a + l)); mots[f] = nom; }
+  if (k) await writeFile(join(out, 'mots.json'), JSON.stringify(mots, null, 1));
+  delete texte.sons; delete texte.motsSons; await writeFile(join(out, 'texte.json'), JSON.stringify(texte, null, 1)); console.log(id + ' : ' + texte.phrases.length + ' phrases dans ' + out);
 } else {
   await mkdir(new URL('lecture/', root), { recursive: true });
   for (const dir of args) {
     const texte = JSON.parse(await readFile(join(dir, 'texte.json'), 'utf8')), sons = []; let at = 0; texte.sons = [];
     for (let i = 0; i < texte.phrases.length; i++) { const s = await readFile(join(dir, 'p' + String(i + 1).padStart(2, '0') + '.mp3')); texte.sons.push([at, s.length]); at += s.length; sons.push(s); }
+    const mots = await readFile(join(dir, 'mots.json'), 'utf8').then(JSON.parse).catch(e => { if (e.code === 'ENOENT') return {}; throw e; }); texte.motsSons = {};
+    for (const [f, nom] of Object.entries(mots)) { const s = await readFile(join(dir, nom)); texte.motsSons[f] = [at, s.length]; at += s.length; sons.push(s); }
     const head = Buffer.from(JSON.stringify(texte)), len = Buffer.alloc(4); len.writeUInt32LE(head.length);
     const bin = await lock(Buffer.concat([len, head, ...sons]));
     await writeFile(new URL('lecture/' + texte.id + '.bin', root), bin);

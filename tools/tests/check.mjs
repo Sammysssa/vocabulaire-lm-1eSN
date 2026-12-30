@@ -63,7 +63,7 @@ page.on('pageerror', e => fail('erreur JS :', e.message));
 await page.route('**/app.js', async route => {
   const r = await route.fetch(); let body = await r.text();
   const i = body.lastIndexOf('})();');
-  body = body.slice(0, i) + 'window.__T = { state, buildGrammarPool, trMixed, trCourse, conjVerbs, conjugate, presForm, blankItems };\n' + body.slice(i);
+  body = body.slice(0, i) + 'window.__T = { state, sonDe, buildGrammarPool, trMixed, trCourse, conjVerbs, conjugate, presForm, blankItems };\n' + body.slice(i);
   await route.fulfill({ response: r, body });
 });
 await page.goto(`http://localhost:${port}/index.html`);
@@ -108,6 +108,7 @@ for (const tab of ['review', 'list', 'grammar', 'reader', 'stats']){ await page.
 await page.click('.tabs button[data-tab="grammar"]');
 // Pas de case muette (demande de Sammy, 29 décembre) : chaque mot, case de tableau, signe ou phrase d'une leçon s'écoute.
 const muettes = async ou => { for (const x of await page.evaluate(() => [...document.querySelectorAll('.conj-cell, .pt-cell, .sign, .svo, .arline, .lesson-rows li')].filter(e => e.innerText.trim() && !e.matches('[data-src]') && !e.querySelector('[data-src], [data-action="speak"]')).map(e => e.innerText.replace(/\s+/g, ' ').slice(0, 60)))) fail('case sans son :', ou, x); };
+for (const f of await page.evaluate(() => window.__T.state.grammar.lessons.flatMap(l => l.blocks || []).filter(b => b.type === 'arlines').flatMap(b => b.lines).flatMap(l => l.mots || []).map(m => m[0]).filter(f => !window.__T.sonDe(f)))) fail('mot à toucher sans son (lexique.json, sons) :', f);
 for (const w of words.words.concat(lexique.mots)){ if (!w.audio) fail('mot sans son :', w.id); if (w.plural && !w.pluralAudio) fail('pluriel sans son :', w.id); if (w.pres && !w.presAudio && !((grammar.conjugueur.audio[w.id] || {}).p3m)) fail('présent sans son :', w.id); }
 await clickIf('[data-action="opt"][data-name="gsection"][data-value="conjugaison"]');
 for (const id of res.verbs){

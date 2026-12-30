@@ -48,7 +48,8 @@ Côté code :
 
 Demande de Sammy (29 décembre) : partout où il y a une traduction, toucher un mot donne son sens, et on peut l'ajouter à une liste **à soi**.
 
-- `motBtn({ f, r, s, n, b }, html, cls)` rend un mot touchable (`f` forme, `r` fiche, `s` sens ici, `n` remarque, `b` base) ; `motOuvrir` ouvre la fiche en bas de l'écran (`#motSheet`), fermée par la croix, Échap, un toucher ailleurs ou un changement de page.
+- `motBtn({ f, r, s, n, b }, html, cls)` rend un mot touchable (`f` forme, `r` fiche, `s` sens ici, `n` remarque, `b` base) ; `motOuvrir` ouvre la fiche en bas de l'écran (`#motSheet`), fermée par la croix, Échap, un toucher ailleurs ou un changement de page. Le mot **se dit tout de suite** (demande de Sammy, 30 décembre), sauf pendant une écoute suivie, pour ne pas la couper.
+- Le son d'une forme : `sonDe(forme)` cherche dans les mots, les conjugaisons, les phrases, puis `lexique.json` → `sons` ; un texte du livre apporte les siens, chiffrés avec lui (`motsSons`).
 - `motTrouve(forme, suivante)` reconnaît une forme conjuguée ou déclinée sans rien écrire dans les données ; à défaut, `lexique.json` → `formes`.
 - Où : lignes d'`arlines`, « Comprendre » des textes du livre, phrases des leçons (`svo`), corrections de traduction. **Pas le Coran** : l'app n'en a pas la traduction, et un sens mot à mot demande une source sûre.
 - Un mot de la classe n'est jamais ajoutable : la fiche renvoie à sa semaine.
