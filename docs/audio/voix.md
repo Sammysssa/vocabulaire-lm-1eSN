@@ -22,7 +22,7 @@ Pour les phrases et les formes conjuguées, `tools/best_of.py` fait plusieurs pr
 
 ## Voyelles longues et brèves
 
-Sammy, 27 décembre : on n'entend pas la différence entre une voyelle prolongée et une autre. La mesure lui donne raison, y compris pour les sons de l'app : une longue y dure souvent 100 à 150 ms, une brève 70 ms. `tools/podcast/longueurs.py` corrige cela sans réenregistrer (voir `docs/audio/podcast.md`). Appliqué au podcast le 27 décembre, à l'app le 30 (en attente d'écoute, voir `docs/suivi/etat.md`).
+Sammy, 27 décembre : on n'entend pas la différence entre une voyelle prolongée et une autre. La mesure lui donne raison, y compris pour les sons de l'app : une longue y dure souvent 100 à 150 ms, une brève 70 ms. `tools/podcast/longueurs.py` corrige cela sans réenregistrer (voir `docs/audio/podcast.md`). Appliqué au podcast le 27 décembre, à l'app le 30 (1.24.1), après écoute de Sammy.
 
 - 182 mots et phrases (199 fichiers) : 94 repris du podcast, 88 réglés depuis le son de l'app. Longue médiane : 150 ms avant, 320 ms après.
 - Quand le réglage complet abîmait un son, deux variantes ont souvent mieux marché : étirer seulement les voyelles longues, ou ralentir tout le mot (1,3 à 1,6).
@@ -34,6 +34,6 @@ Sammy, 27 décembre : on n'entend pas la différence entre une voyelle prolongé
 
 Whisper écrit sans voyelles : il ne voit pas si كَتَبْتَ est dit « katabta » ou « katabt ». `node tools/silma/fins.mjs <prises.json>` s'en charge avec le modèle de « Réciter » : ce qui est entendu, l'écart avec une autre voyelle, l'écart avec aucune voyelle, et la meilleure prise.
 
-- Mesuré le 26 décembre sur les sons du podcast : une vingtaine de sons de l'app ont une fin faible ou peu nette, dont كَتَبَ, جَلَسْتَ, جَلَسْتُ, كِتَابُكِ, سَجَدْتِ, مَاتَ, أُمٌّ, دَارٌ, كَسَرْتُ et la phrase أَكَلَ التَّاجِرُ الدَّجَاجَةَ. De nouvelles prises (`--k0 1 --takes 2`) sont nettement meilleures. Elles servent dans le podcast, **pas encore dans l'app** (question posée à Sammy).
+- Mesuré le 26 décembre sur les sons du podcast : une vingtaine de sons de l'app ont une fin faible ou peu nette, dont كَتَبَ, جَلَسْتَ, جَلَسْتُ, كِتَابُكِ, سَجَدْتِ, مَاتَ, أُمٌّ, دَارٌ, كَسَرْتُ et la phrase أَكَلَ التَّاجِرُ الدَّجَاجَةَ. De nouvelles prises (`--k0 1 --takes 2`) sont nettement meilleures. Elles servent dans le podcast, et dans l'app depuis la 1.24.1.
 - Limite : ce modèle s'attend à une pause en fin de mot. Il classe bien les prises entre elles, mais une note faible ne prouve pas à elle seule qu'un son est faux, surtout pour un tanwîn.
 - **Vérifier après l'encodage, pas seulement avant** (29 décembre) : `loudnorm` et `silenceremove` (dans `pick.py`) rognaient des voyelles finales faibles et le « n » du tanwîn, dont celui de فِي حِجْرٍ. Pour les sons du hadith et du lexique : gain fixe, coupe à 52 dB sous la crête, 50 ms gardées après la fin. Refaire passer les `.mp4` dans `fins.mjs`.
