@@ -73,5 +73,15 @@ ok(await nb('.perso-week .row') === (CODE ? 3 : 2), 'mot retiré');
 await p.evaluate(() => window.__cloud({ type: 'progress', progress: { 'l-bayt': { p: { due: 0, last: Date.now(), on: 1, src: 'test' } }, 'l-an': { p: { due: 0, last: Date.now() + 5, on: 0 } } }, resetAt: 0, profile: null })); await p.waitForTimeout(300);
 await p.click('.tabs [data-tab=review]'); await p.click('.tabs [data-tab=list]'); const ids = await p.evaluate(() => [...document.querySelectorAll('.perso-week .row')].map(x => x.dataset.id));
 ok(ids.includes('l-bayt') && !ids.includes('l-an'), 'un ajout et un retrait faits sur un autre appareil arrivent ici : ' + ids.join(', '));
+console.log('Coran : comprendre');
+for (const h of ['fatiha', 'nas', 'naba-1']){ await aller('comprendre-' + h); await p.waitForSelector('.lec-ar.cor .mot'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), h + ' : rien ne déborde'); await vue('coran-' + h, true); }
+await aller('comprendre-fatiha'); const auCoran = i => p.locator('.lec-list li:nth-child(5) .mot').nth(i);      /* par position : jamais de verset tapé à la main */
+await auCoran(1).click(); await p.waitForSelector('#motSheet'); ok(/nous adorons/.test(await texte('.ms-s')) && /adorer/.test(await texte('.ms-base')), 'sens ici et forme de base'); await p.waitForTimeout(250); await vue('coran-mot');
+await p.click('[data-action=mot-add]'); ok(await nb('.lec-ar .mot.mine') === 1, 'ajouté depuis la sourate');
+await auCoran(0).click(); ok(!(await nb('[data-action=mot-add]')), 'un mot sans fiche montre seulement son sens'); await p.keyboard.press('Escape');
+await p.click('.lec-list li:nth-child(4) .mot >> nth=1'); ok(/Vocabulaire de la classe/.test(await texte('#motSheet')), 'un mot de la classe est reconnu');
+await p.click('[data-name=cortab][data-value=ecouter]'); await p.waitForTimeout(200); ok(!(await nb('#motSheet')) && await nb('.cor-text .ay') === 7, 'changer d’onglet ferme la fiche, « Écouter » est intact');
+await p.click('.tabs [data-tab=list]'); await p.click('[data-week=perso]'); await p.click('.row[data-id=l-abada]'); ok(/Sourate Al-Fâtiha/.test(await texte('.perso-box')), 'la fiche dit de quelle sourate vient le mot'); await vue('coran-fiche', true);
+await aller('grammaire-waqf'); await p.waitForSelector('.sign-verse mark .mot'); await p.click('.sign-verse mark .mot'); ok(await nb('#motSheet') === 1, 'les versets des signes d’arrêt se touchent aussi'); await p.keyboard.press('Escape'); await vue('signes', true);
 ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne déborde'); ok(!err.length, 'aucune erreur ' + err.join(' ; '));
 await nav.close(); srv.close(); console.log(rate ? rate + ' point(s) à corriger.' : 'Tout est bon.'); process.exit(rate ? 1 : 0);

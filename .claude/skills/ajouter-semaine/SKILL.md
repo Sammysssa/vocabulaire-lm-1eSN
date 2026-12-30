@@ -24,7 +24,7 @@ Chaque semaine, il envoie le contenu du cours : photos du cahier ou du livre, di
    - un texte à savoir par cœur : bloc `arlines` avec `listen`, un `audio` par ligne et les `mots` à toucher ; les mots hors programme vont dans `lexique.json` (voir `docs/contenu/formats.md`) ;
    - liste `retenir` avec le numéro de `week` (elle sert aussi à la feuille blanche) ;
    - `rules` : questions sur les règles (`lesson`, `q`, `a`, `wrong`, `why`, `ar`, `num` pour le passé).
-5. **`devoirs.json`** : nouvel `id`, date `pour` (le lundi suivant, 19 h) et `items`. **Pour chaque passage du Coran donné en devoir** : l'ajouter avec `tools/coran.mjs`, puis mettre le lien `#coran-<id>` (il apparaît alors dans « À préparer »).
+5. **`devoirs.json`** : nouvel `id`, date `pour` (le lundi suivant, 19 h) et `items`. **Pour chaque passage du Coran donné en devoir** : l'ajouter avec `tools/coran.mjs`, puis la traduction et le sens des mots avec `tools/traduire.mjs`, puis les fiches des mots nouveaux (`docs/pratique/coran.md`), puis mettre le lien `#coran-<id>` (il apparaît alors dans « À préparer »).
 6. **Audio** (voir `docs/audio/voix.md`). Chaque chemin `audio/...` cité dans les JSON doit exister.
 7. **Version** : augmenter `APP_VERSION` (`app.js`) et `VERSION` (`sw.js`) ; ajouter tout nouveau fichier à `SHELL_FILES` ; lancer `node tools/empreintes.mjs` (réécrit `assets.json`, sinon un son corrigé n'est pas repris par les téléphones).
 8. **Vérifier** :

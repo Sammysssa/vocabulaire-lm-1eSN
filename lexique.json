@@ -391,6 +391,582 @@
    "root": "ل ب س",
    "added": "2026-12-29T09:00:00+01:00",
    "audio": "audio/l-libas.mp4"
+  },
+  {
+   "id": "l-ism",
+   "ar": "اِسْمٌ",
+   "fr": "un nom",
+   "type": "nom",
+   "root": "س م و",
+   "note": "Dans بِسْمِ, le alif du début ne s’écrit pas.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-ism.mp4"
+  },
+  {
+   "id": "l-rahman",
+   "ar": "الرَّحْمٰنُ",
+   "fr": "le Tout Miséricordieux",
+   "type": "nom",
+   "root": "ر ح م",
+   "note": "Un des noms d’Allah. Même racine que الرَّحِيمُ.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-rahman.mp4"
+  },
+  {
+   "id": "l-rahim",
+   "ar": "الرَّحِيمُ",
+   "fr": "le Très Miséricordieux",
+   "type": "nom",
+   "root": "ر ح م",
+   "note": "Un des noms d’Allah. Même racine que الرَّحْمٰنُ.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-rahim.mp4"
+  },
+  {
+   "id": "l-hamd",
+   "ar": "الْحَمْدُ",
+   "fr": "la louange",
+   "type": "nom",
+   "root": "ح م د",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-hamd.mp4"
+  },
+  {
+   "id": "l-rabb",
+   "ar": "رَبٌّ",
+   "fr": "un seigneur",
+   "type": "nom",
+   "root": "ر ب ب",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-rabb.mp4"
+  },
+  {
+   "id": "l-alam",
+   "ar": "عَالَمٌ",
+   "plural": "عَالَمُونَ",
+   "fr": "un monde",
+   "frPlural": "des mondes",
+   "type": "nom",
+   "root": "ع ل م",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-alam.mp4",
+   "pluralAudio": "audio/l-alam-pl.mp4"
+  },
+  {
+   "id": "l-malik",
+   "ar": "مَالِكٌ",
+   "fr": "un possesseur, un maître",
+   "type": "nom",
+   "root": "م ل ك",
+   "note": "À ne pas confondre avec مَلِكٌ (sans voyelle longue), un roi.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-malik.mp4"
+  },
+  {
+   "id": "l-din",
+   "ar": "دِينٌ",
+   "fr": "une religion",
+   "type": "nom",
+   "root": "د ي ن",
+   "note": "Dans يَوْمُ الدِّينِ, le mot a un autre sens : la rétribution, quand chacun reçoit selon ses actes.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-din.mp4"
+  },
+  {
+   "id": "l-abada",
+   "ar": "عَبَدَ",
+   "pres": "يَعْبُدُ",
+   "fr": "adorer",
+   "frPast": "il a adoré",
+   "frPres": "il adore",
+   "type": "verbe",
+   "root": "ع ب د",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-abada.mp4",
+   "presAudio": "audio/l-abada-pres.mp4"
+  },
+  {
+   "id": "l-istaana",
+   "ar": "اِسْتَعَانَ",
+   "pres": "يَسْتَعِينُ",
+   "fr": "demander de l’aide",
+   "frPast": "il a demandé de l’aide",
+   "frPres": "il demande de l’aide",
+   "type": "verbe",
+   "root": "ع و ن",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-istaana.mp4",
+   "presAudio": "audio/l-istaana-pres.mp4"
+  },
+  {
+   "id": "l-hada",
+   "ar": "هَدَى",
+   "pres": "يَهْدِي",
+   "fr": "guider",
+   "frPast": "il a guidé",
+   "frPres": "il guide",
+   "type": "verbe",
+   "root": "ه د ي",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-hada.mp4",
+   "presAudio": "audio/l-hada-pres.mp4"
+  },
+  {
+   "id": "l-sirat",
+   "ar": "صِرَاطٌ",
+   "fr": "un chemin, une voie",
+   "type": "nom",
+   "root": "ص ر ط",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-sirat.mp4"
+  },
+  {
+   "id": "l-mustaqim",
+   "ar": "مُسْتَقِيمٌ",
+   "fr": "droit",
+   "type": "adjectif",
+   "root": "ق و م",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-mustaqim.mp4"
+  },
+  {
+   "id": "l-alladhi",
+   "ar": "الَّذِي",
+   "fr": "celui qui",
+   "type": "outil",
+   "note": "Au pluriel : الَّذِينَ, ceux qui.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-alladhi.mp4"
+  },
+  {
+   "id": "l-anama",
+   "ar": "أَنْعَمَ",
+   "pres": "يُنْعِمُ",
+   "fr": "combler de bienfaits",
+   "frPast": "il a comblé de bienfaits",
+   "frPres": "il comble de bienfaits",
+   "type": "verbe",
+   "root": "ن ع م",
+   "note": "Avec عَلَى devant la personne qui reçoit.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-anama.mp4",
+   "presAudio": "audio/l-anama-pres.mp4"
+  },
+  {
+   "id": "l-ala",
+   "ar": "عَلَى",
+   "fr": "sur",
+   "type": "outil",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-ala.mp4",
+   "note": "Le nom qui suit prend une kasra."
+  },
+  {
+   "id": "l-ghayr",
+   "ar": "غَيْرُ",
+   "fr": "autre que, pas",
+   "type": "outil",
+   "root": "غ ي ر",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-ghayr.mp4"
+  },
+  {
+   "id": "l-maghdub",
+   "ar": "مَغْضُوبٌ عَلَيْهِ",
+   "fr": "qui a attiré la colère sur lui",
+   "type": "adjectif",
+   "root": "غ ض ب",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-maghdub.mp4"
+  },
+  {
+   "id": "l-dall",
+   "ar": "ضَالٌّ",
+   "fr": "égaré",
+   "type": "adjectif",
+   "root": "ض ل ل",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-dall.mp4"
+  },
+  {
+   "id": "l-qala",
+   "ar": "قَالَ",
+   "pres": "يَقُولُ",
+   "fr": "dire",
+   "frPast": "il a dit",
+   "frPres": "il dit",
+   "type": "verbe",
+   "root": "ق و ل",
+   "note": "L’ordre est قُلْ, dis !",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-qala.mp4",
+   "presAudio": "audio/l-qala-pres.mp4"
+  },
+  {
+   "id": "l-adha",
+   "ar": "عَاذَ",
+   "pres": "يَعُوذُ",
+   "fr": "chercher refuge",
+   "frPast": "il a cherché refuge",
+   "frPres": "il cherche refuge",
+   "type": "verbe",
+   "root": "ع و ذ",
+   "note": "Avec بِ devant celui dont on demande la protection : أَعُوذُ بِاللَّهِ.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-adha.mp4",
+   "presAudio": "audio/l-adha-pres.mp4"
+  },
+  {
+   "id": "l-nas",
+   "ar": "النَّاسُ",
+   "fr": "les gens, les hommes",
+   "type": "nom",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-nas.mp4"
+  },
+  {
+   "id": "l-malik-roi",
+   "ar": "مَلِكٌ",
+   "fr": "un roi",
+   "type": "nom",
+   "root": "م ل ك",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-malik-roi.mp4"
+  },
+  {
+   "id": "l-sharr",
+   "ar": "شَرٌّ",
+   "fr": "un mal",
+   "type": "nom",
+   "root": "ش ر ر",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-sharr.mp4"
+  },
+  {
+   "id": "l-waswas",
+   "ar": "وَسْوَاسٌ",
+   "fr": "celui qui souffle le mal",
+   "type": "nom",
+   "root": "و س و س",
+   "note": "Même racine que وَسْوَسَ.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-waswas.mp4"
+  },
+  {
+   "id": "l-waswasa",
+   "ar": "وَسْوَسَ",
+   "pres": "يُوَسْوِسُ",
+   "fr": "souffler de mauvaises pensées",
+   "frPast": "il a soufflé de mauvaises pensées",
+   "frPres": "il souffle de mauvaises pensées",
+   "type": "verbe",
+   "root": "و س و س",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-waswasa.mp4",
+   "presAudio": "audio/l-waswasa-pres.mp4"
+  },
+  {
+   "id": "l-khannas",
+   "ar": "خَنَّاسٌ",
+   "fr": "qui se dérobe sans cesse",
+   "type": "adjectif",
+   "root": "خ ن س",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-khannas.mp4"
+  },
+  {
+   "id": "l-sadr",
+   "ar": "صَدْرٌ",
+   "plural": "صُدُورٌ",
+   "fr": "une poitrine",
+   "frPlural": "des poitrines",
+   "type": "nom",
+   "root": "ص د ر",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-sadr.mp4",
+   "pluralAudio": "audio/l-sadr-pl.mp4"
+  },
+  {
+   "id": "l-jinna",
+   "ar": "جِنَّةٌ",
+   "fr": "des djinns",
+   "type": "nom",
+   "root": "ج ن ن",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-jinna.mp4"
+  },
+  {
+   "id": "l-tasaala",
+   "ar": "تَسَاءَلَ",
+   "pres": "يَتَسَاءَلُ",
+   "fr": "s’interroger",
+   "frPast": "il s’est interrogé",
+   "frPres": "il s’interroge",
+   "type": "verbe",
+   "root": "س أ ل",
+   "note": "Au pluriel, souvent : se demander les uns aux autres.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-tasaala.mp4",
+   "presAudio": "audio/l-tasaala-pres.mp4"
+  },
+  {
+   "id": "l-an-sujet",
+   "ar": "عَنْ",
+   "fr": "au sujet de, de",
+   "type": "outil",
+   "note": "Le nom qui suit prend une kasra. Devant ال : عَنِ. Et عَمَّ vient de عَنْ et مَا : au sujet de quoi ?",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-an-sujet.mp4"
+  },
+  {
+   "id": "l-naba",
+   "ar": "نَبَأٌ",
+   "fr": "une nouvelle importante",
+   "type": "nom",
+   "root": "ن ب أ",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-naba.mp4"
+  },
+  {
+   "id": "l-azim",
+   "ar": "عَظِيمٌ",
+   "fr": "immense",
+   "type": "adjectif",
+   "root": "ع ظ م",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-azim.mp4"
+  },
+  {
+   "id": "l-hum",
+   "ar": "هُمْ",
+   "fr": "ils, eux",
+   "type": "outil",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-hum.mp4"
+  },
+  {
+   "id": "l-mukhtalif",
+   "ar": "مُخْتَلِفٌ",
+   "fr": "en désaccord, différent",
+   "type": "adjectif",
+   "root": "خ ل ف",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-mukhtalif.mp4"
+  },
+  {
+   "id": "l-kalla",
+   "ar": "كَلَّا",
+   "fr": "non, pas du tout",
+   "type": "outil",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-kalla.mp4"
+  },
+  {
+   "id": "l-alima",
+   "ar": "عَلِمَ",
+   "pres": "يَعْلَمُ",
+   "fr": "savoir",
+   "frPast": "il a su",
+   "frPres": "il sait",
+   "type": "verbe",
+   "root": "ع ل م",
+   "note": "سَـ devant le présent indique le futur : سَيَعْلَمُ, il saura.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-alima.mp4",
+   "presAudio": "audio/l-alima-pres.mp4"
+  },
+  {
+   "id": "l-thumma",
+   "ar": "ثُمَّ",
+   "fr": "puis, ensuite",
+   "type": "outil",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-thumma.mp4"
+  },
+  {
+   "id": "l-lam",
+   "ar": "لَمْ",
+   "fr": "ne… pas (dans le passé)",
+   "type": "outil",
+   "note": "Suivi du présent, il parle du passé : لَمْ يَكْتُبْ, il n’a pas écrit. أَلَمْ est la question : est-ce que… ne… pas ?",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-lam.mp4"
+  },
+  {
+   "id": "l-jaala",
+   "ar": "جَعَلَ",
+   "pres": "يَجْعَلُ",
+   "fr": "faire, faire devenir",
+   "frPast": "il a fait",
+   "frPres": "il fait",
+   "type": "verbe",
+   "root": "ج ع ل",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-jaala.mp4",
+   "presAudio": "audio/l-jaala-pres.mp4"
+  },
+  {
+   "id": "l-ard",
+   "ar": "أَرْضٌ",
+   "fr": "une terre",
+   "type": "nom",
+   "root": "أ ر ض",
+   "note": "Mot féminin.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-ard.mp4"
+  },
+  {
+   "id": "l-mihad",
+   "ar": "مِهَادٌ",
+   "fr": "un lit, une couche",
+   "type": "nom",
+   "root": "م ه د",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-mihad.mp4"
+  },
+  {
+   "id": "l-jabal",
+   "ar": "جَبَلٌ",
+   "plural": "جِبَالٌ",
+   "fr": "une montagne",
+   "frPlural": "des montagnes",
+   "type": "nom",
+   "root": "ج ب ل",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-jabal.mp4",
+   "pluralAudio": "audio/l-jabal-pl.mp4"
+  },
+  {
+   "id": "l-watad",
+   "ar": "وَتَدٌ",
+   "plural": "أَوْتَادٌ",
+   "fr": "un piquet",
+   "frPlural": "des piquets",
+   "type": "nom",
+   "root": "و ت د",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-watad.mp4",
+   "pluralAudio": "audio/l-watad-pl.mp4"
+  },
+  {
+   "id": "l-khalaqa",
+   "ar": "خَلَقَ",
+   "pres": "يَخْلُقُ",
+   "fr": "créer",
+   "frPast": "il a créé",
+   "frPres": "il crée",
+   "type": "verbe",
+   "root": "خ ل ق",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-khalaqa.mp4",
+   "presAudio": "audio/l-khalaqa-pres.mp4"
+  },
+  {
+   "id": "l-nawm",
+   "ar": "نَوْمٌ",
+   "fr": "un sommeil",
+   "type": "nom",
+   "root": "ن و م",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-nawm.mp4"
+  },
+  {
+   "id": "l-subat",
+   "ar": "سُبَاتٌ",
+   "fr": "un repos",
+   "type": "nom",
+   "root": "س ب ت",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-subat.mp4"
+  },
+  {
+   "id": "l-layl",
+   "ar": "اللَّيْلُ",
+   "fr": "la nuit",
+   "type": "nom",
+   "root": "ل ي ل",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-layl.mp4"
+  },
+  {
+   "id": "l-nahar",
+   "ar": "النَّهَارُ",
+   "fr": "le jour (le contraire de la nuit)",
+   "type": "nom",
+   "root": "ن ه ر",
+   "note": "Un jour de 24 heures se dit يَوْمٌ.",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-nahar.mp4"
+  },
+  {
+   "id": "l-maash",
+   "ar": "مَعَاشٌ",
+   "fr": "un moyen de vivre",
+   "type": "nom",
+   "root": "ع ي ش",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-maash.mp4"
+  },
+  {
+   "id": "l-bana",
+   "ar": "بَنَى",
+   "pres": "يَبْنِي",
+   "fr": "construire",
+   "frPast": "il a construit",
+   "frPres": "il construit",
+   "type": "verbe",
+   "root": "ب ن ي",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-bana.mp4",
+   "presAudio": "audio/l-bana-pres.mp4"
+  },
+  {
+   "id": "l-fawqa",
+   "ar": "فَوْقَ",
+   "fr": "au-dessus de",
+   "type": "outil",
+   "root": "ف و ق",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-fawqa.mp4"
+  },
+  {
+   "id": "l-saba",
+   "ar": "سَبْعٌ",
+   "fr": "sept",
+   "type": "nom",
+   "root": "س ب ع",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-saba.mp4"
+  },
+  {
+   "id": "l-shadid",
+   "ar": "شَدِيدٌ",
+   "plural": "شِدَادٌ",
+   "fr": "fort, solide",
+   "frPlural": "forts, solides",
+   "type": "adjectif",
+   "root": "ش د د",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-shadid.mp4",
+   "pluralAudio": "audio/l-shadid-pl.mp4"
+  },
+  {
+   "id": "l-siraj",
+   "ar": "سِرَاجٌ",
+   "fr": "une lampe",
+   "type": "nom",
+   "root": "س ر ج",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-siraj.mp4"
+  },
+  {
+   "id": "l-wahhaj",
+   "ar": "وَهَّاجٌ",
+   "fr": "très brillant, ardent",
+   "type": "adjectif",
+   "root": "و ه ج",
+   "added": "2026-12-30T17:00:00+01:00",
+   "audio": "audio/l-wahhaj.mp4"
   }
  ]
 }

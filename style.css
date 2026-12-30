@@ -914,6 +914,12 @@ main:has(.lec-dock) ~ .update-bar{ bottom:calc(160px + env(safe-area-inset-botto
 .cor-range > :nth-child(4){ grid-column:5; }
 .cor-range .btn{ min-height:44px; padding:0; font-size:20px; }
 section.stack .cor-tools{ grid-template-columns:1fr auto; }
+.ms-f.cor, .lec-ar.cor{ font-family:'KFGQPC Hafs', serif; }
+.lec-ar.cor{ line-height:2.1; } .lec-ar.cor .no{ color:var(--ink); white-space:nowrap; }
+.cor-note{ margin:2px 0 0; font-size:14px; color:var(--muted); }
+.cor-note summary{ cursor:pointer; padding:10px 0; font-weight:600; } .cor-note p{ margin:0 0 6px; }
+section.stack .cor-taille{ display:flex; justify-content:flex-end; }
+.sign-verse mark .mot{ border-bottom-color:currentColor; }
 .cor-li{ font-size:24px; color:var(--ink); white-space:nowrap; }
 #corTune .check{ margin-top:14px; }
 

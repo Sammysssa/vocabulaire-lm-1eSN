@@ -50,7 +50,7 @@ Demande de Sammy (29 décembre) : partout où il y a une traduction, toucher un 
 
 - `motBtn({ f, r, s, n, b }, html, cls)` rend un mot touchable (`f` forme, `r` fiche, `s` sens ici, `n` remarque, `b` base) ; `motOuvrir` ouvre la fiche en bas de l'écran (`#motSheet`), fermée par la croix, Échap, un toucher ailleurs ou un changement de page.
 - `motTrouve(forme, suivante)` reconnaît une forme conjuguée ou déclinée sans rien écrire dans les données ; à défaut, `lexique.json` → `formes`.
-- Où : lignes d'`arlines`, « Comprendre » des textes du livre, phrases des leçons (`svo`), corrections de traduction. **Pas le Coran** : l'app n'en a pas la traduction, et un sens mot à mot demande une source sûre.
+- Où : lignes d'`arlines`, « Comprendre » des textes du livre, phrases des leçons (`svo`), corrections de traduction, et depuis la 1.28 les versets (« Comprendre » des sourates, exemples des signes d'arrêt) : voir `docs/pratique/coran.md`.
 - Un mot de la classe n'est jamais ajoutable : la fiche renvoie à sa semaine.
 - Liste personnelle : `state.perso`, `persoSet(id, oui, d'où)`. Étiquette violette en pointillé « Mot perso, bonus » sur la carte, la fiche et la liste ; puce « Perso » en haut de Mots. Dans la révision du jour, 3 mots personnels nouveaux au plus, **en plus** de ceux de la classe ; absents de l'examen et du défilement sauf si l'élève choisit « Ma liste personnelle » ; **aucun point au classement**.
 - Test : `node tools/tests/mots.mjs`.

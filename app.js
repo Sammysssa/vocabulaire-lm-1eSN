@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.28.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -941,9 +941,10 @@ function weekLabel(w){ return w.perso ? PERSO_CHIP : 'Semaine ' + weekOf(w); }
 
 /* ---- toucher un mot ----
    Partout où une phrase est traduite (hadith, textes du livre, phrases des leçons, correction d'une traduction), chaque mot est un
-   bouton. d : { f: le mot tel qu'écrit, r: son identifiant (words.json ou lexique.json), s: son sens ici, n: remarque, b: forme de base }. */
+   bouton. d : { f: le mot tel qu'écrit, r: son identifiant (words.json ou lexique.json), s: son sens ici, n: remarque, b: forme de base,
+   q: 1 pour un mot du Coran : police du mushaf, et jamais dit par la voix de synthèse }. */
 const MOT = { d: null, btn: null, page: '' };
-function motPage(){ return [state.tab, state.practice, state.lessonId, state.detailId, state.settings, state.setup, LEC.id, LEC.tab, state.session ? state.session.kind + state.session.idx : ''].join('|'); }
+function motPage(){ return [state.tab, state.practice, state.lessonId, state.detailId, state.settings, state.setup, LEC.id, LEC.tab, COR.id, COR.tab, state.session ? state.session.kind + state.session.idx : ''].join('|'); }
 function isClassWord(id){ return !!id && state.words.some(w => w.id === id); }
 function motBtn(d, html, cls){
   return '<button type="button" class="mot' + (cls ? ' ' + cls : '') + (d.r && persoOn(d.r) ? ' mine' : '') + '" data-action="mot" data-mot="' + esc(JSON.stringify(d)) + '">' + (html || esc(d.f)) + '</button>';
@@ -951,6 +952,7 @@ function motBtn(d, html, cls){
 function motSource(){
   const l = state.lessonId && grammarLessons().find(x => x.id === state.lessonId); if (l) return l.title;
   const x = lecNow(); if (x) return lecTitle(x);
+  const p = corNow(); if (p) return 'Sourate ' + p.nom;
   return state.session && state.session.kind === 'translation' ? 'une phrase à traduire' : '';
 }
 function motForms(w){
@@ -961,8 +963,8 @@ function motForms(w){
 }
 function motHtml(d, msg){
   const w = d.r ? wordById(d.r) || lexById(d.r) : null, mine = !!(w && w.perso && persoOn(w.id)), F = w && wordForms(w);
-  const son = w && [w.ar, w.pres, w.plural].includes(d.f) ? '' : sonDe(d.f);   /* la forme de base a déjà son bouton plus bas */
-  return '<div class="ms-top"><div><p class="ms-f ar" id="msT" lang="ar" dir="rtl">' + esc(d.f) + '</p><p class="ms-s">' + arWrap(d.s || (w ? w.fr : '')) + '</p></div>' +
+  const son = d.q || w && [w.ar, w.pres, w.plural].includes(d.f) ? '' : sonDe(d.f);   /* la forme de base a déjà son bouton plus bas */
+  return '<div class="ms-top"><div><p class="ms-f ar' + (d.q ? ' cor' : '') + '" id="msT" lang="ar" dir="rtl">' + esc(d.f) + '</p><p class="ms-s">' + arWrap(d.s || (w ? w.fr : '')) + '</p></div>' +
       (son ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(son) + '" aria-label="Écouter ce mot">' + ICON.speaker + '</button>' : '') +
       '<button type="button" class="icon-btn ms-x" data-action="mot-close" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     (d.n ? '<p class="ms-n">' + arWrap(d.n) + '</p>' : '') +
@@ -2114,7 +2116,7 @@ function renderListItems(){
       (perso && !q ? '<p class="hint">En bonus, pour toi seul : la classe n’a pas ces mots à apprendre.</p>' : '') +
       '<ul class="rows">' + items.map(row).join('') + '</ul></section>';
   }
-  if (!q && !state.perso.length) html += '<p class="hint perso-tip">Dans un texte du livre, un hadith ou une phrase de leçon, touche un mot : tu vois son sens, et tu peux l’ajouter à ta liste personnelle.</p>';
+  if (!q && !state.perso.length) html += '<p class="hint perso-tip">Dans un texte du livre, une sourate, un hadith ou une phrase de leçon, touche un mot : tu vois son sens, et tu peux l’ajouter à ta liste personnelle.</p>';
   box.innerHTML = shown ? html : '<p class="muted">Aucun mot ne correspond à « ' + esc(state.search.trim()) + ' ».</p>';
   applyDyn(box);
 }
@@ -3225,7 +3227,7 @@ function lessonBlock(b){
     '<div class="sign sign-' + esc(s.tone || 'info') + '"><span class="sign-mark ar" lang="ar" dir="rtl" aria-hidden="true">' + esc(s.mark) + '</span>' +
     '<span class="sign-text"><b>' + arWrap(s.name) + '</b>' + (s.ar ? '<span class="ar sign-ar" lang="ar" dir="rtl">' + esc(s.ar) + '</span>' : '') +
     '<span class="sign-fr">' + arWrap(s.fr || '') + '</span></span>' +
-    (s.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(s.audio) + '" aria-label="Écouter le nom du signe">' + ICON.speaker + '</button>' : '') + signEx(s.ex) + '</div>').join('') + '</div>';
+    (s.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(s.audio) + '" aria-label="Écouter le nom du signe">' + ICON.speaker + '</button>' : '') + signEx(s.ex) + '</div>').join('') + '</div>' + (b === grammarLessons().flatMap(l => l.blocks || []).filter(x => x.type === 'signs' && x.items.some(s => s.ex)).pop() ? '<p class="hint">Dans les exemples, touche un mot d’un verset pour voir son sens. ' + corCredit() + '</p>' : '');
   if (b.type === 'svo') return svoBlock(b);
   if (b.type === 'quote') return '<figure class="quote"><p class="ar quote-ar" lang="ar" dir="rtl">' + esc(b.ar) + '</p>' +
     '<figcaption>' + (b.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(b.audio) + '" aria-label="Écouter">' + ICON.speaker + '</button>' : '') +
@@ -3235,9 +3237,9 @@ function lessonBlock(b){
 /* Exemple du Coran sous un signe : texte écrit par tools/coran.mjs, le mot qui porte le signe est en couleur (mot entier, pour ne pas couper les liaisons). */
 function signEx(e){
   if (!e || !e.ar) return '';
-  return '<div class="sign-ex"><p class="sign-verse" lang="ar" dir="rtl">' + e.ar.split(' ').map(w => w.includes(e.signe) ? '<mark>' + esc(w) + '</mark>' : esc(w)).join(' ') + '</p>' +
+  return '<div class="sign-ex"><p class="sign-verse" lang="ar" dir="rtl">' + corMots(e.ar, e.mots, w => w.includes(e.signe)) + '</p>' +
     '<p class="sign-ref">Sourate ' + esc(e.nom) + ', ' + e.sourate + ':' + e.verset + '</p>' +
-    '<p>« ' + arWrap(e.fr) + ' »</p>' + (e.note ? '<p class="sign-note">' + arWrap(e.note) + '</p>' : '') + '</div>';
+    '<p>« ' + arWrap(e.fr) + ' »</p>' + corNote(e.trNote) + (e.note ? '<p class="sign-note">' + arWrap(e.note) + '</p>' : '') + '</div>';
 }
 /* ---- letters (writing and reading lessons of the book) ---- */
 const LETTER_POS = [['Isolée', L => L], ['Début', L => L + 'ـ'], ['Milieu', L => 'ـ' + L + 'ـ'], ['Fin', L => 'ـ' + L]];
@@ -3596,7 +3598,7 @@ function renderPractice(){
     '</div>' +
     '<h2 class="h2">Lecture et dictée</h2>' +
     '<div class="modes">' +
-      (COR.list.length ? practiceMode('coran', 'Le Coran au programme', 'Écoute Al-Husary verset par verset, répète, puis récite : l’app suit ta voix.', COR.list.some(isNewItem)) : '') +
+      (COR.list.length ? practiceMode('coran', 'Le Coran au programme', 'Écoute Al-Husary, comprends chaque verset, puis récite : l’app suit ta voix.', COR.list.some(isNewItem)) : '') +
       (lecTexts().length ? practiceMode('lecture', 'Les textes du livre', 'Écoute phrase par phrase, comprends chaque mot, puis lis en moins d’une minute.', lecTexts().some(isNewItem)) : '') +
       practiceMode('chrono', 'Lecture chronométrée', 'Lis à voix haute en temps limité, enregistre-toi et réécoute-toi.', freshDec) +
       practiceMode('lettres', 'L’alphabet', 'Les lettres et leurs sons, sur le site Ataallam de l’école.') +
@@ -4214,10 +4216,10 @@ function openLecture(id, tab){ if (LEC.id !== (id || '')) { lecStop(); LEC.cur =
       téléphone dans leur propre cache : le service worker n'y touche pas. Seuls les passages donnés en devoir y sont. */
 const COR_RECS = { muallim: ['Al-Husary mu’allim', 'Husary_Muallim_128kbps'], husary: ['Al-Husary', 'Husary_128kbps'] };
 const COR_CACHE = 'coran-audio-1', K_CORAN = LS + 'coran', COR_TIMES = ['1', '3', '5', '10'];
-const COR = { list: [], id: '', tab: 'ecouter', texte: null, cur: 0, rep: 0, on: false, wait: 0, au: null, urls: {}, heard: new Set(), shown: new Set(), range: {}, ready: '', tune: false };
+const COR = { list: [], fiches: {}, tr: null, id: '', tab: 'ecouter', texte: null, cur: 0, rep: 0, on: false, wait: 0, au: null, urls: {}, heard: new Set(), shown: new Set(), range: {}, ready: '', tune: false };
 function corPref(){ return lsJson(K_CORAN, { rec: 'muallim', n: '1', gap: false, loop: false, hide: false, size: 30 }); }
 function corSet(patch){ lsSet(K_CORAN, JSON.stringify(Object.assign(corPref(), patch))); }
-async function loadCoran(){ try { const r = await fetch('coran.json', { cache: 'no-cache' }); if (r.ok) COR.list = (await r.json()).passages || []; } catch(e){} }
+async function loadCoran(){ try { const r = await fetch('coran.json', { cache: 'no-cache' }); if (r.ok){ const d = await r.json(); COR.list = d.passages || []; COR.fiches = d.fiches || {}; COR.tr = d.traduction || null; } } catch(e){} }
 function corFind(id){ return COR.list.find(p => p.id === id) || null; }
 /* Au programme : le passage est dans les devoirs en cours. */
 function corCurrent(){ const d = devoirsActive(), links = d ? d.items.map(i => i.lien) : []; return COR.list.filter(p => links.includes('#coran-' + p.id)); }
@@ -4258,6 +4260,18 @@ function corFlow(x, P){
   const H = x.phrases.map(one), bas = !x.phrases[0].v;
   return '<div class="sheet cor-text rec-flow' + (P.hide ? ' cache' : '') + '" lang="ar" dir="rtl">' + (bas ? '<p class="cor-bas">' + H.shift() + '</p>' : '') + H.map(h => '<p>' + h + '</p>').join('') + '</div>';
 }
+/* Les mots d'un verset, à toucher : le sens de chaque mot vient de tools/traduire.mjs, copié tel quel ; « fiches » relie une forme du
+   mushaf à sa fiche. Un signe seul (۞) n'est pas un mot. fort(w) : mot à mettre en couleur. */
+function corMots(ar, sens, fort){
+  let i = 0;
+  return ar.split(' ').map(w => {
+    const seul = /^[\u06D6-\u06DC\u06DE\u06E9]$/.test(w), s = seul || !sens ? '' : sens[i++], r = COR.fiches[w] || '';
+    const h = s ? motBtn({ f: w, r, s, q: 1 }, '', isClassWord(r) ? 'k' : '') : esc(w);
+    return fort && fort(w) ? '<mark>' + h + '</mark>' : h;
+  }).join(' ');
+}
+function corNote(t){ return t ? '<details class="cor-note"><summary>Note du traducteur</summary><p>' + t.split('\n').map(arWrap).join('<br>') + '</p></details>' : ''; }
+function corCredit(){ return COR.tr ? 'Traduction des versets et notes : ' + esc(COR.tr.nom) + ', publiée par <a href="https://quranenc.com/fr/browse/french_hameedullah" target="_blank" rel="noopener">' + esc(COR.tr.source) + '</a>, version ' + esc(COR.tr.version) + '. Sens de chaque mot : <a href="https://github.com/DrUsamaN/CoranMot" target="_blank" rel="noopener">CoranMot</a>, Dr Usama Nonnenmacher.' : ''; }
 function openCoran(id){ COR.tab = 'ecouter'; if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id || ''; openPractice('coran'); }
 
 function renderCoran(){
@@ -4273,14 +4287,32 @@ function renderCoran(){
   }
   const P = corPref(), r = corRange(p), list = corPlaylist(p);
   const top = back + '<div class="lec-head"><h1 class="ar" lang="ar" dir="rtl">' + esc(p.ar) + '</h1><p>' + esc(corLabel(p)) + '. Page ' + p.page + ' du mushaf.</p></div>' +
-    seg('cortab', COR.tab, [['ecouter', 'Écouter'], ['reciter', 'Réciter']], 'corTabL') + '<span class="sr" id="corTabL">Partie</span>';
+    seg('cortab', COR.tab, [['ecouter', 'Écouter'], ['comprendre', 'Comprendre'], ['reciter', 'Réciter']], 'corTabL') + '<span class="sr" id="corTabL">Partie</span>';
+  const part = r.a === p.de && r.b === p.a ? '' : '<p class="hint">' + (r.a === r.b ? 'Verset ' + r.a + ' seulement' : 'Versets ' + r.a + ' à ' + r.b) + ', comme choisi dans « Écouter ». <button type="button" class="btn text" data-action="rec-tout">Tout le passage</button></p>';
+  const size = '<span class="lec-size"><button type="button" class="btn small" data-action="cor-size" data-d="-3" aria-label="A− : réduire le texte">A−</button><button type="button" class="btn small" data-action="cor-size" data-d="3" aria-label="A+ : agrandir le texte">A+</button></span>';
+  const dock = '<div class="lec-dock"><div class="lec-segs" aria-hidden="true">' + list.map(v => '<i data-v="' + v + '"></i>').join('') + '</div><div class="lec-row">' +
+    '<button type="button" data-action="cor-step" data-d="-1" aria-label="Verset précédent">' + LEC_ICON.prev + '</button><button type="button" class="go" data-action="cor-play" aria-label="Écouter"></button>' +
+    '<button type="button" data-action="cor-step" data-d="1" aria-label="Verset suivant">' + LEC_ICON.next + '</button><p role="status"><b></b><span></span></p></div></div>';
   if (COR.tab === 'reciter'){
-    const x = corTexte(p), part = r.a === p.de && r.b === p.a ? '' : '<p class="hint">' + (r.a === r.b ? 'Verset ' + r.a + ' seulement' : 'Versets ' + r.a + ' à ' + r.b) + ', comme choisi dans « Écouter ». <button type="button" class="btn text" data-action="rec-tout">Tout le passage</button></p>';
+    const x = corTexte(p);
     renderReciter(x, x, top + part, P);
     if (COR.ready !== p.id + P.rec) corPrepare(p);      /* pour réécouter un verset depuis le bilan */
     return;
   }
   if (COR.cur == null || !list.includes(COR.cur)) COR.cur = list[0];
+  if (COR.tab === 'comprendre'){
+    const row = v => { const t = v ? p.versets[v - p.de] : p.basmala, x = (v ? (p.tr || [])[v - p.de] : p.basmalaTr) || {};
+      return '<li data-v="' + v + '"><button type="button" class="icon-btn" data-action="cor-say" data-v="' + v + '" aria-label="' + (v ? 'Écouter le verset ' + v : 'Écouter la basmala') + '">' + ICON.speaker + '</button>' +
+        '<div><p class="lec-ar cor" lang="ar" dir="rtl">' + corMots(t, x.mots) + (v ? '\u00a0<span class="no">۝' + arNum(v) + '</span>' : '') + '</p><p class="lec-fr">' + arWrap(x.fr || '') + '</p>' + corNote(x.note) + '</div></li>'; };
+    setView('<section class="stack lecture with-dock" style="--lec:' + P.size + 'px">' + top + part +
+      '<p class="hint">Touche un mot pour voir son sens. En bleu, le vocabulaire de la classe ; les autres mots, tu peux souvent les ajouter à ta liste personnelle.</p><div class="lec-tools cor-taille">' + size + '</div>' +
+      '<ol class="lec-list">' + list.map(row).join('') + '</ol>' +
+      '<p class="hint">Une traduction donne le sens des versets, elle ne remplace pas le Coran en arabe. ' + corCredit() + '</p>' +
+      '<button type="button" class="btn text report-link" data-action="cor-report">Signaler une erreur dans ce passage</button></section>' + dock);
+    corMark(false);
+    if (COR.ready !== p.id + P.rec) corPrepare(p);
+    return;
+  }
   const step = (end, d, label, off) => '<button type="button" class="btn small" data-action="cor-range" data-end="' + end + '" data-d="' + d + '" aria-label="' + label + '"' + (off ? ' disabled' : '') + '>' + (d < 0 ? '−' : '+') + '</button>';
   const check = (k, title, text) => '<label class="check"><input type="checkbox" data-cor="' + k + '"' + (P[k] ? ' checked' : '') + '> <span>' + title + '<br><small class="hint">' + text + '</small></span></label>';
   const sum = [r.a === p.de && r.b === p.a ? 'Tout le passage' : r.a === r.b ? 'Verset ' + r.a : 'Versets ' + r.a + ' à ' + r.b, P.n === '1' ? 'une écoute par verset' : 'chaque verset ' + P.n + ' fois', P.gap ? 'silence pour répéter' : '', P.loop ? 'en boucle' : ''].filter(Boolean).join(', ');
@@ -4295,15 +4327,12 @@ function renderCoran(){
       '<div class="field"><span class="label" id="corNL">Chaque verset</span>' + seg('corn', P.n, COR_TIMES.map(n => [n, n + ' fois']), 'corNL') + '</div>' +
       check('gap', 'Laisser un silence pour répéter', 'Après chaque écoute, le temps de réciter le verset.') + check('loop', 'Recommencer à la fin', 'Le passage tourne jusqu’à ce que tu arrêtes.') + '</details>' +
     '<div class="lec-tools cor-tools"><button type="button" class="btn small" data-action="cor-hide" aria-pressed="' + !!P.hide + '">' + (P.hide ? 'Montrer le texte' : 'Cacher le texte pour réciter') + '</button>' +
-      '<span class="lec-size"><button type="button" class="btn small" data-action="cor-size" data-d="-3" aria-label="A− : réduire le texte">A−</button><button type="button" class="btn small" data-action="cor-size" data-d="3" aria-label="A+ : agrandir le texte">A+</button></span></div>' +
+      size + '</div>' +
     '<div class="sheet cor-text' + (P.hide ? ' hide' : '') + '" lang="ar" dir="rtl">' + text + '</div>' +
     '<p class="hint">' + (P.hide ? 'Récite de mémoire. Touche un verset pour le voir, touche-le encore pour l’écouter.' : 'Touche un verset pour l’écouter à partir de là.') + '</p>' +
     '<p class="hint" id="corReady" role="status">' + corReadyText(p) + '</p>' +
-    '<p class="hint">Récitation : cheikh Mahmoud Khalil Al-Husary, par <a href="https://everyayah.com/" target="_blank" rel="noopener">EveryAyah</a>. Texte et police : mushaf de Médine, Complexe du Roi Fahd (<a href="https://www.npmjs.com/package/@quran.ws/text" target="_blank" rel="noopener">quran.ws</a>, CC BY 4.0). Pour la traduction : <a href="https://quran.com/' + p.sourate + '/' + p.de + '-' + p.a + '" target="_blank" rel="noopener">Quran.com</a>.</p>' +
-    '<button type="button" class="btn text report-link" data-action="cor-report">Signaler une erreur dans ce passage</button></section>' +
-    '<div class="lec-dock"><div class="lec-segs" aria-hidden="true">' + list.map(v => '<i data-v="' + v + '"></i>').join('') + '</div><div class="lec-row">' +
-      '<button type="button" data-action="cor-step" data-d="-1" aria-label="Verset précédent">' + LEC_ICON.prev + '</button><button type="button" class="go" data-action="cor-play" aria-label="Écouter"></button>' +
-      '<button type="button" data-action="cor-step" data-d="1" aria-label="Verset suivant">' + LEC_ICON.next + '</button><p role="status"><b></b><span></span></p></div></div>');
+    '<p class="hint">Récitation : cheikh Mahmoud Khalil Al-Husary, par <a href="https://everyayah.com/" target="_blank" rel="noopener">EveryAyah</a>. Texte et police : mushaf de Médine, Complexe du Roi Fahd (<a href="https://www.npmjs.com/package/@quran.ws/text" target="_blank" rel="noopener">quran.ws</a>, CC BY 4.0). Pour la traduction et le sens des mots, va dans « Comprendre ».</p>' +
+    '<button type="button" class="btn text report-link" data-action="cor-report">Signaler une erreur dans ce passage</button></section>' + dock);
   const tune = $('#corTune'); if (tune) tune.addEventListener('toggle', () => { COR.tune = tune.open; });
   corMark(false);
   if (COR.ready !== p.id + P.rec) corPrepare(p);
@@ -4336,16 +4365,16 @@ function corMark(scroll, msg, you){
   const dock = $('.lec-dock'), p = corNow(); if (!dock || !p) return;
   if (COR.tab === 'reciter') return;
   const P = corPref();
-  view.querySelectorAll('.ay').forEach(e => e.classList.toggle('now', COR.on && Number(e.dataset.v) === COR.cur));
+  view.querySelectorAll('.ay, .lec-list li').forEach(e => e.classList.toggle('now', COR.on && Number(e.dataset.v) === COR.cur));
   dock.querySelectorAll('.lec-segs i').forEach(e => { const v = Number(e.dataset.v); e.className = COR.on && v === COR.cur ? 'now' : COR.heard.has(p.id + v) ? 'done' : ''; });
   const go = dock.querySelector('.go'); go.innerHTML = COR.on ? LEC_ICON.pause : LEC_ICON.play; go.setAttribute('aria-label', COR.on ? 'Mettre en pause' : 'Écouter');
   const st = dock.querySelector('p'); st.classList.toggle('you', !!you);
   st.firstElementChild.textContent = COR.cur ? 'Verset ' + COR.cur : 'Basmala';
   st.lastElementChild.textContent = msg || (COR.on && COR.cur && P.n !== '1' ? 'Écoute ' + (COR.rep + 1) + ' sur ' + P.n : COR_RECS[P.rec][0]);
-  if (scroll){ const e = view.querySelector('.ay.now'), r = e && e.getBoundingClientRect(); if (r && (r.top < 60 || r.bottom > innerHeight - 190)) e.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  if (scroll){ const e = view.querySelector('.ay.now, .lec-list li.now'), r = e && e.getBoundingClientRect(); if (r && (r.top < 60 || r.bottom > innerHeight - 190)) e.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 }
 function corTap(v, el){
-  if (corPref().hide && v && !COR.shown.has(v)){ COR.shown.add(v); el.classList.add('seen'); return; }
+  if (COR.tab === 'ecouter' && corPref().hide && v && !COR.shown.has(v)){ COR.shown.add(v); el.classList.add('seen'); return; }
   const p = corNow(); if (!p) return;
   if (!corPlaylist(p).includes(v)){ delete COR.range[p.id]; render(); }   /* un verset hors sélection : on revient à tout le passage */
   corSay(v);
@@ -5033,7 +5062,7 @@ function openLink(hash){
   else if (h === 'dictee' || h === 'alphabet'){ base(); state.tab = 'reader'; state.practice = readerWhich = h === 'dictee' ? 'dictee' : 'lettres'; lsSet(K_READER, readerWhich); }
   else if (h === 'pratique' || h === 'traduction' || h === 'feuille-blanche' || h === 'chrono' || h === 'ressources'){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = h === 'traduction' ? 'traduction' : h === 'feuille-blanche' ? 'feuille' : h === 'chrono' ? 'chrono' : h === 'ressources' ? 'ressources' : null; }
   else if ((m = /^coran(?:-([\w-]+))?$/.exec(h))){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); const id = corFind(m[1]) ? m[1] : ''; if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id; COR.tab = 'ecouter'; state.practice = 'coran'; }
-  else if ((m = /^reciter-([\w-]+)$/.exec(h)) && corFind(m[1])){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); if (COR.id !== m[1]){ corStop(); COR.cur = null; COR.rep = 0; } COR.shown = new Set(); COR.id = m[1]; COR.tab = 'reciter'; state.practice = 'coran'; }
+  else if ((m = /^(?:reciter|comprendre)-([\w-]+)$/.exec(h)) && corFind(m[1])){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); if (COR.id !== m[1]){ corStop(); COR.cur = null; COR.rep = 0; } COR.shown = new Set(); COR.id = m[1]; COR.tab = h.startsWith('reciter') ? 'reciter' : 'comprendre'; state.practice = 'coran'; }
   else if ((m = /^(?:lecture|reciter)(?:-([\w-]+))?$/.exec(h))){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = 'lecture'; LEC.id = m[1] && lecTexts().some(x => x.id === m[1]) ? m[1] : ''; LEC.tab = h.startsWith('reciter') ? 'reciter' : 'ecouter'; LEC.error = ''; }
   else if ((m = /^grammaire-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; if (grammarLessons().some(l => l.id === m[1])){ state.lessonId = m[1]; state.gramSection = lessonSection(m[1]); } }
   else done = false;

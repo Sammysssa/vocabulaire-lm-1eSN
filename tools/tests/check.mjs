@@ -155,6 +155,24 @@ for (const x of coran){
   if (x.versets.length !== x.a - x.de + 1 || x.versets.some(v => !v.trim() || /[^\u0600-\u06FF\u0870-\u08FF ]/.test(v))) fail('passage du Coran incomplet ou avec un caractère étranger :', x.id);
   if (x.de === 1 && ![1, 9].includes(x.sourate) && !x.basmala) fail('basmala manquante :', x.id);
 }
+// Translations are copied by tools/traduire.mjs: one meaning per word, a translation for every verse, credits on screen, and every card exists.
+{
+  const D = JSON.parse(await readFile(join(ROOT, 'coran.json'), 'utf8')), compte = t => t.split(' ').filter(w => !/^[\u06D6-\u06DC\u06DE\u06E9]$/.test(w)).length;
+  const complet = (ou, ar, t) => { if (!t || !t.fr || !t.mots || t.mots.length !== compte(ar) || t.mots.some(m => !m)) fail('verset sans traduction ou mot sans sens :', ou); };
+  if (!D.traduction || !D.traduction.nom || !D.traduction.source || !D.traduction.version) fail('coran.json : source ou version de la traduction absente');
+  for (const x of D.passages){ if (x.basmala) complet(x.id + ' basmala', x.basmala, x.basmalaTr); x.versets.forEach((v, i) => complet(x.id + ' ' + (x.de + i), v, (x.tr || [])[i])); }
+  const ex = grammar.lessons.flatMap(l => l.blocks || []).filter(b => b.type === 'signs').flatMap(b => b.items).map(s => s.ex).filter(Boolean);
+  for (const e of ex) complet('signe ' + e.sourate + ':' + e.verset, e.ar, e);
+  const formes = new Set(D.passages.flatMap(x => x.versets.concat(x.basmala || [])).concat(ex.map(e => e.ar)).flatMap(v => v.split(' ')));
+  for (const [f, id] of Object.entries(D.fiches)){ if (!connu(id)) fail('fiches du Coran : identifiant inconnu', id); if (!formes.has(f)) fail('fiches du Coran : forme absente des versets', f); }
+  for (const x of D.passages){
+    const vu = await page.evaluate(async h => { location.hash = h; await new Promise(r => setTimeout(r, 300)); return { ar: [...document.querySelectorAll('.lec-ar .mot')].map(e => e.textContent).join(' '), fr: [...document.querySelectorAll('.lec-fr')].map(e => e.textContent).join('|'), t: document.querySelector('#view').textContent }; }, '#comprendre-' + x.id);
+    if (vu.ar !== (x.basmala ? [x.basmala] : []).concat(x.versets).join(' ')) fail('comprendre : texte affiché différent du mushaf :', x.id);
+    if (vu.fr.replace(/\u00a0/g, ' ') !== (x.basmala ? [x.basmalaTr] : []).concat(x.tr).map(t => t.fr).join('|')) fail('comprendre : traduction affichée différente :', x.id);
+    if (!vu.t.includes('QuranEnc') || !vu.t.includes('Nonnenmacher')) fail('comprendre : sources non citées :', x.id);
+    await viewHasUndefined('comprendre ' + x.id);
+  }
+}
 for (const i of dv.items) { const m = /^#(coran|lecture)-([\w-]+)$/.exec(i.lien || ''); if (m && !(m[1] === 'coran' ? coran : lecture.textes).some(x => x.id === m[2])) fail('lien de devoir sans destination :', i.lien); }
 
 await browser.close(); server.close();

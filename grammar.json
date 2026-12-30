@@ -1546,8 +1546,20 @@
                 "nom": "Yoûnous",
                 "signe": "ۘ",
                 "ar": "وَلَا يَحۡزُنكَ قَوۡلُهُمۡۘ إِنَّ ٱلۡعِزَّةَ لِلَّهِ جَمِيعًاۚ هُوَ ٱلسَّمِيعُ ٱلۡعَلِيمُ",
-                "fr": "Que leurs paroles ne t’attristent pas. Toute la puissance appartient à Allah. C’est Lui qui entend tout et qui sait tout.",
-                "note": "Les « paroles » sont celles des polythéistes. La suite vient d’Allah. Sans arrêt, on pourrait croire que ce sont eux qui disent : « Toute la puissance appartient à Allah. »"
+                "fr": "Que ce qu’ils disent ne t’afflige pas. La puissance toute entière appartient à Allah. C’est Lui qui est l’Audient, l’Omniscient.",
+                "note": "« Ils », ce sont les polythéistes. La suite vient d’Allah. Sans arrêt, on pourrait croire que ce sont eux qui disent : « La puissance toute entière appartient à Allah. »",
+                "mots": [
+                  "Et que ne",
+                  "te rende (pas) triste",
+                  "leur parole.",
+                  "Certes,",
+                  "la force",
+                  "(appartient) à Allâh",
+                  "toute entière.",
+                  "Il (est)",
+                  "Celui qui entend tout,",
+                  "Celui qui sait tout."
+                ]
               }
             },
             {
@@ -1563,8 +1575,19 @@
                 "nom": "Âl ‘Imrân",
                 "signe": "ۗ",
                 "ar": "وَلِلَّهِ مُلۡكُ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضِۗ وَٱللَّهُ عَلَىٰ كُلِّ شَيۡءࣲ قَدِيرٌ",
-                "fr": "À Allah appartient la royauté des cieux et de la terre. Et Allah est capable de toute chose.",
-                "note": "La première phrase est complète : on s’arrête de préférence, puis la seconde commence."
+                "fr": "A Allah appartient le royaume des cieux et de la terre. Et Allah est Omnipotent.",
+                "note": "La première phrase est complète : on s’arrête de préférence, puis la seconde commence.",
+                "mots": [
+                  "Et à Allâh (appartient)",
+                  "(le) royaume",
+                  "(des) cieux",
+                  "et (de) la terre.",
+                  "Et Allâh",
+                  "(est) de",
+                  "toute",
+                  "chose",
+                  "parfaitement capable."
+                ]
               }
             },
             {
@@ -1580,8 +1603,17 @@
                 "nom": "An-Nasr",
                 "signe": "ۚ",
                 "ar": "فَسَبِّحۡ بِحَمۡدِ رَبِّكَ وَٱسۡتَغۡفِرۡهُۚ إِنَّهُۥ كَانَ تَوَّابَۢا",
-                "fr": "Célèbre la louange de ton Seigneur et demande-Lui pardon, car Il accueille toujours le repentir.",
-                "note": "S’arrêter après « demande-Lui pardon » ou continuer : le sens reste le même."
+                "fr": "alors, par la louange, célèbre la gloire de ton Seigneur et implore Son pardon. Car c’est Lui le grand Accueillant au repentir.",
+                "note": "S’arrêter après « implore Son pardon » ou continuer : le sens reste le même.",
+                "mots": [
+                  "alors déclare La Perfection",
+                  "avec (les) compliments",
+                  "(de) ton Maître",
+                  "et demande-Lui pardon.",
+                  "Certes, Il",
+                  "est",
+                  "très accueillant au repentir."
+                ]
               }
             },
             {
@@ -1597,8 +1629,19 @@
                 "nom": "An-Naba",
                 "signe": "ۖ",
                 "ar": "ذَٰلِكَ ٱلۡيَوۡمُ ٱلۡحَقُّۖ فَمَن شَآءَ ٱتَّخَذَ إِلَىٰ رَبِّهِۦ مَـَٔابًا",
-                "fr": "Ce jour-là est la vérité. Que celui qui le veut prenne donc un chemin de retour vers son Seigneur.",
-                "note": "La première phrase est complète, on peut s’arrêter. Mais la suite en découle (« donc ») : mieux vaut continuer."
+                "fr": "Ce jour-là est inéluctable. Que celui qui veut prenne donc refuge auprès de son Seigneur.",
+                "note": "La première phrase est complète, on peut s’arrêter. Mais la suite en découle (« donc ») : mieux vaut continuer.",
+                "mots": [
+                  "Cela (est)",
+                  "Le Jour",
+                  "Vrai.",
+                  "Quiconque donc",
+                  "veut",
+                  "peut prendre",
+                  "vers",
+                  "son Maître",
+                  "un lieu de retour."
+                ]
               }
             },
             {
@@ -1614,8 +1657,22 @@
                 "nom": "An-Nahl",
                 "signe": "ۙ",
                 "ar": "ٱلَّذِينَ تَتَوَفَّىٰهُمُ ٱلۡمَلَٰٓئِكَةُ طَيِّبِينَۙ يَقُولُونَ سَلَٰمٌ عَلَيۡكُمُ ٱدۡخُلُواْ ٱلۡجَنَّةَ بِمَا كُنتُمۡ تَعۡمَلُونَ",
-                "fr": "Ceux dont les anges reprennent l’âme alors qu’ils sont bons, en leur disant : “Paix sur vous ! Entrez au Paradis pour ce que vous faisiez.”",
-                "note": "La phrase n’est pas finie : il manque ce que disent les anges. Ici, le signe est celui de l’ancienne édition du mushaf de Médine. L’édition récente ne l’imprime plus : il peut manquer dans le tien."
+                "fr": "Ceux dont les Anges reprennent l’âme - alors qu’ils sont bons - [les Anges leur] disent : \"Paix (Salâm) sur vous ! Entrez au Paradis, pour ce que vous faisiez !\"",
+                "note": "La phrase n’est pas finie : il manque ce que disent les anges. Ici, le signe est celui de l’ancienne édition du mushaf de Médine. L’édition récente ne l’imprime plus : il peut manquer dans le tien.",
+                "mots": [
+                  "Ceux qui",
+                  "les mettent à mort",
+                  "les anges",
+                  "(alors qu’ils sont) bons,",
+                  "ils diront :",
+                  "« Paix",
+                  "sur vous !",
+                  "Entrez",
+                  "(dans) Le Paradis",
+                  "à cause de ce que",
+                  "vous faisiez",
+                  "vous faisiez ! »"
+                ]
               }
             }
           ]
@@ -1640,8 +1697,19 @@
                 "nom": "Al-Moutaffifîn",
                 "signe": "ۜ",
                 "ar": "كَلَّاۖ بَلۡۜ رَانَ عَلَىٰ قُلُوبِهِم مَّا كَانُواْ يَكۡسِبُونَ",
-                "fr": "Non ! Mais le mal qu’ils faisaient a recouvert leurs cœurs.",
-                "note": "On dit le mot en couleur, on se tait un court instant sans respirer, puis on continue."
+                "fr": "Pas du tout, mais ce qu’ils ont accompli couvre leurs cœurs[1].",
+                "note": "On dit le mot en couleur, on se tait un court instant sans respirer, puis on continue.",
+                "trNote": "[1] Couvre leur cœur: les péchés commis les feront éloigner de leur Seigneur.",
+                "mots": [
+                  "Non, pas du tout !",
+                  "Plutôt,",
+                  "a couvert comme une tache sale",
+                  "[sur]",
+                  "leurs cœurs",
+                  "ce qu’",
+                  "ils acquéraient",
+                  "ils acquéraient."
+                ]
               }
             },
             {
@@ -1657,8 +1725,18 @@
                 "nom": "Al-Baqara",
                 "signe": "ۛ",
                 "ar": "ذَٰلِكَ ٱلۡكِتَٰبُ لَا رَيۡبَۛ فِيهِۛ هُدࣰى لِّلۡمُتَّقِينَ",
-                "fr": "Ce Livre, il n’y a aucun doute en lui ; c’est un guide pour les pieux.",
-                "note": "Arrêt au premier : « aucun doute ; en lui, un guide ». Arrêt au second : « aucun doute en lui ; un guide ». Aux deux, « en lui » resterait seul."
+                "fr": "Voici le Livre au sujet duquel il n’y a aucun doute, c’est un guide pour les pieux,[1]",
+                "note": "Arrêt au premier : « aucun doute ; en lui, un guide ». Arrêt au second : « aucun doute en lui ; un guide ». Aux deux, « en lui » resterait seul.",
+                "trNote": "[1] Pieux: le mot (Muttaqi) en arabe vient du mot (taqwa) qui signifie piété, c’est-à-dire la crainte de la punition d’Allah si on s’écarte de Ses injonctions et l’espoir en Sa Miséricorde quand on s’y conforme.Guide (Hudan): ce mot qui reviendra souvent, n’a pas d’équivalent en français. Il désigne l’action de guider, le fait d’être guidé ou le guide.",
+                "mots": [
+                  "Cela",
+                  "(est) Le Livre",
+                  "(en Lequel il n’y a) aucun",
+                  "doute",
+                  "en Lui,",
+                  "de la guidance",
+                  "pour les pieux,"
+                ]
               }
             }
           ]
@@ -1683,8 +1761,16 @@
                 "nom": "Al-‘Alaq",
                 "signe": "۩",
                 "ar": "كَلَّا لَا تُطِعۡهُ وَٱسۡجُدۡۤ وَٱقۡتَرِب۩",
-                "fr": "Non ! Ne lui obéis pas, prosterne-toi et rapproche-toi.",
-                "note": "Le signe est à la fin du verset : on se prosterne après l’avoir lu. Le trait est au-dessus du mot qui parle de la prosternation."
+                "fr": "Non ! Ne lui obéis pas; mais prosterne-toi et rapproche-toi[1].",
+                "note": "Le signe est à la fin du verset : on se prosterne après l’avoir lu. Le trait est au-dessus du mot qui parle de la prosternation.",
+                "trNote": "[1] Rapproche-toi: (d’Allah). A ce verset on se prosterne.",
+                "mots": [
+                  "Non, pas du tout !",
+                  "Ne",
+                  "lui obéis (pas)",
+                  "mais prosterne-toi",
+                  "et approche-toi."
+                ]
               }
             },
             {
@@ -1700,8 +1786,17 @@
                 "nom": "Al-‘Âdiyât",
                 "signe": "۞",
                 "ar": "۞ أَفَلَا يَعۡلَمُ إِذَا بُعۡثِرَ مَا فِي ٱلۡقُبُورِ",
-                "fr": "Ne sait-il donc pas ce qui arrivera, quand ce qui est dans les tombes sera retourné…",
-                "note": "Le signe est au début, ici dessiné comme une petite fleur : un nouveau quart de hizb commence à ce verset. La phrase continue aux versets suivants."
+                "fr": "Ne sait-il donc pas que lorsque ce qui est dans les tombes sera bouleversé,",
+                "note": "Le signe est au début, ici dessiné comme une petite fleur : un nouveau quart de hizb commence à ce verset. La phrase continue aux versets suivants.",
+                "mots": [
+                  "Donc est-ce que ne pas",
+                  "il sait (que),",
+                  "quand",
+                  "sera retourné",
+                  "ce qui",
+                  "(est) dans",
+                  "les tombes"
+                ]
               }
             }
           ]

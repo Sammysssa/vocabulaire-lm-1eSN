@@ -1,5 +1,104 @@
 {
  "_aide": "Passages du Coran au programme, écrits par tools/coran.mjs. Ne jamais modifier un verset à la main. Le lien #coran-<id> dans devoirs.json place le passage dans « À préparer ».",
+ "traduction": {
+  "nom": "Muhammad Hamidullah",
+  "source": "QuranEnc.com",
+  "version": "1.0.5"
+ },
+ "fiches": {
+  "بِسۡمِ": "l-ism",
+  "ٱلرَّحۡمَٰنِ": "l-rahman",
+  "ٱلرَّحِيمِ": "l-rahim",
+  "ٱلۡحَمۡدُ": "l-hamd",
+  "رَبِّ": "l-rabb",
+  "ٱلۡعَٰلَمِينَ": "l-alam",
+  "مَٰلِكِ": "l-malik",
+  "يَوۡمِ": "s5-yawm",
+  "ٱلدِّينِ": "l-din",
+  "نَعۡبُدُ": "l-abada",
+  "نَسۡتَعِينُ": "l-istaana",
+  "ٱهۡدِنَا": "l-hada",
+  "ٱلصِّرَٰطَ": "l-sirat",
+  "ٱلۡمُسۡتَقِيمَ": "l-mustaqim",
+  "صِرَٰطَ": "l-sirat",
+  "ٱلَّذِينَ": "l-alladhi",
+  "أَنۡعَمۡتَ": "l-anama",
+  "عَلَيۡهِمۡ": "l-ala",
+  "غَيۡرِ": "l-ghayr",
+  "ٱلۡمَغۡضُوبِ": "l-maghdub",
+  "وَلَا": "l-la",
+  "ٱلضَّآلِّينَ": "l-dall",
+  "قُلۡ": "l-qala",
+  "أَعُوذُ": "l-adha",
+  "بِرَبِّ": "l-rabb",
+  "ٱلنَّاسِ": "l-nas",
+  "مَلِكِ": "l-malik-roi",
+  "إِلَٰهِ": "l-ilah",
+  "مِن": "l-min",
+  "شَرِّ": "l-sharr",
+  "ٱلۡوَسۡوَاسِ": "l-waswas",
+  "ٱلۡخَنَّاسِ": "l-khannas",
+  "ٱلَّذِي": "l-alladhi",
+  "يُوَسۡوِسُ": "l-waswasa",
+  "فِي": "l-fi",
+  "صُدُورِ": "l-sadr",
+  "مِنَ": "l-min",
+  "ٱلۡجِنَّةِ": "l-jinna",
+  "وَٱلنَّاسِ": "l-nas",
+  "عَمَّ": "l-an-sujet",
+  "يَتَسَآءَلُونَ": "l-tasaala",
+  "عَنِ": "l-an-sujet",
+  "ٱلنَّبَإِ": "l-naba",
+  "ٱلۡعَظِيمِ": "l-azim",
+  "هُمۡ": "l-hum",
+  "فِيهِ": "l-fi",
+  "مُخۡتَلِفُونَ": "l-mukhtalif",
+  "كَلَّا": "l-kalla",
+  "سَيَعۡلَمُونَ": "l-alima",
+  "ثُمَّ": "l-thumma",
+  "أَلَمۡ": "l-lam",
+  "نَجۡعَلِ": "l-jaala",
+  "ٱلۡأَرۡضَ": "l-ard",
+  "مِهَٰدࣰا": "l-mihad",
+  "وَٱلۡجِبَالَ": "l-jabal",
+  "أَوۡتَادࣰا": "l-watad",
+  "وَخَلَقۡنَٰكُمۡ": "l-khalaqa",
+  "أَزۡوَٰجࣰا": "s11-zawj",
+  "وَجَعَلۡنَا": "l-jaala",
+  "نَوۡمَكُمۡ": "l-nawm",
+  "سُبَاتࣰا": "l-subat",
+  "ٱلَّيۡلَ": "l-layl",
+  "لِبَاسࣰا": "l-libas",
+  "ٱلنَّهَارَ": "l-nahar",
+  "مَعَاشࣰا": "l-maash",
+  "وَبَنَيۡنَا": "l-bana",
+  "فَوۡقَكُمۡ": "l-fawqa",
+  "سَبۡعࣰا": "l-saba",
+  "شِدَادࣰا": "l-shadid",
+  "سِرَاجࣰا": "l-siraj",
+  "وَهَّاجࣰا": "l-wahhaj",
+  "هُوَ": "l-huwa",
+  "وَٱلۡأَرۡضِۗ": "l-ard",
+  "عَلَىٰ": "l-ala",
+  "كُلِّ": "s11-kull-shay",
+  "شَيۡءࣲ": "s11-kull-shay",
+  "بِحَمۡدِ": "l-hamd",
+  "رَبِّكَ": "l-rabb",
+  "كَانَ": "s11-kana",
+  "ٱلۡيَوۡمُ": "s5-yawm",
+  "إِلَىٰ": "l-ila",
+  "رَبِّهِۦ": "l-rabb",
+  "يَقُولُونَ": "l-qala",
+  "عَلَيۡكُمُ": "l-ala",
+  "كُنتُمۡ": "s11-kana",
+  "كَلَّاۖ": "l-kalla",
+  "كَانُواْ": "s11-kana",
+  "ٱلۡكِتَٰبُ": "s1-kitab",
+  "لَا": "l-la",
+  "فِيهِۛ": "l-fi",
+  "وَٱسۡجُدۡۤ": "s3-sajada",
+  "يَعۡلَمُ": "l-alima"
+ },
  "passages": [
   {
    "id": "fatiha",
@@ -22,6 +121,79 @@
     "إِيَّاكَ نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ",
     "ٱهۡدِنَا ٱلصِّرَٰطَ ٱلۡمُسۡتَقِيمَ",
     "صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ وَلَا ٱلضَّآلِّينَ"
+   ],
+   "tr": [
+    {
+     "fr": "Au nom d’Allah, le Tout Miséricordieux, le Très Miséricordieux.[1]",
+     "note": "[1] C’est la formule que prononce le Musulman au commencement de tout acte, se rappelant ainsi de son Créateur et de son Guide et Lui demandant Son aide pour bien l’accomplir. Selon les commentateurs, il faut sous-entendre: «Je commence» par le nom d’Allah, etc. Mais comme «par le nom» donne une ambiguïté et peut également signifier «Je jure par le nom d’Allah», il est préférable d’écarter ici la formule «Par le nom». Qu’on entende seulement «Je commence par le nom d’Allah». Les adjectifs Rahman et Rahim sont tous deux d’une même racine, signifiant Miséricordieux (le premier étant plus intense que l’autre). Nous traduisons donc par «le Tout Miséricordieux, le Très Miséricordieux».",
+     "mots": [
+      "(Je lis) avec (Le) Nom",
+      "(d’)Allâh,",
+      "L’Extrêmement Miséricordieux en Son Essence,",
+      "Le Très Miséricordieux dans Ses Actions."
+     ]
+    },
+    {
+     "fr": "Louange à Allah, Seigneur de l’Univers.",
+     "note": "",
+     "mots": [
+      "Tous les compliments",
+      "(appartiennent) à Allâh,",
+      "(Le) Maître",
+      "(de) toutes les générations de chaque créature,"
+     ]
+    },
+    {
+     "fr": "Le Tout Miséricordieux, le Très Miséricordieux,",
+     "note": "",
+     "mots": [
+      "L’Extrêmement Miséricordieux en Son Essence,",
+      "Le Très Miséricordieux dans Ses Actions,"
+     ]
+    },
+    {
+     "fr": "Maître du Jour de la Rétribution.",
+     "note": "",
+     "mots": [
+      "(Le) Possesseur",
+      "(du) Jour",
+      "(du) Jugement avec Rétribution."
+     ]
+    },
+    {
+     "fr": "C’est Toi [Seul] que nous adorons, et c’est Toi [Seul] dont nous implorons secours.",
+     "note": "",
+     "mots": [
+      "Toi (Seul)",
+      "nous adorons",
+      "et (à) Toi (Seul)",
+      "nous demandons de l’aide."
+     ]
+    },
+    {
+     "fr": "Guide-nous dans le droit chemin,",
+     "note": "",
+     "mots": [
+      "Guide-nous",
+      "(sur) le chemin",
+      "droit,"
+     ]
+    },
+    {
+     "fr": "Le chemin de ceux que Tu as comblés de faveurs, non pas de ceux qui ont encouru Ta colère, ni des égarés.[1]",
+     "note": "[1] Après la récitation on prononce le mot «Āmīne».",
+     "mots": [
+      "(le) chemin",
+      "(de) ceux (à) qui",
+      "Tu as donné des bienfaits",
+      "à eux,",
+      "pas",
+      "(de) ceux contre qui il y a de la colère",
+      "contre eux",
+      "et pas (non plus)",
+      "(des) égarés."
+     ]
+    }
    ]
   },
   {
@@ -45,6 +217,74 @@
     "مِن شَرِّ ٱلۡوَسۡوَاسِ ٱلۡخَنَّاسِ",
     "ٱلَّذِي يُوَسۡوِسُ فِي صُدُورِ ٱلنَّاسِ",
     "مِنَ ٱلۡجِنَّةِ وَٱلنَّاسِ"
+   ],
+   "basmalaTr": {
+    "fr": "Au nom d’Allah, le Tout Miséricordieux, le Très Miséricordieux.[1]",
+    "note": "[1] C’est la formule que prononce le Musulman au commencement de tout acte, se rappelant ainsi de son Créateur et de son Guide et Lui demandant Son aide pour bien l’accomplir. Selon les commentateurs, il faut sous-entendre: «Je commence» par le nom d’Allah, etc. Mais comme «par le nom» donne une ambiguïté et peut également signifier «Je jure par le nom d’Allah», il est préférable d’écarter ici la formule «Par le nom». Qu’on entende seulement «Je commence par le nom d’Allah». Les adjectifs Rahman et Rahim sont tous deux d’une même racine, signifiant Miséricordieux (le premier étant plus intense que l’autre). Nous traduisons donc par «le Tout Miséricordieux, le Très Miséricordieux».",
+    "mots": [
+     "(Je lis) avec (Le) Nom",
+     "(d’)Allâh,",
+     "L’Extrêmement Miséricordieux en Son Essence,",
+     "Le Très Miséricordieux dans Ses Actions."
+    ]
+   },
+   "tr": [
+    {
+     "fr": "Dis : \"Je cherche protection auprès du Seigneur des hommes.",
+     "note": "",
+     "mots": [
+      "Dis :",
+      "« Je cherche refuge",
+      "auprès du Maître",
+      "(des) gens,"
+     ]
+    },
+    {
+     "fr": "Le Souverain des hommes,",
+     "note": "",
+     "mots": [
+      "(Le) Roi",
+      "(des) gens,"
+     ]
+    },
+    {
+     "fr": "Dieu des hommes,",
+     "note": "",
+     "mots": [
+      "Le Dieu",
+      "(des) gens,"
+     ]
+    },
+    {
+     "fr": "contre le mal du mauvais conseiller, furtif,",
+     "note": "",
+     "mots": [
+      "du",
+      "mal",
+      "(de) celui qui suggère du mal,",
+      "qui se retire souvent,"
+     ]
+    },
+    {
+     "fr": "qui insuffle des mauvaises pensées dans les poitrines des hommes,",
+     "note": "",
+     "mots": [
+      "celui qui",
+      "suggère du mal",
+      "dans",
+      "(les) poitrines",
+      "(des) gens,"
+     ]
+    },
+    {
+     "fr": "qu’il (le conseiller) soit un djinn, ou un être humain\".",
+     "note": "",
+     "mots": [
+      "parmi",
+      "les djinns",
+      "et les gens humains."
+     ]
+    }
    ]
   },
   {
@@ -75,6 +315,134 @@
     "وَجَعَلۡنَا ٱلنَّهَارَ مَعَاشࣰا",
     "وَبَنَيۡنَا فَوۡقَكُمۡ سَبۡعࣰا شِدَادࣰا",
     "وَجَعَلۡنَا سِرَاجࣰا وَهَّاجࣰا"
+   ],
+   "basmalaTr": {
+    "fr": "Au nom d’Allah, le Tout Miséricordieux, le Très Miséricordieux.[1]",
+    "note": "[1] C’est la formule que prononce le Musulman au commencement de tout acte, se rappelant ainsi de son Créateur et de son Guide et Lui demandant Son aide pour bien l’accomplir. Selon les commentateurs, il faut sous-entendre: «Je commence» par le nom d’Allah, etc. Mais comme «par le nom» donne une ambiguïté et peut également signifier «Je jure par le nom d’Allah», il est préférable d’écarter ici la formule «Par le nom». Qu’on entende seulement «Je commence par le nom d’Allah». Les adjectifs Rahman et Rahim sont tous deux d’une même racine, signifiant Miséricordieux (le premier étant plus intense que l’autre). Nous traduisons donc par «le Tout Miséricordieux, le Très Miséricordieux».",
+    "mots": [
+     "(Je lis) avec (Le) Nom",
+     "(d’)Allâh,",
+     "L’Extrêmement Miséricordieux en Son Essence,",
+     "Le Très Miséricordieux dans Ses Actions."
+    ]
+   },
+   "tr": [
+    {
+     "fr": "Sur quoi s’interrogent-ils mutuellement ?",
+     "note": "",
+     "mots": [
+      "Au sujet de quoi",
+      "se demandent-ils l’un l’autre ?"
+     ]
+    },
+    {
+     "fr": "Sur la grande nouvelle,",
+     "note": "",
+     "mots": [
+      "Au sujet de",
+      "l’information",
+      "immense"
+     ]
+    },
+    {
+     "fr": "à propos de laquelle ils divergent.",
+     "note": "",
+     "mots": [
+      "dont",
+      "ils (sont)",
+      "au sujet d’elle",
+      "des gens en désaccord."
+     ]
+    },
+    {
+     "fr": "Eh bien non! Ils sauront bientôt.",
+     "note": "",
+     "mots": [
+      "Non, pas du tout !",
+      "Ils sauront très bientôt."
+     ]
+    },
+    {
+     "fr": "Encore une fois, non! Ils sauront bientôt.",
+     "note": "",
+     "mots": [
+      "Puis",
+      "non, pas du tout !",
+      "Ils sauront très bientôt."
+     ]
+    },
+    {
+     "fr": "N’avons-Nous pas fait de la terre une couche ?",
+     "note": "",
+     "mots": [
+      "Est-ce que ne pas",
+      "Nous avons fait",
+      "la terre",
+      "(en tant que) lit"
+     ]
+    },
+    {
+     "fr": "et (placé) les montagnes comme des piquets ?",
+     "note": "",
+     "mots": [
+      "et les montagnes",
+      "(en tant que) piquets"
+     ]
+    },
+    {
+     "fr": "Nous vous avons créés en couples,",
+     "note": "",
+     "mots": [
+      "et vous avons créés",
+      "(en) couples"
+     ]
+    },
+    {
+     "fr": "et désigné votre sommeil pour votre repos,",
+     "note": "",
+     "mots": [
+      "et avons fait",
+      "votre sommeil",
+      "(en tant que) repos"
+     ]
+    },
+    {
+     "fr": "et fait de la nuit un vêtement,",
+     "note": "",
+     "mots": [
+      "et avons fait",
+      "la nuit",
+      "(en tant que) revêtement"
+     ]
+    },
+    {
+     "fr": "et assigné le jour pour les affaires de la vie,",
+     "note": "",
+     "mots": [
+      "et avons fait",
+      "le jour",
+      "(en tant que) temps pour acquérir des subsistances"
+     ]
+    },
+    {
+     "fr": "et construit au-dessus de vous sept (cieux) renforcés,",
+     "note": "",
+     "mots": [
+      "et avons construit",
+      "au-dessus (de) vous",
+      "sept",
+      "(cieux) forts"
+     ]
+    },
+    {
+     "fr": "et [y] avons placé une lampe (le soleil) très ardente,",
+     "note": "",
+     "mots": [
+      "et avons fait",
+      "une lampe",
+      "brûlant intensément"
+     ]
+    }
    ]
   }
  ]

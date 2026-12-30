@@ -22,7 +22,7 @@ docs/
 ├── pratique/                 LES EXERCICES DE LECTURE ET D'ÉCRITURE
 │   ├── lecture.md            textes du livre (chiffrés)
 │   ├── reciter.md            l'app suit la lecture à voix haute
-│   ├── coran.md              passages au programme, récitations
+│   ├── coran.md              passages au programme, récitations, traduction
 │   └── sur-papier.md         traduction, feuille blanche, alphabet, dictée
 └── audio/                    LES SONS
     ├── voix.md               voix arabe SILMA, réglages, contrôle
