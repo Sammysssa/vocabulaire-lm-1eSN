@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.26.0';
+const APP_VERSION = '1.27.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -3225,12 +3225,19 @@ function lessonBlock(b){
     '<div class="sign sign-' + esc(s.tone || 'info') + '"><span class="sign-mark ar" lang="ar" dir="rtl" aria-hidden="true">' + esc(s.mark) + '</span>' +
     '<span class="sign-text"><b>' + arWrap(s.name) + '</b>' + (s.ar ? '<span class="ar sign-ar" lang="ar" dir="rtl">' + esc(s.ar) + '</span>' : '') +
     '<span class="sign-fr">' + arWrap(s.fr || '') + '</span></span>' +
-    (s.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(s.audio) + '" aria-label="Écouter le nom du signe">' + ICON.speaker + '</button>' : '') + '</div>').join('') + '</div>';
+    (s.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(s.audio) + '" aria-label="Écouter le nom du signe">' + ICON.speaker + '</button>' : '') + signEx(s.ex) + '</div>').join('') + '</div>';
   if (b.type === 'svo') return svoBlock(b);
   if (b.type === 'quote') return '<figure class="quote"><p class="ar quote-ar" lang="ar" dir="rtl">' + esc(b.ar) + '</p>' +
     '<figcaption>' + (b.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(b.audio) + '" aria-label="Écouter">' + ICON.speaker + '</button>' : '') +
     '<span>' + arWrap(b.fr || '') + '</span></figcaption></figure>';
   return '';
+}
+/* Exemple du Coran sous un signe : texte écrit par tools/coran.mjs, le mot qui porte le signe est en couleur (mot entier, pour ne pas couper les liaisons). */
+function signEx(e){
+  if (!e || !e.ar) return '';
+  return '<div class="sign-ex"><p class="sign-verse" lang="ar" dir="rtl">' + e.ar.split(' ').map(w => w.includes(e.signe) ? '<mark>' + esc(w) + '</mark>' : esc(w)).join(' ') + '</p>' +
+    '<p class="sign-ref">Sourate ' + esc(e.nom) + ', ' + e.sourate + ':' + e.verset + '</p>' +
+    '<p>« ' + arWrap(e.fr) + ' »</p>' + (e.note ? '<p class="sign-note">' + arWrap(e.note) + '</p>' : '') + '</div>';
 }
 /* ---- letters (writing and reading lessons of the book) ---- */
 const LETTER_POS = [['Isolée', L => L], ['Début', L => L + 'ـ'], ['Milieu', L => 'ـ' + L + 'ـ'], ['Fin', L => 'ـ' + L]];

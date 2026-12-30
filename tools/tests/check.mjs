@@ -26,6 +26,8 @@ const words = JSON.parse(await readFile(join(ROOT, 'words.json'), 'utf8'));
 const grammar = JSON.parse(await readFile(join(ROOT, 'grammar.json'), 'utf8'));
 const audio = new Set();
 const walk = x => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { if (typeof v === 'string' && v.startsWith('audio/')) audio.add(v); else walk(v); } };
+for (const s of grammar.lessons.flatMap(l => l.blocks || []).filter(b => b.type === 'signs').flatMap(b => b.items))      // a sign's Quran example must really carry the sign
+  if (s.ex && !(s.ex.ar && s.ex.ar.includes(s.ex.signe) && s.ex.fr && s.ex.nom)) fail('exemple du Coran incomplet ou sans son signe :', s.name);
 const lexique = JSON.parse(await readFile(join(ROOT, 'lexique.json'), 'utf8'));
 walk(words); walk(grammar); walk(lexique);
 for (const a of audio) await access(join(ROOT, a)).catch(() => fail('audio manquant :', a));

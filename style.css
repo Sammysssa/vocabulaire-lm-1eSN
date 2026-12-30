@@ -676,13 +676,24 @@ span.lc-word{ cursor:default; }
 
 /* Signes d'arrêt et de liaison du mushaf (leçon Coran) : rouge = s'arrêter, orange = au choix, vert = continuer. */
 .signs{ display:flex; flex-direction:column; gap:10px; }
-.sign{ display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
+.sign{ display:flex; flex-wrap:wrap; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
 .sign-mark{ flex:0 0 64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:3px solid currentColor; font-size:calc(30px * var(--ar-scale)); line-height:1; padding-bottom:6px; }
 .sign-text{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
 .sign > .icon-btn{ flex:none; align-self:flex-start; }
 .sign-text b{ font-size:17px; }
 .sign-ar{ font-size:calc(20px * var(--ar-scale)); color:var(--muted); line-height:1.5; }
 .sign-fr{ color:var(--muted); font-size:15px; }
+.sign-ex{ flex:1 0 100%; border-top:1px solid var(--line); padding-top:10px; display:grid; gap:6px; font-size:15px; }
+.sign-ex p{ margin:0; }
+.sign-verse{ font-family:'KFGQPC Hafs', serif; font-size:calc(31px * var(--ar-scale)); line-height:2; text-align:right; }
+.sign-verse mark{ color:var(--sg); background:color-mix(in srgb, var(--sg) 14%, transparent); border-radius:8px; padding:6px 3px 2px; }
+.sign-ref{ color:var(--muted); font-size:13.5px; font-weight:600; }
+.sign-note{ color:var(--muted); }
+.sign-stop{ --sg:#C23A48; } .sign-wait{ --sg:#A85608; } .sign-go{ --sg:#1B7544; } .sign-pause, .sign-info{ --sg:var(--ink); }
+:root[data-theme="dark"] .sign-stop{ --sg:#F08A96; } :root[data-theme="dark"] .sign-wait{ --sg:#F2A65A; } :root[data-theme="dark"] .sign-go{ --sg:#6FD39B; }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .sign-stop{ --sg:#F08A96; } :root:not([data-theme="light"]) .sign-wait{ --sg:#F2A65A; } :root:not([data-theme="light"]) .sign-go{ --sg:#6FD39B; }
+}
 .sign-stop .sign-mark{ color:#C23A48; }
 .sign-wait .sign-mark{ color:#C46A12; }
 .sign-go .sign-mark{ color:#23864F; }
