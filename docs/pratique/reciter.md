@@ -1,6 +1,6 @@
 # Réciter : l'app suit la lecture
 
-Dans un texte du livre, l'onglet « Réciter » écoute l'élève lire à voix haute : le mot en cours s'allume, les mots lus passent en bleu, et un bilan liste les mots sautés, pas reconnus ou à vérifier. Lien direct : `#reciter-<id>`.
+Dans un texte du livre ou un passage du Coran au programme, l'onglet « Réciter » écoute l'élève : le mot en cours s'allume, les mots lus passent en bleu, et un bilan liste les mots sautés, pas reconnus ou à vérifier. Lien direct : `#reciter-<id>` (`#reciter-a3-t1`, `#reciter-nas`). Pour le Coran, voir la dernière partie.
 
 - **Sur le téléphone** : la voix n'est ni envoyée ni gardée. Le modèle d'écoute (24 Mo à télécharger, 40 Mo une fois rangé) se télécharge une fois, quand l'élève le demande ; ensuite cela marche sans connexion. La page le range elle-même dans le cache `vocab-files-1` (`recDownload` dans `app.js`) ; `sw.js` ne fait que le servir.
 - **Fichiers** : `ecoute/modele.onnx` (Tilawa v3 lite, licence MIT, fait pour la récitation du Coran et accepté sur un texte ordinaire), ONNX Runtime Web pour le calcul, `moteur.js` (travailleur : son du micro vers sons de l'arabe), `suivi.js` (texte vers sons attendus, place dans le texte, jugement des mots), `micro.js`. Si la taille d'un fichier change, corriger `REC_FILES` dans `app.js`.
@@ -11,4 +11,10 @@ Dans un texte du livre, l'onglet « Réciter » écoute l'élève lire à voix h
 
 ## Côté code
 
-- **Réciter** (1.22, demande de Sammy du 23 décembre, « un peu comme Tarteel ») : onglet des textes du livre, `renderReciter`, objet `REC`, liens `#reciter-<id>`. Suivi mot à mot par un modèle téléchargé à la demande (24 Mo), sans envoyer la voix. Très fiable pour la place et les mots sautés, partiel pour les voyelles, faible pour les lettres proches : ne jamais promettre davantage dans l'app. Attention aux noms de classes CSS courts : `.rp` est la fenêtre de signalement. Suite possible, proposée à Sammy : la même chose sur les passages du Coran (la référence `ref-v3.json` de Tilawa donne les sons du mushaf).
+- **Réciter** (1.22, demande de Sammy du 23 décembre, « un peu comme Tarteel ») : onglet des textes du livre, `renderReciter`, objet `REC`, liens `#reciter-<id>`. Suivi mot à mot par un modèle téléchargé à la demande (24 Mo), sans envoyer la voix. Très fiable pour la place et les mots sautés, partiel pour les voyelles, faible pour les lettres proches : ne jamais promettre davantage dans l'app. Attention aux noms de classes CSS courts : `.rp` est la fenêtre de signalement.
+
+## Sur les sourates (1.25)
+
+- **Texte** : les mots affichés sont ceux de `coran.json`, sans aucune modification (contrôlé par `check.mjs`). `ordinaire()` (`suivi.js`) transforme une copie en orthographe courante, pour calculer les sons seulement ; `sonsCoran()` ajoute les liaisons (n final devant ي ن م و ل ر, m devant ب, versets enchaînés). Les lettres isolées en tête de sourate (الم, يس…) ne sont pas prévues : à faire avant d'ajouter un tel passage.
+- **Écran** : `renderReciter` sert aux deux ; `corTexte(p)` prépare le passage, `corFlow` l'affiche. Même choix de versets que dans « Écouter ». Texte caché : un mot apparaît quand il est dit, toucher le verset le montre. La basmala d'ouverture et la demande de protection (أعوذ بالله…) sont facultatives et jamais comptées comme fautes.
+- **Mesuré le 30 décembre 2026** sur Al-Fâtiha, An-Nâs et An-Naba 1 à 13 : 15 récitateurs (`fawazahmed0/quran-audio`, dont Al-Husary), 1 mot signalé à tort sur environ 1 300 ; un mot retiré de l'enregistrement est trouvé 138 fois sur 138 ; aucune fausse alerte sur 67 versets lus en entier par des apprenants (`sobolev210/quran-recitation-errors`), mais **aucune de leurs 6 fautes annotées (lettres, voyelles, tajwid) n'a été entendue**. Écartés de la mesure : un récitateur au son abîmé et un fichier illisible. Limite : le modèle a sans doute été entraîné en partie sur ces mêmes voix, donc avec un élève ce sera moins bon.

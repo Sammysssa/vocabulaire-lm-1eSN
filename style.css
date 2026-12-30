@@ -914,6 +914,11 @@ section.stack .cor-tools{ grid-template-columns:1fr auto; }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rec-flow .w.ici{ background:color-mix(in srgb, #F5D90A 34%, transparent); } }
 :root[data-theme="dark"] .rec-flow .w.ici{ background:color-mix(in srgb, #F5D90A 34%, transparent); }
 .rec.on .rec-flow{ padding-top:8px; }
+/* Coran : réciter de mémoire. Un mot reste caché tant qu'il n'est pas dit ; toucher le verset le montre. */
+.cor-text.rec-flow .ay{ cursor:auto; } .cor-text.rec-flow.cache .ay{ cursor:pointer; }
+.cor-text.rec-flow .w{ padding:0 .02em; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+.rec-flow.cache .ay:not(.seen) .w:not(.lu):not(.ver):not(.sau):not(.ici){ color:transparent; border-bottom:2px solid color-mix(in srgb, var(--muted) 45%, transparent); }
+.rec-list .ar.cor{ font-family:'KFGQPC Hafs', serif; }
 .rec-row{ grid-template-columns:64px minmax(0,1fr); }
 .rec-row .go{ width:60px; height:60px; box-shadow:0 0 0 calc(var(--vol,0) * 9px) color-mix(in srgb, var(--ink) 28%, transparent); transition:box-shadow .12s linear; }
 .rec-row .go[data-k="stop"]{ background:var(--margin); border-color:var(--margin); color:#fff; box-shadow:0 0 0 calc(var(--vol,0) * 9px) color-mix(in srgb, var(--margin) 30%, transparent); }
@@ -1097,3 +1102,6 @@ body.in-session main{ padding:8px 14px 12px; }
 .chart7{ grid-template-rows:100%; }
 .today .glass, .end-photo .glass{ background:rgba(255,255,255,.2); }
 @media (max-height:700px){ .form-cell{ min-height:110px; } }
+/* La barre d'onglets du nouveau design est plus haute (73 px) : ce qui se pose dessus remonte d'autant. */
+.lec-dock, .reader-pane{ bottom:calc(73px + env(safe-area-inset-bottom,0px)); }
+main:has(.lec-dock) ~ .update-bar{ bottom:calc(175px + env(safe-area-inset-bottom,0px)); }
