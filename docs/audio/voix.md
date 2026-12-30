@@ -22,7 +22,13 @@ Pour les phrases et les formes conjuguées, `tools/best_of.py` fait plusieurs pr
 
 ## Voyelles longues et brèves
 
-Sammy, 27 décembre : on n'entend pas la différence entre une voyelle prolongée et une autre. La mesure lui donne raison, y compris pour les sons de l'app : une longue y dure souvent 100 à 150 ms, une brève 70 ms. `tools/podcast/longueurs.py` corrige cela sans réenregistrer (voir `docs/audio/podcast.md`). Appliqué au podcast, **pas encore à l'app** (question posée à Sammy).
+Sammy, 27 décembre : on n'entend pas la différence entre une voyelle prolongée et une autre. La mesure lui donne raison, y compris pour les sons de l'app : une longue y dure souvent 100 à 150 ms, une brève 70 ms. `tools/podcast/longueurs.py` corrige cela sans réenregistrer (voir `docs/audio/podcast.md`). Appliqué au podcast le 27 décembre, à l'app le 30 (en attente d'écoute, voir `docs/suivi/etat.md`).
+
+- 182 mots et phrases (199 fichiers) : 94 repris du podcast, 88 réglés depuis le son de l'app. Longue médiane : 150 ms avant, 320 ms après.
+- Quand le réglage complet abîmait un son, deux variantes ont souvent mieux marché : étirer seulement les voyelles longues, ou ralentir tout le mot (1,3 à 1,6).
+- `fins.mjs` varie d'une écoute à l'autre selon le silence au début : comparer la moyenne de trois décalages (0, 35, 70 ms) avant de trancher.
+- Les leçons `g-huma-…`, `g-hunna-…`, `g-nahnu-…` disent le pronom avant le verbe : donner le texte complet à `longueurs.py`.
+- Son actuel gardé, car aucune version n'était mieux entendue : بَلَدٌ، تَاجِرٌ، أَدَبٌ، صِغَارٌ، وَلَدٌ، مَعَ، أَحَبَّ، يُعَلِّمُ، مِنْ هُنَا وَهُنَاكَ، كَثِيرٌ، كُلُّ شَيْءٍ، سَبِيلٌ، أَبْنَاءٌ، دُرُوسٌ، سَرِيرٌ، أَكَلَتْ، بَخِلْنَ، بَخِلَ التَّاجِرُ، كَتَبَ كَاتِبٌ دَرْسًا، وَفَاةٌ، صَحْفَةٌ، الْإِسْلَامُ، مَرَّةٌ، صَلَاةٌ، لَبِسْتُ لِبَاسًا، بِكِتَابٍ, et la première ligne du hadith. Pour ceux qui ont une voyelle longue, il faudrait une nouvelle prise SILMA.
 
 ## Contrôler la voyelle finale
 
