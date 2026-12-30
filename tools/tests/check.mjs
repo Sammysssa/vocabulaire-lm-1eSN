@@ -73,7 +73,7 @@ if (!await page.$('.welcome')) fail('premier accueil : écran absent à la premi
 else {
   for (let i = 0; i < 3 && await page.$('[data-action="welcome-next"]'); i++) await page.click('[data-action="welcome-next"]');
   await page.click('[data-action="welcome-start"]');
-  if ((await page.textContent('.session-top .count')) !== '10 cartes') fail('premier accueil : la première séance n’a pas 10 cartes');
+  if ((await page.textContent('.session-top .count')) !== '1 sur 10') fail('premier accueil : la première séance n’a pas 10 cartes');
   await page.click('[data-action="quit"]');
 }
 // Close the "what's new" window shown at the first visit.

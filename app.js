@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.23.3';
+const APP_VERSION = '1.24.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() */
@@ -34,8 +34,14 @@ const ICON = {
   pen: '<svg class="pen" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   share: '<svg class="ico-in" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4"/><path d="M8 10H6v10.5h12V10h-2"/></svg>',
   back: '<svg class="pen" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5"/></svg>',
+  play: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>',
+  search: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
   chevron: '<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
 };
+
+/* Grandes photos (dossier photos/, gardées hors connexion comme les polices). « pos » : le cadrage. */
+const PHOTOS = { cour: 'photos/cour.webp', plume: 'photos/plume.webp', dune: 'photos/dune.webp', lanterne: 'photos/lanterne.webp' };
+function photo(k, pos){ return '<img class="ph" src="' + PHOTOS[k] + '" alt="" decoding="async"' + (pos ? ' data-pos="' + pos + '"' : '') + '>'; }
 
 /* ---------- helpers ---------- */
 const $ = (sel) => document.querySelector(sel);
@@ -96,7 +102,7 @@ const state = {
   installDismissed: lsGet(LS + 'install-dismissed') === '1',
   accountDismissed: lsGet(LS + 'account-dismissed') === '1',
   grammar: null, grammarError: '', lessonId: null,
-  reviseMode: ['grammar', 'conj', 'coran', 'tarbiya', 'lettres'].includes(lsGet(LS + 'revise-mode')) ? lsGet(LS + 'revise-mode') : 'vocab',
+  listWeek: null, searchOpen: false, trainOpen: false,
   gramSection: ['conjugaison', 'lettres'].includes(lsGet(LS + 'gsection')) ? lsGet(LS + 'gsection') : 'grammaire', conjVerb: null,
   grammarOpts: lsJson(LS + 'gopts', { lesson: 'all', count: 10, num: 'all' }),
   practice: null, devoirs: null, devoirsOpen: null, welcome: null, statsMore: false,
@@ -691,7 +697,8 @@ function lbSection(){
   else list = '<ol class="lb-list">' + shown.map(line).join('') + (meIdx >= 10 ? '<li class="gap">…</li>' + line(rows[meIdx], meIdx) : '') + '</ol>';
   const end = weekEnd(Date.now());
   const endTxt = '<p class="lb-end">Fin de la semaine : ' + esc(new Date(end).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: WEEK_TZ })) + ' à 19 h, dans ' + fmtCountdown(end - Date.now()) + '</p>';
-  return head + (LB.period === 'week' ? endTxt : '') +
+  const rank = meIdx >= 0 && rows[meIdx].v > 0 ? '<p class="lb-rank"><b>' + (meIdx + 1) + '<sup>' + (meIdx ? 'e' : 'er') + '</sup></b><span>sur ' + rows.length + (meIdx ? ', à ' + fmt(rows[meIdx - 1].v - rows[meIdx].v) + ' de la place au-dessus' : ', en tête de la classe') + '</span></p>' : '';
+  return head + rank + (LB.period === 'week' ? endTxt : '') +
     '<div class="field"><span class="label sr" id="lbPeriodL">Période</span>' + seg('lbperiod', LB.period, [['week', 'Cette semaine'], ['total', 'Depuis le début']], 'lbPeriodL') + '</div>' +
     '<div class="field"><span class="label sr" id="lbMetricL">Critère</span>' + seg('lbmetric', LB.metric, [['secs', 'Temps de révision'], ['points', 'Points']], 'lbMetricL') + '</div>' +
     list +
@@ -1352,9 +1359,8 @@ function deviceVoiceStatus(){
    (words, lessons, conjugator, sentences) and the fonts, so that everything works on a plane.
    Progress is always written on the device first; Firestore keeps the pending writes (persistent cache)
    and sends them when the connection comes back, and the next start merges both sides anyway. */
-const FONT_FILES = ['amiri-arabic-400-normal', 'atkinson-hyperlegible-latin-400-normal', 'atkinson-hyperlegible-latin-700-normal',
-  'atkinson-hyperlegible-latin-ext-400-normal', 'atkinson-hyperlegible-latin-ext-700-normal', 'noto-naskh-arabic-arabic-400-normal',
-  'scheherazade-new-arabic-400-normal'].map(f => 'fonts/' + f + '.woff2').concat('fonts/uthmanic-hafs-v3.ttf');
+const FONT_FILES = ['amiri-arabic-400-normal', 'bricolage-grotesque-latin-opsz-normal', 'figtree-latin-wght-normal', 'figtree-latin-ext-wght-normal',
+  'noto-naskh-arabic-arabic-400-normal', 'scheherazade-new-arabic-400-normal'].map(f => 'fonts/' + f + '.woff2').concat('fonts/uthmanic-hafs-v3.ttf');
 const Offline = { total: 0, cached: 0, busy: false, checked: false, failed: 0 };
 function offlineFiles(){
   const set = new Set();
@@ -1364,7 +1370,7 @@ function offlineFiles(){
   };
   allWords().concat(state.lexique).forEach(w => { if (w.audio) set.add(w.audio); if (w.presAudio) set.add(w.presAudio); if (w.pluralAudio) set.add(w.pluralAudio); });
   walk(state.grammar);
-  return [...set].concat(FONT_FILES, lecFiles(), corFiles());
+  return [...set].concat(FONT_FILES, Object.values(PHOTOS), lecFiles(), corFiles());
 }
 function offlineSupported(){ return 'serviceWorker' in navigator && typeof caches !== 'undefined'; }
 async function isCached(path){ try { return !!(await caches.match(new URL(path, location.href).href)); } catch(e){ return false; } }
@@ -1518,6 +1524,7 @@ const view = $('#view');
 function applyDyn(root){
   root.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; });
   root.querySelectorAll('[data-h]').forEach(el => { el.style.height = el.dataset.h + '%'; });
+  root.querySelectorAll('[data-pos]').forEach(el => { el.style.objectPosition = el.dataset.pos; });
   root.querySelectorAll('[data-font]').forEach(el => { el.style.fontFamily = el.dataset.font + ', serif'; });
 }
 function setView(html){ view.innerHTML = html; applyDyn(view); }
@@ -1530,8 +1537,8 @@ function seg(name, current, options, labelId){
     options.map(([v, l]) => '<button type="button" role="radio" aria-checked="' + (String(current) === String(v)) + '" data-action="opt" data-name="' + name + '" data-value="' + v + '">' + l + '</button>').join('') +
     '</div>';
 }
-function sessionTop(right){
-  return '<div class="session-top"><button type="button" class="quit" data-action="quit" aria-label="Terminer la séance"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="count">' + right + '</span></div>';
+function sessionTop(right, pct){
+  return '<div class="session-top"><button type="button" class="quit" data-action="quit" aria-label="Terminer la séance"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' + (pct == null ? '' : progressBar(pct)) + '<span class="count">' + right + '</span></div>';
 }
 function progressBar(pct){ return '<div class="progress" aria-hidden="true"><span data-w="' + Math.max(0, Math.min(100, Math.round(pct))) + '"></span></div>'; }
 function emptyVocab(){
@@ -1546,6 +1553,7 @@ function render(){
   if (COR.on && !corNow()) corStop();
   if (ARL.box && (state.lessonId !== ARL.lesson || state.session || state.settings || state.setup || state.detailId || state.tab !== 'grammar')) arlStop();
   document.body.classList.toggle('in-welcome', !!state.welcome && !state.session);
+  document.body.classList.toggle('on-photo', state.loaded && state.words.length > 0 && state.tab === 'review' && !state.session && !state.welcome && !state.settings && !state.setup && !state.detailId && !state.lessonId);
   if (state.tab !== 'reader' || !READERS[state.practice] || state.session || state.settings || state.setup || state.detailId || state.lessonId) hideReader();
   document.querySelectorAll('.tabs button').forEach(b => {
     if (b.dataset.tab === state.tab && !state.settings) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -1600,62 +1608,44 @@ window.addEventListener('resize', placeReader);
 window.addEventListener('online', () => { if (state.tab === 'reader' && READERS[state.practice] && !state.session && !state.settings) renderReader(); });
 
 /* Review home */
-function reviseSwitch(){
-  return '<div class="field">' + seg('revmode', state.reviseMode, [['vocab', 'Vocabulaire'], ['grammar', 'Grammaire'], ['conj', 'Conjugaison']].concat(activeSections().some(([k]) => k === 'coran') ? [['coran', 'Coran']] : [], activeSections().some(([k]) => k === 'tarbiya') ? [['tarbiya', 'Tarbiya']] : [], activeSections().some(([k]) => k === 'lettres') ? [['lettres', 'Lettres']] : []), 'revModeL') + '<span class="sr" id="revModeL">Que réviser ?</span></div>';
-}
 function renderReview(){
-  if (state.reviseMode !== 'vocab'){
-    let sec = REVISE_SEC[state.reviseMode] || 'grammaire';
-    if (!activeSections().some(([k]) => k === sec)){ sec = 'grammaire'; state.reviseMode = 'grammar'; }
-    const lessons = sectionLessons(sec);
-    if (!grammarLessons().length && !state.grammar && !state.grammarError) loadGrammar(true).then(afterGrammarLoad);
-    setView('<section class="stack"><h1 class="h1">Réviser</h1>' + notes() + devoirsHtml() + reviseSwitch() +
-      (grammarLessons().length
-        ? '<div class="sheet gram-hero"><p class="sheet-meta"><span>' + plural(lessons.length, 'leçon', 'leçons') + '</span><span>' + sectionMeta(sec) + '</span></p>' +
-            '<p class="ar gram-hero-ar" lang="ar" dir="rtl">' + sectionHero(sec) + '</p></div>' + gramNudge(sec) +
-          grammarTrainHtml(sec) +
-          '<button type="button" class="btn ghost big" data-action="go-grammar" data-sec="' + sec + '">' + (sec === 'conjugaison' ? 'Revoir les leçons et le conjugueur' : sec === 'lettres' ? 'Revoir les lettres' : 'Revoir les fiches de leçons') + '</button>'
-        : '<p class="loading">Chargement des leçons…</p>') +
-      '</section>');
-    return;
-  }
-  if (!state.words.length){ setView('<section class="stack"><h1 class="h1">Réviser</h1>' + notes() + emptyVocab() + '</section>'); return; }
+  if (!state.words.length){ setView('<section class="stack"><h1 class="h1">Aujourd’hui</h1>' + notes() + emptyVocab() + '</section>'); return; }
   const ws = weeks();
   if (state.scope !== 'all' && !(state.scope === 'perso' ? state.perso.length : ws.includes(Number(state.scope)))) state.scope = 'all';
   const T = todayQueue(), nd = nextDue(), streak = streakDays(), G = Math.min(gramDue().length, GRAM_MAX);
-  const peek = [...new Set(T.q.map(c => c.id))].slice(0, 3).map(wordById);
   const mins = Math.max(1, Math.round((T.due * 12 + G * 15) / 60));
-  const parts = [T.again ? T.again + ' à revoir' : '', T.fresh ? plural(T.fresh, 'nouvelle', 'nouvelles') : ''].filter(Boolean).join(', ') + (T.perso && state.scope !== 'perso' ? ', dont ' + T.perso + ' de ta liste perso' : '') + (G ? ', et ' + plural(G, 'question', 'questions') + ' de grammaire' : '');
-  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  setView('<section class="stack">' + '<h1 class="sr">Réviser</h1>' + notes() +
-    '<div class="sheet today">' +
-      '<p class="sheet-meta"><span>' + today.replace(/^./, c => c.toUpperCase()) + '</span><span>' + (streak > 1 ? streak + ' jours d’affilée' : '') + '</span></p>' +
+  const parts = ['environ ' + mins + '\u00a0min', T.fresh && T.fresh < T.due ? 'dont ' + plural(T.fresh, 'nouvelle', 'nouvelles') : '', T.perso && state.scope !== 'perso' ? 'dont ' + T.perso + ' de ta liste perso' : '', G && T.due ? 'puis ' + plural(G, 'question', 'questions') + ' de grammaire' : ''].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase());
+  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+  const narrow = state.scope !== 'all' || state.dir !== 'both', night = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const big = (n, a, b, sub) => '<p class="today-n"><b class="big-n">' + n + ' <span>' + a + ' <br>' + b + '</span></b><span class="today-sub">' + sub + '</span></p>';
+  const pick = '<button type="button" class="btn glass" data-action="tune" aria-expanded="' + !!state.tuneOpen + '" aria-controls="tune">Choisir</button>';
+  setView('<section class="home"><h1 class="sr">Aujourd’hui</h1>' +
+    '<div class="today">' + (night ? photo('dune', '60% 0%') : photo('cour', '50% 40%')) + '<div class="today-in">' +
+      '<p class="today-date"><span>' + today + '</span>' + (streak > 1 ? '<span>' + streak + ' jours d’affilée</span>' : '') + '</p>' +
       (T.due
-        ? '<p class="hero-words ar" lang="ar" dir="rtl">' + peek.map(w => '<span>' + esc(w.ar) + '</span>').join('') + '</p>' +
-          '<p class="today-n"><b>' + plural(T.due, 'carte', 'cartes') + '</b><span>' + parts + '. Environ ' + mins + '\u00a0min.</span></p>' +
-          '<button type="button" class="btn primary big" data-action="start-srs">Commencer</button>'
-        : G ? '<p class="today-n"><b>' + plural(G, 'question à revoir', 'questions à revoir') + '</b><span>Le vocabulaire est à jour. Il reste tes erreurs de grammaire des jours passés, environ ' + mins + ' min.</span></p>' +
-          '<button type="button" class="btn primary big" data-action="gram-review">Commencer</button>'
-        : '<p class="end-ar" lang="ar" dir="rtl">أَحْسَنْتَ</p><p class="today-n"><b>À jour pour aujourd’hui</b><span>' + (nd ? 'Prochaine révision ' + esc(fmtDay(nd.day)) + ', ' + plural(nd.count, 'carte', 'cartes') + '.' : '') + '</span></p>' +
-          (T.waiting ? '<button type="button" class="btn ghost big" data-action="more-new">Apprendre 10 mots de plus</button>' : '')) +
-    '</div>' +
-    '<details class="tune"' + (state.tuneOpen ? ' open' : '') + '><summary><span>' + scopeTitle() + ', ' + (state.dir === 'both' ? 'les deux sens' : DIR_LABEL[state.dir]) + (T.waiting ? ', ' + plural(T.waiting, 'mot nouveau en attente', 'mots nouveaux en attente') : '') + '</span><b>Régler</b></summary>' +
+        ? big(T.due, T.due > 1 ? 'cartes' : 'carte', 'à revoir', parts) +
+          '<div class="today-act"><button type="button" class="btn white" data-action="start-srs">' + ICON.play + 'Commencer</button>' + pick + '</div>'
+        : G ? big(G, G > 1 ? 'questions' : 'question', 'à revoir', 'Le vocabulaire est à jour. Il reste tes erreurs de grammaire des jours passés, environ ' + mins + '\u00a0min.') +
+          '<div class="today-act"><button type="button" class="btn white" data-action="gram-review">' + ICON.play + 'Commencer</button>' + pick + '</div>'
+        : '<p class="end-ar" lang="ar" dir="rtl">أَحْسَنْتَ</p><p class="today-n"><b class="big-t">Tout est à jour</b><span class="today-sub">' + (nd ? 'Prochaine révision ' + esc(fmtDay(nd.day)) + ', ' + plural(nd.count, 'carte', 'cartes') + '.' : 'Rien à revoir aujourd’hui.') + '</span></p>' +
+          '<div class="today-act">' + (T.waiting ? '<button type="button" class="btn white" data-action="more-new">Apprendre 10 mots de plus</button>' : '') + pick + '</div>') +
+    '</div></div>' +
+    '<div class="home-sheet stack">' + notes() +
+    (narrow || state.tuneOpen ? '<details class="tune" id="tune"' + (state.tuneOpen ? ' open' : '') + '><summary><span>' + scopeTitle() + ', ' + (state.dir === 'both' ? 'les deux sens' : DIR_LABEL[state.dir]) + (T.waiting ? ', ' + plural(T.waiting, 'mot nouveau en attente', 'mots nouveaux en attente') : '') + '</span><b>' + (state.tuneOpen ? 'Fermer' : 'Changer') + '</b></summary>' +
       '<label class="field"><span class="label">Mots à réviser</span><select id="scopeSel">' +
         '<option value="all"' + (state.scope === 'all' ? ' selected' : '') + '>Toutes les semaines</option>' +
         (state.perso.length ? '<option value="perso"' + (state.scope === 'perso' ? ' selected' : '') + '>Ma liste personnelle (' + state.perso.length + ')</option>' : '') +
         ws.slice().reverse().map(n => '<option value="' + n + '"' + (String(state.scope) === String(n) ? ' selected' : '') + '>Semaine ' + n + '</option>').join('') + '</select></label>' +
       '<div class="field"><span class="label" id="dirLabel">Sens des cartes</span>' + seg('dir', state.dir, [['arfr', 'Arabe → FR'], ['frar', 'FR → Arabe'], ['both', 'Les deux']], 'dirLabel') + '</div>' +
       '<div class="field"><span class="label" id="newLabel">Mots nouveaux par jour</span>' + seg('newlimit', lsGet(K_NEWLIMIT) || '10', [['5', '5'], ['10', '10'], ['20', '20'], ['all', 'Tous']], 'newLabel') + '</div>' +
-    '</details>' +
+    '</details>' : '') +
     devoirsHtml() + blankNudge() +
-    '<h2 class="h2">S’entraîner aussi</h2>' +
-    '<div class="go-tiles">' + [['grammar', 'Grammaire', 'grammaire'], ['conj', 'Conjugaison', 'conjugaison'], ['coran', 'Coran', 'coran'], ['tarbiya', 'Tarbiya', 'tarbiya']].filter(x => x[2] === 'grammaire' || sectionLessons(x[2]).length).map(([v, l, s]) =>
-      '<button type="button" class="go-tile" data-action="opt" data-name="revmode" data-value="' + v + '"><b>' + l + '</b>' + (gramDue(s).length ? '<span class="due">' + gramDue(s).length + ' à revoir</span>' : '<span>' + plural(sectionLessons(s).length, 'leçon', 'leçons') + '</span>') + '</button>').join('') + '</div>' +
     '<div class="modes">' +
       '<button type="button" class="mode" data-action="setup" data-mode="exam"><span class="mode-text"><b>Examen</b><span>Un test noté, en QCM ou en réponse écrite.</span></span>' + ICON.chevron + '</button>' +
       '<button type="button" class="mode" data-action="setup" data-mode="browse"><span class="mode-text"><b>Défilement</b><span>Tous les mots à la suite, sans évaluation.</span></span>' + ICON.chevron + '</button>' +
     '</div>' + (installHint() || accountHint()) +
-    '</section>');
+    '</div></section>');
+  const tune = $('#tune'); if (tune) tune.addEventListener('toggle', () => { if (tune.open !== !!state.tuneOpen){ state.tuneOpen = tune.open; renderReview(); } });
 }
 function streakDays(){
   const act = {}; state.history.forEach(h => { if (h.at) act[dayKey(h.at)] = 1; });
@@ -1718,7 +1708,8 @@ function startSrs(list){
 function arBlock(w){
   return '<div class="ar-word"><p class="ar big" lang="ar" dir="rtl">' + esc(w.ar) + '</p>' + speakerHtml(w) + '</div>';
 }
-function frBlock(w){ return '<p class="fr big">' + esc(w.fr) + '</p>'; }
+function frBig(t){ return '<p class="fr big' + (t.length > 24 ? ' xl' : t.length > 12 ? ' lg' : '') + '">' + esc(t) + '</p>'; }
+function frBlock(w){ return frBig(w.fr); }
 /* Two forms learned together, as in the book: singular and plural of a noun or adjective,
    past and present of a verb (كَانَ / يَكُونُ). The card shows them side by side, in big,
    and asks for the one that is hidden. */
@@ -1748,10 +1739,10 @@ function formsGrid(w, F, vis, frVis){
       }
     }
     const fr = frVis[i] && F.fr[i] ? '<span class="form-fr" dir="ltr">' + esc(F.fr[i]) + '</span>' : '';
-    return '<div class="form-cell' + (vis[i] ? '' : ' ask') + '"><span class="form-k" dir="ltr">' + F.labels[i] + '</span>' + fr +
-      (vis[i] ? '<p class="ar form-ar' + formLong(ar) + '" lang="ar" dir="rtl">' + esc(ar) + '</p>' + spk : '<p class="form-q"><span aria-hidden="true">?</span><span class="sr">À trouver</span></p>') + '</div>';
+    return '<div class="form-cell' + (vis[i] ? '' : ' ask') + '"><div class="form-l"><span class="form-k">' + F.labels[i] + '</span>' + fr + spk + '</div>' +
+      (vis[i] ? '<p class="ar form-ar' + formLong(ar) + '" lang="ar" dir="rtl">' + esc(ar) + '</p>' : '<p class="form-q"><span aria-hidden="true">?</span><span class="sr">À trouver</span></p>') + '</div>';
   }).join('');
-  return '<div class="forms" dir="rtl">' + cells + '</div>' + (both && vis.every(Boolean) ? '<div class="forms-spk">' + speakerHtml(w) + '</div>' : '');
+  return '<div class="forms">' + cells + '</div>' + (both && vis.every(Boolean) ? '<div class="forms-spk">' + speakerHtml(w) + '</div>' : '');
 }
 /* The second form in small, under the word (word list, blank sheet). */
 function form2Html(w){
@@ -1763,7 +1754,7 @@ function cardFaces(w, dir, open){
   const F = wordForms(w);
   if (!F) return { q: dir === 'arfr' ? 'Que veut dire ce mot ?' : 'Comment dit-on en arabe ?',
     front: dir === 'arfr' ? arBlock(w) : frBlock(w), back: (dir === 'arfr' ? frBlock(w) : arBlock(w)) + details(w) };
-  const main = '<p class="fr big">' + esc(frMain(w, F)) + '</p>';
+  const main = frBig(frMain(w, F));
   if (dir === 'arfr') return { forms: F, q: F.verb ? 'Son sens et son présent ?' : 'Son sens et son pluriel ?',
     front: formsGrid(w, F, [true, open], [open, open]), back: main + details(w, true) };
   return { forms: F, q: F.verb ? 'Passé et présent ?' : 'Singulier et pluriel ?',
@@ -1801,29 +1792,36 @@ function renderSession(){
   const f = cardFaces(w, card.dir, s.revealed);
   const hint = s.revealed && f.forms ? '<p class="hint forms-hint">' + (card.dir === 'arfr' ? (f.forms.verb ? 'Présent oublié' : 'Pluriel oublié') : 'Une des deux formes oubliée') + ' ? Choisis « Difficile » ou « À revoir ».</p>' : '';
   setView('<section class="session">' +
-    sessionTop(plural(left, 'carte', 'cartes')) +
-    progressBar(s.done / (s.done + left) * 100) +
+    sessionTop(Math.min(s.done + 1, s.done + left) + ' sur ' + (s.done + left), s.done / (s.done + left) * 100) +
     '<div class="sheet card' + (s.revealed ? ' still' : '') + (f.forms ? ' has-forms' : '') + '"' + (s.revealed ? '' : ' data-action="reveal"') + '>' +
       '<p class="sheet-meta"><span>' + weekLabel(w) + '</span><span>' + f.q + '</span></p>' +
       '<div class="face front">' + f.front + '</div>' +
       (s.revealed && (f.back || hint) ? '<div class="face back">' + f.back + hint + '</div>' : '') +
     '</div>' +
-    '<div class="answer-bar">' + (s.revealed ? ratingButtons(w, card) + reportLink('report-q', 'Signaler une erreur sur ce mot') : '<button type="button" class="btn primary big" data-action="reveal">Afficher la réponse</button>') + '</div>' +
+    '<div class="answer-bar">' + (s.revealed ? ratingButtons(w, card) + reportLink('report-q', 'Signaler une erreur sur ce mot') : '<button type="button" class="btn primary big" data-action="reveal">Voir la réponse</button>') + '</div>' +
     '</section>');
   prefetchQueue(s.queue, s.idx);
 }
+function endPhoto(k, pos, ar, inner){
+  return '<section class="session end-photo">' + photo(k, pos) + '<div class="end-in"><p class="end-ar" lang="ar" dir="rtl">' + ar + '</p><div class="end-body">' + inner + '</div></div></section>';
+}
 function renderSrsEnd(){
-  const s = state.session; const nd = nextDue(), G = gramDue().length;
-  setView('<section class="session stack">' +
-    '<div class="sheet card end">' +
-      '<p class="end-ar" lang="ar" dir="rtl">أَحْسَنْتَ</p>' +
-      '<h2 class="h2">Séance terminée</h2>' +
-      '<p>' + plural(s.done, 'carte révisée', 'cartes révisées') + '.</p>' +
-      (nd ? '<p class="muted">Prochaine révision ' + esc(fmtDay(nd.day)) + ' : ' + plural(nd.count, 'carte', 'cartes') + '.</p>' : '') +
-    '</div>' +
-    (G ? '<button type="button" class="btn primary big" data-action="gram-review">Continuer : ' + plural(Math.min(G, GRAM_MAX), 'question', 'questions') + ' de grammaire</button><button type="button" class="btn ghost big" data-action="quit">Retour</button>'
-      : '<button type="button" class="btn primary big" data-action="quit">Retour</button>') +
-    '</section>');
+  const s = state.session; const nd = nextDue(), G = gramDue().length, streak = streakDays();
+  const total = s.done, bad = (s.missed || []).filter(c => wordById(c.id)), known = Math.max(0, total - bad.length);
+  const facts = [[streak, streak > 1 ? 'jours d’affilée' : 'jour d’affilée'], [esc(fmtDuration((s.active || 0) / 1000)), 'de révision'], nd ? [nd.count, 'à revoir ' + esc(fmtDay(nd.day))] : null].filter(Boolean);
+  const go = G ? '<button type="button" class="btn white big" data-action="gram-review">Continuer : ' + plural(Math.min(G, GRAM_MAX), 'question', 'questions') + ' de grammaire</button>' : '';
+  setView(endPhoto('dune', '50% 40%', 'أَحْسَنْتَ',
+    '<h2 class="end-n"><b>' + known + '</b><span>' + (known > 1 ? 'cartes sues' : 'carte sue') + ' du premier coup sur ' + total + '</span></h2>' +
+    '<dl class="end-facts">' + facts.map(([n, l]) => '<div><dt>' + l + '</dt><dd>' + n + '</dd></div>').join('') + '</dl>' +
+    '<div class="actions">' + go + (bad.length ? '<button type="button" class="btn ' + (G ? 'glass' : 'white') + ' big" data-action="missed">' + (bad.length > 1 ? 'Relire les ' + bad.length + ' ratées' : 'Relire la carte ratée') + '</button>' : '') +
+      '<button type="button" class="btn ' + (G || bad.length ? 'glass' : 'white') + ' big" data-action="quit">Terminer</button></div>'));
+}
+/* Relire les cartes ratées, sans les noter : elles viennent d'être revues, une note de plus les repousserait trop loin. */
+function startMissed(){
+  const s = state.session; if (!s || s.kind !== 'srs' || !(s.missed || []).length) return;
+  const q = s.missed.filter(c => wordById(c.id)).map(c => ({ id: c.id, dir: c.dir })); if (!q.length) return;
+  state.session = { kind: 'browse', queue: q, idx: 0, flipped: false, both: false, ended: false, seen: new Set([q[0].id]), startedAt: Date.now(), histId: newId('h') };
+  render(); scrollTop();
 }
 function reveal(){
   const s = state.session; if (!s || s.kind !== 'srs' || s.revealed || s.idx >= s.queue.length) return;
@@ -1837,7 +1835,7 @@ function rate(r){
   if (w) Store.setSrs(w.id, card.dir, ns);
   s.answers++;
   if (w && w.perso && r !== 'again') s.perso = (s.perso || 0) + 1;
-  if (r === 'again'){ s.again++; s.queue.splice(Math.min(s.queue.length, s.idx + 4), 0, card); }
+  if (r === 'again'){ s.missed = s.missed || []; if (!s.missed.some(c => c.id === card.id && c.dir === card.dir)) s.missed.push(card); s.again++; s.queue.splice(Math.min(s.queue.length, s.idx + 4), 0, card); }
   else if (ns && ns.ivl === 0){ s.queue.splice(Math.min(s.queue.length, s.idx + 6), 0, card); }
   else s.done++;
   s.idx++; s.revealed = false;
@@ -1865,8 +1863,7 @@ function renderBrowse(){
   const f = cardFaces(w, c.dir, showBack);
   const last = s.idx === s.queue.length - 1;
   setView('<section class="session">' +
-    sessionTop((s.idx + 1) + ' sur ' + s.queue.length) +
-    progressBar((s.idx + 1) / s.queue.length * 100) +
+    sessionTop((s.idx + 1) + ' sur ' + s.queue.length, (s.idx + 1) / s.queue.length * 100) +
     '<div class="sheet card' + (s.both ? ' still' : '') + (f.forms ? ' has-forms' : '') + '"' + (s.both ? '' : ' data-action="flip"') + '>' +
       '<p class="sheet-meta"><span>' + weekLabel(w) + '</span><span>' + f.q + '</span></p>' +
       '<div class="face front">' + f.front + '</div>' +
@@ -2076,11 +2073,12 @@ function renderExamEnd(){
 }
 
 /* Vocabulary list and word detail */
+function listWeeks(){ return (state.perso.length ? ['perso'] : []).concat(weeks().slice().reverse()); }
 function renderListShell(){
-  setView('<section class="stack">' +
-    '<h1 class="h1">Vocabulaire</h1>' + notes() +
-    '<p class="lead" id="listSummary"></p>' +
-    '<label class="search"><span class="sr">Chercher un mot</span><input id="searchInput" type="search" placeholder="Chercher en arabe ou en français" autocomplete="off" value="' + esc(state.search) + '"></label>' +
+  const open = state.searchOpen || !!state.search;
+  setView('<section class="stack words">' +
+    '<div class="page-head"><h1 class="h1" id="listSummary">Mots</h1><button type="button" class="round" data-action="list-search" aria-expanded="' + open + '" aria-label="Chercher un mot">' + ICON.search + '</button></div>' + notes() +
+    '<label class="search"' + (open ? '' : ' hidden') + '><span class="sr">Chercher un mot</span><input id="searchInput" type="search" placeholder="Chercher en arabe ou en français" autocomplete="off" value="' + esc(state.search) + '"></label>' +
     '<div id="listItems"></div>' +
     '</section>');
   renderListItems();
@@ -2088,27 +2086,32 @@ function renderListShell(){
 function renderListItems(){
   const box = $('#listItems'); if (!box) return;
   const ws = weeks();
-  $('#listSummary').textContent = state.words.length ? plural(state.words.length, 'mot', 'mots') + ' sur ' + plural(ws.length, 'semaine', 'semaines') + (state.perso.length ? ', et ' + plural(state.perso.length, 'mot personnel', 'mots personnels') : '') + '.' : '';
+  $('#listSummary').textContent = state.words.length ? plural(state.words.length, 'mot', 'mots') : 'Mots';
   if (!state.words.length){ box.innerHTML = emptyVocab(); return; }
+  const all = listWeeks(); if (!all.includes(state.listWeek)) state.listWeek = latestWeek();
   const q = norm(state.search.trim()), found = w => !q || [w.ar, w.fr, w.root, w.plural, w.pres, w.example, w.note].some(f => norm(f).includes(q));
-  const row = w => '<li><button type="button" class="row" data-action="detail" data-id="' + esc(w.id) + '">' +
-    '<span class="row-fr"><span>' + esc(w.fr) + '</span><small>' + esc(rowStatus(w)) + '</small></span>' +
-    '<span class="row-ar"><span class="ar" lang="ar" dir="rtl">' + esc(w.ar) + '</span>' + form2Html(w) + '</span></button></li>';
-  const mine = state.perso.slice().reverse().filter(found);
-  let html = '', shown = mine.length;
-  if (mine.length) html += '<section class="week perso-week"><div class="week-head"><h2 class="h2">Ma liste personnelle <span class="perso-chip">Perso</span></h2><span class="muted">' + plural(mine.length, 'mot', 'mots') + '</span>' +
-    '<button type="button" class="btn small" data-action="review-week" data-week="perso">Réviser</button></div>' +
-    '<p class="hint">En bonus, pour toi seul : la classe n’a pas ces mots à apprendre.</p><ul class="rows">' + mine.map(row).join('') + '</ul></section>';
-  else if (!q) html += '<p class="hint perso-tip">Dans un texte du livre, un hadith ou une phrase de leçon, touche un mot : tu vois son sens, et tu peux l’ajouter à ta liste personnelle.</p>';
-  for (const wk of ws.slice().reverse()){
-    const items = sortWords(state.words.filter(w => weekOf(w) === wk)).filter(found);
+  const row = w => { const lv = wordLevel(w), n = LEVELS.findIndex(l => l.id === lv);
+    return '<li class="row-li">' + (speakerHtml(w) || '<span class="no-spk"></span>') + '<button type="button" class="row" data-action="detail" data-id="' + esc(w.id) + '">' +
+    '<span class="row-fr"><span>' + esc(w.fr) + '</span><small class="lv" title="' + esc(rowStatus(w)) + '">' + [1, 2, 3].map(i => '<i' + (i <= n ? ' class="on"' : '') + '></i>').join('') + '<span class="sr">' + ['nouveau', 'en cours', 'acquis', 'maîtrisé'][n] + '</span></small></span>' +
+    '<span class="row-ar"><span class="ar" lang="ar" dir="rtl">' + esc(w.ar) + '</span>' + form2Html(w) + '</span></button></li>'; };
+  const chips = '<div class="week-chips" role="group" aria-label="Semaine à afficher"><span class="wk-l">Semaine</span>' + all.map(k => '<button type="button" data-action="list-week" data-week="' + k + '" aria-pressed="' + (k === state.listWeek) + '">' + (k === 'perso' ? 'Perso' : k) + (k !== 'perso' && k !== state.listWeek && state.words.some(w => weekOf(w) === k && isNewItem(w)) ? '<i class="dot"><span class="sr"> nouveau</span></i>' : '') + '</button>').join('') + '</div>';
+  let html = q ? '' : chips, shown = 0;
+  for (const k of q ? all : [state.listWeek]){
+    const perso = k === 'perso', whole = perso ? state.perso.slice().reverse() : sortWords(state.words.filter(w => weekOf(w) === k)), items = whole.filter(found);
     if (!items.length) continue;
     shown += items.length;
-    html += '<section class="week"><div class="week-head"><h2 class="h2">Semaine ' + wk + (items.some(isNewItem) ? ' <span class="new-chip">Nouveau</span>' : '') + '</h2><span class="muted">' + plural(items.length, 'mot', 'mots') + '</span>' +
-      '<button type="button" class="btn small" data-action="review-week" data-week="' + wk + '">Réviser</button></div>' +
+    const ok = whole.filter(w => ['known', 'mastered'].includes(wordLevel(w))).length;
+    const title = perso ? 'Ma liste personnelle' : 'Semaine ' + k;
+    html += '<section class="week' + (perso ? ' perso-week' : '') + '">' +
+      (q ? '<h2 class="h2">' + title + '</h2>'
+        : '<div class="poster week-poster">' + photo('plume', '50% 55%') + '<div class="poster-in"><div><h2>' + title + (!perso && items.some(isNewItem) ? ' <span class="new-chip">Nouveau</span>' : '') + '</h2><p>' + plural(whole.length, 'mot', 'mots') + (ok ? ', ' + ok + ' déjà acquis' : '') + '</p></div>' +
+          '<button type="button" class="btn white" data-action="review-week" data-week="' + k + '">' + ICON.play + 'Réviser ces mots</button></div></div>') +
+      (perso && !q ? '<p class="hint">En bonus, pour toi seul : la classe n’a pas ces mots à apprendre.</p>' : '') +
       '<ul class="rows">' + items.map(row).join('') + '</ul></section>';
   }
+  if (!q && !state.perso.length) html += '<p class="hint perso-tip">Dans un texte du livre, un hadith ou une phrase de leçon, touche un mot : tu vois son sens, et tu peux l’ajouter à ta liste personnelle.</p>';
   box.innerHTML = shown ? html : '<p class="muted">Aucun mot ne correspond à « ' + esc(state.search.trim()) + ' ».</p>';
+  applyDyn(box);
 }
 function renderDetail(){
   const w = wordById(state.detailId);
@@ -2117,7 +2120,7 @@ function renderDetail(){
     '<button type="button" class="btn text" data-action="close-detail">Retour</button>' +
     '<div class="sheet card still compact detail-card">' +
       '<p class="sheet-meta"><span>' + weekLabel(w) + '</span></p>' +
-      (wordForms(w) ? '<div class="face front">' + formsGrid(w, wordForms(w), [true, true]) + '<p class="fr big">' + esc(frMain(w, wordForms(w))) + '</p></div>' + details(w, true)
+      (wordForms(w) ? '<div class="face front">' + frBig(frMain(w, wordForms(w))) + formsGrid(w, wordForms(w), [true, true]) + '</div>' + details(w, true)
         : '<div class="face front">' + arBlock(w) + frBlock(w) + '</div>' + details(w)) +
     '</div>' +
     '<div class="track"><span class="label">Prochaines révisions</span><ul>' +
@@ -2146,13 +2149,12 @@ function renderStats(){
   if (!act[dayKey(d.getTime())]) d.setDate(d.getDate() - 1);
   let streak = 0;
   while (act[dayKey(d.getTime())]){ streak++; d.setDate(d.getDate() - 1); }
-  const todayN = act[dayKey(now)] || 0;
   let ans = 0, fails = 0;
   for (const h of state.history) if (h.type === 'review' && (h.at || 0) >= now - 30 * DAY){ ans += h.answers || 0; fails += h.fails || 0; }
   const success = ans ? Math.round((1 - fails / ans) * 100) : null;
 
   const days = [];
-  for (let i = 13; i >= 0; i--){ const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - i); const k = dayKey(x.getTime()); days.push({ n: act[k] || 0, label: x.getDate(), today: i === 0 }); }
+  for (let i = 13; i >= 0; i--){ const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - i); const k = dayKey(x.getTime()); days.push({ n: act[k] || 0, label: x.getDate(), wd: x.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').replace(/^./, c => c.toUpperCase()), today: i === 0 }); }
   const maxN = Math.max(1, ...days.map(x => x.n));
 
   const counts = { new: 0, learning: 0, known: 0, mastered: 0 };
@@ -2167,18 +2169,18 @@ function renderStats(){
   const exams = state.history.filter(h => h.type === 'exam' && h.total).sort((a, b) => (b.at || 0) - (a.at || 0));
   const avg = exams.length ? Math.round(exams.reduce((acc, h) => acc + h.correct / h.total, 0) / exams.length * 100) : null;
 
-  setView('<section class="stack">' +
-    '<h1 class="h1">Progrès</h1>' + notes() +
-    '<div class="statrow">' +
-      '<div><span class="stat-n">' + streak + '</span><span class="stat-l">' + (streak > 1 ? 'jours d’affilée' : 'jour d’affilée') + '</span></div>' +
-      '<div><span class="stat-n">' + todayN + '</span><span class="stat-l">' + (todayN > 1 ? 'cartes travaillées aujourd’hui' : 'carte travaillée aujourd’hui') + '</span></div>' +
-      '<div><span class="stat-n">' + (success == null ? '–' : success + ' %') + '</span><span class="stat-l">de réussite en révision sur 30 jours</span></div>' +
-    '</div>' +
-    '<div class="section"><h2 class="h2">Niveau des mots</h2>' +
+  const week7 = days.slice(-7), sum7 = week7.reduce((x, y) => x + y.n, 0), max7 = Math.max(1, ...week7.map(x => x.n)), solid = counts.known + counts.mastered;
+  setView('<section class="stack stats"><h1 class="sr">Progrès</h1>' + notes() +
+    '<div class="stats-head"><p>Mots acquis ou maîtrisés</p><p class="huge"><b>' + solid + '</b> <span>sur ' + total + '</span></p></div>' +
+    '<div class="section"><h2 class="sr">Niveau des mots</h2>' +
       '<div class="levelbar" role="img" aria-label="' + LEVELS.map(l => counts[l.id] + ' ' + l.label.toLowerCase()).join(', ') + '">' +
-        LEVELS.map(l => counts[l.id] ? '<span class="lv-' + l.id + '" data-w="' + (counts[l.id] / total * 100).toFixed(2) + '"></span>' : '').join('') + '</div>' +
-      '<ul class="legend">' + LEVELS.map(l => '<li><span class="sw lv-' + l.id + '"></span>' + l.label + '<b>' + counts[l.id] + '</b></li>').join('') + '</ul>' +
-      '<p class="hint">Un mot est acquis quand il revient dans 7 jours ou plus, maîtrisé à partir de 3 semaines' + (state.dir === 'both' ? ', dans les deux sens' : '') + '.</p>' +
+        LEVELS.slice().reverse().map(l => counts[l.id] ? '<span class="lv-' + l.id + '" data-w="' + (counts[l.id] / total * 100).toFixed(2) + '"></span>' : '').join('') + '</div>' +
+      '<ul class="legend">' + LEVELS.slice().reverse().map(l => '<li><b>' + counts[l.id] + '</b><span><span class="sw lv-' + l.id + '"></span>' + l.label + '</span></li>').join('') + '</ul>' +
+      '<p class="hint">Acquis : le mot revient dans 7 jours ou plus. Maîtrisé\u00a0: dans 3 semaines ou plus' + (state.dir === 'both' ? ', dans les deux sens' : '') + '.</p>' +
+    '</div>' +
+    '<div class="section"><div class="sec-head"><h2 class="h2">' + plural(sum7, 'carte', 'cartes') + ' en 7 jours</h2><span>' + (streak ? plural(streak, 'jour', 'jours') + ' d’affilée' : '') + '</span></div>' +
+      '<div class="chart7" role="img" aria-label="Cartes travaillées sur 7 jours : ' + week7.map(x => x.wd + ' ' + x.n).join(', ') + '">' + week7.map(x => '<div><span class="n">' + (x.n || '') + '</span><span class="bar' + (x.today ? ' today' : '') + '" data-h="' + (x.n ? Math.max(5, x.n / max7 * 70) : 2) + '"></span><span class="d">' + x.wd + '</span></div>').join('') + '</div>' +
+      (success == null ? '' : '<p class="hint">' + success + ' % de réussite en révision sur 30 jours.</p>') +
     '</div>' +
     toReviewHtml() + lbSection() +
 
@@ -2213,7 +2215,7 @@ function renderStats(){
         ? '<p class="lead">' + plural(exams.length, 'examen passé', 'examens passés') + ', moyenne de ' + avg + ' %.</p>' +
           '<ul class="exam-list">' + exams.slice(0, 6).map(h =>
             '<li><span>' + esc(fmtShort(h.at)) + ', ' + (h.format === 'qcm' ? 'QCM' : 'réponse écrite') + '</span><b>' + h.correct + ' / ' + h.total + '</b></li>').join('') + '</ul>'
-        : '<p class="hint">Aucun examen pour l’instant. Lance-en un depuis l’onglet Réviser.</p>') +
+        : '<p class="hint">Aucun examen pour l’instant. Lance-en un depuis l’onglet Aujourd’hui.</p>') +
     '</div>' +
     '</details></section>');
   const more = $('#moreStats'); if (more) more.addEventListener('toggle', () => { state.statsMore = more.open; });
@@ -2927,7 +2929,7 @@ function renderGrammarEnd(){
       (s.timed && s.times.length ? '<p class="hint">Examen, ' + s.timed + ' s par question. Temps moyen : ' + (s.times.reduce((a, b) => a + b, 0) / s.times.length / 1000).toFixed(1).replace('.', ',') + ' s' +
         (s.mistakes.some(m => m.timedOut) ? ', ' + plural(s.mistakes.filter(m => m.timedOut).length, 'question sans réponse', 'questions sans réponse') : '') + '.</p>' : '') +
     '</div>' +
-    (s.mistakes.length ? '<h2 class="h2">À retravailler</h2><p class="hint">' + (s.mistakes.length > 1 ? 'Ces questions reviennent' : 'Cette question revient') + ' demain dans « Réviser », puis de plus en plus tard.</p><ul class="mistakes">' + s.mistakes.map(q =>
+    (s.mistakes.length ? '<h2 class="h2">À retravailler</h2><p class="hint">' + (s.mistakes.length > 1 ? 'Ces questions reviennent' : 'Cette question revient') + ' demain dans « Aujourd’hui », puis de plus en plus tard.</p><ul class="mistakes">' + s.mistakes.map(q =>
       '<li><span class="mq">' + (q.promptAr ? '<bdi class="ari" lang="ar" dir="rtl">' + esc(q.promptAr) + '</bdi> ' : q.tiles ? '<bdi class="ari" lang="ar" dir="rtl">' + esc(q.prefix ? '…' + q.stem : (q.before || '') + q.stem + '…') + '</bdi> ' : '') + arWrap(q.prompt) + (q.timedOut ? ' <small class="mt">temps écoulé</small>' : '') + '</span>' +
       '<span class="ma">' + arWrap((q.choices.find(c => c.ok) || {}).text || '') + '</span>' +
       '</li>').join('') + '</ul>' : '') +
@@ -2973,7 +2975,6 @@ function lessonLabel(id){
 
 /* ---- two parts in the Grammaire tab: grammar and conjugation (lessons with "section": "conjugaison") ---- */
 const SECTIONS = [['grammaire', 'Grammaire'], ['conjugaison', 'Conjugaison'], ['coran', 'Coran'], ['tarbiya', 'Tarbiya'], ['lettres', 'Lettres']];
-const REVISE_SEC = { grammar: 'grammaire', conj: 'conjugaison', coran: 'coran', tarbiya: 'tarbiya', lettres: 'lettres' };
 function lessonSection(id){ const l = grammarLessons().find(x => x.id === id); return l && SECTIONS.some(([k]) => k === l.section) ? l.section : 'grammaire'; }
 function lessonLetters(){ const l = grammarLessons().find(x => x.id === 'lettres'); return l ? l.blocks.filter(b => b.type === 'letter') : []; }
 /* Only the parts that have lessons are offered (the « Lettres » part appears when a lesson has "section": "lettres"). */
@@ -2986,7 +2987,7 @@ function sectionMeta(sec){
 function weekSpan(list){ const w = list.map(l => l.week), a = Math.min(...w), b = Math.max(...w); return a === b ? 'semaine ' + a : 'semaines ' + a + ' à ' + b; }
 function sectionLessons(sec){ return grammarLessons().filter(l => lessonSection(l.id) === sec); }
 function runSection(lesson){ lesson = String(lesson || ''); if (lesson === 'revue') return lesson; return lesson.startsWith('sec:') ? lesson.slice(4) : lesson.startsWith('verb:') ? 'conjugaison' : lesson === 'all' ? 'grammaire' : lessonSection(lesson); }
-function curSection(){ return state.tab === 'review' ? (REVISE_SEC[state.reviseMode] || 'grammaire') : state.gramSection; }
+function curSection(){ return state.gramSection; }
 /* The lesson chosen for the exercises, remembered for each part. */
 function gLesson(sec){
   const o = state.grammarOpts;
@@ -3022,21 +3023,21 @@ function renderGrammar(){
   }
   const sec = activeSections().some(([k]) => k === state.gramSection) ? state.gramSection : 'grammaire';
   const conj = sec === 'conjugaison';
-  const secLabel = SECTIONS.find(([k]) => k === sec)[1];
   const list = sectionLessons(sec);
-  const otherNew = SECTIONS.filter(([k]) => k !== sec && sectionLessons(k).some(isSpotlit)).map(([, l]) => l.toLowerCase());
-  setView('<section class="stack">' +
-    '<h1 class="h1">' + secLabel + '</h1>' + notes() +
-    '<div class="field">' + seg('gsection', sec, activeSections(), 'gSecL') + '<span class="sr" id="gSecL">Partie</span>' +
-      (otherNew.length ? '<p class="hint sec-new">Du nouveau aussi : ' + otherNew.join(' et ') + '.</p>' : '') + '</div>' +
-    '<div class="sheet gram-hero"><p class="sheet-meta"><span>' + plural(list.length, 'leçon', 'leçons') + '</span><span>' + (sec !== 'grammaire' ? sectionMeta(sec) : weekSpan(list)) + '</span></p>' +
-      '<p class="ar gram-hero-ar" lang="ar" dir="rtl">' + sectionHero(sec) + '</p></div>' + gramNudge(sec) +
-    '<div class="modes">' + list.map(l =>
-      '<button type="button" class="mode" data-action="lesson" data-id="' + esc(l.id) + '"><span class="mode-text"><b>' + esc(l.title) + (isSpotlit(l) ? ' <span class="new-chip">Nouveau</span>' : '') + '</b><span>' + arWrap(l.subtitle) + ', semaine ' + l.week + '</span></span>' + ICON.chevron + '</button>').join('') +
-    '</div>' +
-    (conj ? conjugatorHtml() : '') +
-    '<h2 class="h2">S’entraîner</h2>' + grammarTrainHtml(sec) +
-    '</section>');
+  const per = lessonMastery(), pctOf = ls => { let ok = 0, n = 0; ls.forEach(l => { const p = per[l.id]; if (p && p.n){ ok += p.ok; n += p.n; } }); return n ? Math.round(ok / n * 100) : null; };
+  const pic = { grammaire: ['cour', '50% 30%'], conjugaison: ['plume', '50% 60%'], coran: ['dune', '50% 25%'], tarbiya: ['lanterne', '50% 45%'], lettres: ['plume', '50% 20%'] };
+  setView('<section class="stack lessons"><h1 class="h1">Leçons</h1>' + notes() +
+    activeSections().map(([k, label]) => {
+      const ls = sectionLessons(k), on = k === sec, p = pctOf(ls), due = gramDue(k).length;
+      return '<div class="part"><button type="button" class="poster part-poster' + (on ? ' on' : '') + '" data-action="opt" data-name="gsection" data-value="' + k + '" aria-expanded="' + on + '">' + photo(pic[k][0], pic[k][1]) +
+        '<span class="poster-in"><span class="part-t"><b>' + label + (ls.some(isSpotlit) ? ' <span class="new-chip">Nouveau</span>' : '') + '</b><span>' + plural(ls.length, 'leçon', 'leçons') + (k === 'conjugaison' ? ' et le conjugueur' : '') + (due ? ', ' + due + ' à revoir' : '') + '</span></span>' + (p == null ? '' : '<span class="part-n">' + p + '<small> %<span class="sr"> de bonnes réponses</span></small></span>') + '</span></button>' +
+        (on ? '<div class="part-body stack">' + gramNudge(k) +
+          '<div class="modes">' + list.map(l => { const m = per[l.id];
+            return '<button type="button" class="mode" data-action="lesson" data-id="' + esc(l.id) + '"><span class="mode-text"><b>' + esc(l.title) + (isSpotlit(l) ? ' <span class="new-chip">Nouveau</span>' : '') + '</b><span>' + arWrap(l.subtitle) + ', semaine ' + l.week + '</span></span>' + (m && m.n ? '<span class="mode-n">' + Math.round(m.ok / m.n * 100) + ' %</span>' : ICON.chevron) + '</button>'; }).join('') + '</div>' +
+          (conj ? conjugatorHtml() : '') +
+          '<details class="train" id="train"' + (state.trainOpen ? ' open' : '') + '><summary><b>S’entraîner</b>' + ICON.chevron + '</summary><div class="stack">' + grammarTrainHtml(k) + '</div></details></div>' : '') + '</div>';
+    }).join('') + '</section>');
+  const tr = $('#train'); if (tr) tr.addEventListener('toggle', () => { state.trainOpen = tr.open; });
 }
 
 /* ---- the conjugator: every course verb, past and present, with the subject letters in red ---- */
@@ -3369,9 +3370,9 @@ function playSrc(src, btn){
 }
 
 /* "New" announcement, shown once per announcement id (change ANNOUNCE.id for the next one). */
-const ANNOUNCE = { id: '2026-12-v123', ar: 'كَلِمَةٌ', title: 'Touche un mot, garde-le',
-  text: 'Dans le hadith des piliers, le texte 1 ou les phrases des leçons, touche un mot : tu vois son sens. Tu peux l’ajouter à ta liste personnelle, en bonus. Et le hadith s’écoute maintenant, ligne par ligne ou en entier.',
-  link: '#grammaire-arkan' };
+const ANNOUNCE = { id: '2026-12-v124', ar: 'جَدِيدٌ', title: 'L’app change de visage',
+  text: 'Tout est plus grand et plus clair. « Réviser » devient « Aujourd’hui », avec tes cartes et tes devoirs. Dans « Mots », choisis la semaine en haut. Les exercices de grammaire sont dans « Leçons ». Ta progression n’a pas bougé.',
+  link: '#reviser' };
 const K_ANNOUNCE = LS + 'announce-seen';
 function maybeAnnounceGrammar(){
   if (lsGet(K_ANNOUNCE) === ANNOUNCE.id || !grammarLessons().length || state.session || state.welcome) return;
@@ -3577,11 +3578,8 @@ function renderPractice(){
   const freshDec = isNewItem({ added: RES_ADDED });
   setView('<section class="stack">' +
     '<h1 class="h1">Pratique</h1>' + notes() +
-    '<div class="sheet paper-hero"><p class="sheet-meta"><span>Sur une feuille</span><span>' + ICON.pen + '</span></p>' +
-      '<p class="ar paper-hero-ar" lang="ar" dir="rtl">' + esc('كَسَرَتِ الْبَابَ') + '</p></div>' +
-    '<h2 class="h2">Avec une feuille et un stylo</h2>' +
+    '<button type="button" class="poster" data-action="practice" data-value="traduction">' + photo('plume', '50% 45%') + '<span class="poster-in"><span class="part-t"><b>Traduire des phrases' + (fresh ? ' <span class="new-chip">Nouveau</span>' : '') + '</b><span>Du français vers l’arabe, sur une feuille.</span></span></span></button>' +
     '<div class="modes">' +
-      practiceMode('traduction', 'Traduire des phrases', 'Du français vers l’arabe : vocabulaire, passé, présent et phrase verbale.', fresh) +
       practiceMode('feuille', 'La feuille blanche', 'Écris de mémoire tout ce que tu as retenu du cours, puis compare.', fresh) +
     '</div>' +
     '<h2 class="h2">Lecture et dictée</h2>' +
@@ -4589,20 +4587,22 @@ function devoirsHtml(){
   const d = devoirsActive(); if (!d) return '';
   const done = devoirsDone(d);
   const n = d.items.filter(i => done[i.id]).length, total = d.items.length;
-  const open = !!state.devoirsOpen;
-  const next = d.items.find(i => !done[i.id] && !i.facultatif) || d.items.find(i => !done[i.id]);
-  const due = Date.parse(d.pour || '');
-  const when = isNaN(due) ? '' : ' pour ' + new Date(due).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return '<section class="devoirs' + (n === total ? ' all-done' : '') + '">' +
-    '<button type="button" class="devoirs-head" data-action="devoirs-toggle" aria-expanded="' + open + '">' +
-      '<span class="dv-title"><b>Devoirs' + esc(when) + '</b><small>' + (n === total ? 'Tout est fait, bravo !' : n + ' sur ' + total + ' faits') + '</small></span>' +
-      '<span class="dv-bar" aria-hidden="true"><span data-w="' + Math.round(n / total * 100) + '"></span></span>' + ICON.chevron +
-    '</button>' +
-    (open || next ? '<ul class="devoirs-list">' + (open ? d.items : [next]).map(i =>
-      '<li><button type="button" class="dv-check" role="checkbox" aria-checked="' + !!done[i.id] + '" data-action="devoir" data-id="' + esc(i.id) + '"><span class="bx" aria-hidden="true"></span>' +
-        '<span class="dv-text"><b>' + arWrap(i.titre || '') + (i.facultatif ? ' <em>facultatif</em>' : '') + '</b>' + (i.detail ? '<small>' + arWrap(i.detail) + '</small>' : '') + '</span></button>' +
-        (i.lien ? '<a class="dv-link" href="' + esc(i.lien) + '"' + (/^https?:/.test(i.lien) ? ' target="_blank" rel="noopener"' : '') + '>' + esc(i.lienTexte || 'Ouvrir') + '</a>' : '') + '</li>').join('') + '</ul>' +
-      (open && d.note ? '<p class="hint dv-note">' + arWrap(d.note) + '</p>' : '') : '') +
+  const open = !!state.devoirsOpen, todo = d.items.filter(i => !done[i.id]).sort((a, b) => (a.facultatif ? 1 : 0) - (b.facultatif ? 1 : 0));
+  const due = Date.parse(d.pour || ''), left = isNaN(due) ? null : daysBetween(Date.now(), due);
+  const jour = isNaN(due) ? '' : new Date(due).toLocaleDateString('fr-FR', { weekday: 'long' });
+  const head = left == null ? '<b class="dv-t">Devoirs</b>' : left <= 0 ? '<b class="dv-t">Le cours est ce soir</b>'
+    : '<b class="dv-days">' + left + '</b><span class="dv-t">' + (left > 1 ? 'jours' : 'jour') + ' avant<br>le cours de ' + esc(jour) + '</span>';
+  const line = i => { const m = /^(.{2,32}?)\s?: (.+)$/.exec(i.titre || ''), sub = open ? i.detail : m ? m[1] : i.detail;
+    return '<li><button type="button" class="dv-check" role="checkbox" aria-checked="' + !!done[i.id] + '" data-action="devoir" data-id="' + esc(i.id) + '"><span class="bx" aria-hidden="true"></span>' +
+      '<span class="dv-text"><b>' + arWrap(open || !m ? i.titre || '' : m[2].replace(/^./, c => c.toUpperCase())) + (i.facultatif ? ' <em>facultatif</em>' : '') + '</b>' + (sub ? '<small>' + arWrap(sub) + '</small>' : '') + '</span></button>' +
+      (i.lien ? '<a class="dv-link" href="' + esc(i.lien) + '"' + (/^https?:/.test(i.lien) ? ' target="_blank" rel="noopener"' : '') + '>' + esc(i.lienTexte || 'Ouvrir') + '</a>' : '') + '</li>'; };
+  const shown = open ? d.items : todo.slice(0, 3);
+  return '<section class="devoirs' + (n === total ? ' all-done' : '') + '" aria-label="Devoirs">' +
+    '<div class="dv-head">' + head + '<small>' + (n === total ? 'Tout est fait, bravo !' : plural(n, 'devoir', 'devoirs') + ' sur ' + total) + '</small></div>' +
+    '<div class="dv-seg" aria-hidden="true">' + d.items.map((x, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</div>' +
+    (shown.length ? '<ul class="devoirs-list">' + shown.map(line).join('') + '</ul>' : '') +
+    (open && d.note ? '<p class="hint dv-note">' + arWrap(d.note) + '</p>' : '') +
+    '<button type="button" class="dv-more" data-action="devoirs-toggle" aria-expanded="' + open + '">' + (open ? 'Réduire' : total > shown.length ? 'Voir les ' + total + ' devoirs' : 'Voir le détail') + ICON.chevron + '</button>' +
     '</section>';
 }
 function toggleDevoir(id){
@@ -4641,7 +4641,6 @@ function setOpt(name, value){
   else if (name === 'format'){ state.examOpts.format = value; lsSet(LS + 'exam', JSON.stringify(state.examOpts)); }
   else if (name === 'count'){ state.examOpts.count = value === 'all' ? 'all' : Number(value); lsSet(LS + 'exam', JSON.stringify(state.examOpts)); }
   else if (name === 'size'){ state.arSize = value; lsSet(LS + 'size', value); applyLook(); }
-  else if (name === 'revmode'){ state.reviseMode = value; lsSet(LS + 'revise-mode', value); }
   else if (name === 'lbperiod' || name === 'lbmetric'){ LB[name === 'lbperiod' ? 'period' : 'metric'] = value; lsSet(LS + name.replace('lb', 'lb-'), value); }
   else if (name === 'trsrc' || name === 'trcount'){ state.trOpts[name === 'trsrc' ? 'src' : 'count'] = value; lsSet(LS + 'tr', JSON.stringify(state.trOpts)); }
   else if (name === 'blanktimer'){ state.blankOpts.timer = value; lsSet(LS + 'blank', JSON.stringify(state.blankOpts)); }
@@ -4650,7 +4649,7 @@ function setOpt(name, value){
   else if (name === 'lecmode') lecSet({ mode: value });
   else if (name === 'correc'){ corSet({ rec: value }); corStop(); COR.rep = 0; if (Offline.checked) offlineCheck(); }
   else if (name === 'corn'){ corSet({ n: value }); COR.rep = 0; }
-  else if (name === 'gsection'){ state.gramSection = value; lsSet(LS + 'gsection', value); }
+  else if (name === 'gsection'){ state.gramSection = value; lsSet(LS + 'gsection', value); render(); const on = $('.part-poster.on'); if (on) on.scrollIntoView({ block: 'start' }); return; }
   else if (name === 'glesson') setGLesson(value);
   else if (name === 'gmode' || name === 'gsecs'){ state.grammarOpts[name === 'gmode' ? 'mode' : 'secs'] = value; lsSet(LS + 'gopts', JSON.stringify(state.grammarOpts)); }
   else if (name === 'gcount' || name === 'gnum'){ state.grammarOpts[{ glesson: 'lesson', gcount: 'count', gnum: 'num' }[name]] = name === 'gcount' ? Number(value) : value; lsSet(LS + 'gopts', JSON.stringify(state.grammarOpts)); }
@@ -4686,6 +4685,10 @@ document.addEventListener('click', e => {
     case 'gram-review': if (state.session) saveSessionRecord(state.session); startGrammarReview(t.dataset.sec || ''); break;
     case 'app-update': applyUpdate(); break;
     case 'setup': state.setup = t.dataset.mode; render(); scrollTop(); break;
+    case 'tune': state.tuneOpen = !state.tuneOpen; renderReview(); { const el = $('#tune'); if (el && state.tuneOpen) el.scrollIntoView({ block: 'center' }); } break;
+    case 'missed': startMissed(); break;
+    case 'list-week': state.listWeek = t.dataset.week === 'perso' ? 'perso' : Number(t.dataset.week); renderListShell(); break;
+    case 'list-search': state.searchOpen = !state.searchOpen; if (!state.searchOpen) state.search = ''; renderListShell(); { const i = $('#searchInput'); if (i && state.searchOpen) i.focus(); } break;
     case 'setup-back': state.setup = null; render(); scrollTop(); break;
     case 'start-browse': startBrowse(); break;
     case 'restart-browse': state.session = null; startBrowse(); break;
@@ -4898,9 +4901,9 @@ function openLink(hash){
   state.welcome = null;
   let m, done = true;
   const base = () => { state.settings = false; state.detailId = null; state.lessonId = null; state.setup = null; state.conjVerb = null; };
-  if (h === 'reviser'){ base(); state.tab = 'review'; state.reviseMode = 'vocab'; state.scope = 'all'; }
-  else if ((m = /^semaine-(\d+)$/.exec(h))){ base(); state.tab = 'review'; state.reviseMode = 'vocab'; state.scope = weeks().includes(Number(m[1])) ? Number(m[1]) : 'all'; }
-  else if (h === 'examen'){ base(); state.tab = 'review'; state.reviseMode = 'vocab'; state.scope = 'all'; state.setup = 'exam'; }
+  if (h === 'reviser'){ base(); state.tab = 'review'; state.scope = 'all'; }
+  else if ((m = /^semaine-(\d+)$/.exec(h))){ base(); state.tab = 'review'; state.scope = weeks().includes(Number(m[1])) ? Number(m[1]) : 'all'; }
+  else if (h === 'examen'){ base(); state.tab = 'review'; state.scope = 'all'; state.setup = 'exam'; }
   else if (h === 'grammaire' || h === 'conjugaison' || h === 'lettres'){ base(); state.tab = 'grammar'; state.gramSection = h; }
   else if ((m = /^conjugaison-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; state.gramSection = 'conjugaison'; if (lookupItem(m[1])) state.conjVerb = m[1]; }
   else if (h === 'dictee' || h === 'alphabet'){ base(); state.tab = 'reader'; state.practice = readerWhich = h === 'dictee' ? 'dictee' : 'lettres'; lsSet(K_READER, readerWhich); }

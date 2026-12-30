@@ -2,10 +2,10 @@
    - Pages, scripts, styles, vocabulaire et leçons : tout un lot par VERSION, servi depuis le cache. Une nouvelle
      version se télécharge en arrière-plan, puis remplace l'ancienne d'un bloc (bouton « Mettre à jour »,
      ou au retour dans l'app). Les fichiers de deux versions ne se mélangent donc jamais.
-   - Sons, polices, icônes et Firebase : cache permanent. assets.json (tools/empreintes.mjs) donne l'empreinte
+   - Sons, polices, photos, icônes et Firebase : cache permanent. assets.json (tools/empreintes.mjs) donne l'empreinte
      de chaque fichier ; à la mise à jour, seuls ceux qui ont changé sont retéléchargés.
    Augmenter VERSION à chaque publication. */
-const VERSION = 'v49';
+const VERSION = 'v50';
 const SHELL = 'vocab-shell-' + VERSION;
 const STATIC = 'vocab-files-1';
 const SHELL_FILES = [
@@ -35,7 +35,7 @@ async function cleanUp(){
 }
 self.addEventListener('activate', event => event.waitUntil(cleanUp().then(() => self.clients.claim())));
 
-function isStatic(url){ return /\/(audio|fonts|icons|lecture)\//.test(url.pathname) && !url.pathname.endsWith('.css'); }
+function isStatic(url){ return /\/(audio|fonts|icons|photos|lecture)\//.test(url.pathname) && !url.pathname.endsWith('.css'); }
 /* Modèle d'écoute (40 Mo) : la page le télécharge et le range elle-même, à la demande de l'élève (app.js, recDownload).
    Ici on sert la copie gardée ; sinon on laisse passer, sans rien garder. */
 function isEcoute(url){ return /\/ecoute\/[^/]+\.(onnx|wasm|mjs|json)$/.test(url.pathname); }
