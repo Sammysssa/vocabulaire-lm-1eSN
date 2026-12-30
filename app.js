@@ -961,7 +961,7 @@ function motForms(w){
 }
 function motHtml(d, msg){
   const w = d.r ? wordById(d.r) || lexById(d.r) : null, mine = !!(w && w.perso && persoOn(w.id)), F = w && wordForms(w);
-  const son = sonDe(d.f), bas = !!w && [w.ar, w.pres, w.plural].includes(d.f);   /* la forme de base a déjà son bouton plus bas */
+  const son = d.q ? '' : sonDe(d.f), bas = !!w && [w.ar, w.pres, w.plural].includes(d.f);   /* la forme de base a déjà son bouton plus bas */
   return '<div class="ms-top"><div><p class="ms-f ar" id="msT" lang="ar" dir="rtl">' + esc(d.f) + '</p><p class="ms-s">' + arWrap(d.s || (w ? w.fr : '')) + '</p></div>' +
       (son && !bas ? '<button type="button" class="icon-btn ms-son" data-action="lplay" data-src="' + esc(son) + '" aria-label="Écouter ce mot">' + ICON.speaker + '</button>' : '') +
       '<button type="button" class="icon-btn ms-x" data-action="mot-close" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
@@ -980,8 +980,9 @@ function motOuvrir(btn){
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'msT'); el.innerHTML = motHtml(d);
   document.body.appendChild(el); MOT.d = d; MOT.btn = btn; MOT.page = motPage();
   btn.classList.add('open'); el.focus({ preventScroll: true });
-  /* Le mot se dit tout de suite, sauf pendant une écoute suivie : elle ne doit pas s'interrompre. */
-  const son = sonDe(d.f); if (son && !ARL.box && !LEC.on && !REC.on) playSrc(son, el.querySelector('.ms-son'));
+  /* Le mot se dit tout de suite, sauf pendant une écoute suivie : elle ne doit pas s'interrompre.
+     Jamais un mot du Coran (d.q) : la voix de synthèse ne le dit pas. */
+  const son = d.q ? '' : sonDe(d.f); if (son && !ARL.box && !LEC.on && !REC.on) playSrc(son, el.querySelector('.ms-son'));
   const r = btn.getBoundingClientRect(), top = innerHeight - el.offsetHeight - 16;
   if (r.bottom > top) scrollBy({ top: r.bottom - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
