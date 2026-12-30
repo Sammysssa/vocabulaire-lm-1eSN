@@ -4,6 +4,7 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **30** : « Réciter » sur les sourates des devoirs (1.25), accepté par Sammy. Même outil que pour les textes du livre, avec le texte caché au choix pour réciter de mémoire. L'app ne juge pas le tajwid et le dit : elle sert à trouver les mots sautés, pas à remplacer le Moualim.
 - **30** : ancienne copie `vocabulaire-arabe/` supprimée du dépôt et du site, avec l'accord de Sammy. C'était la version 1.2.0 (6 mots, tous dans l'app actuelle), ajoutée par erreur ; rien n'en dépendait et elle reste dans l'historique git. Pas de nouvelle version de l'app : aucun de ses fichiers ne change. L'ancien lien `…/vocabulaire-arabe/` ne marche plus, sans redirection.
 - **30** : 13 mots et phrases réenregistrés avec SILMA (1.24.2), publiés après écoute de Sammy : leur voyelle longue restait trop courte et le réglage de durée abîmait l'ancien son.
 - **30** : voyelles longues allongées dans l'app (1.24.1), publié après écoute de Sammy. Sons du podcast repris, même réglage pour les autres. Un mot garde son ancien son quand aucune version corrigée n'est mieux entendue.

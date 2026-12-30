@@ -63,7 +63,7 @@ page.on('pageerror', e => fail('erreur JS :', e.message));
 await page.route('**/app.js', async route => {
   const r = await route.fetch(); let body = await r.text();
   const i = body.lastIndexOf('})();');
-  body = body.slice(0, i) + 'window.__T = { state, sonDe, buildGrammarPool, trMixed, trCourse, conjVerbs, conjugate, presForm, blankItems };\n' + body.slice(i);
+  body = body.slice(0, i) + 'window.__T = { state, sonDe, REC, render, buildGrammarPool, trMixed, trCourse, conjVerbs, conjugate, presForm, blankItems };\n' + body.slice(i);
   await route.fulfill({ response: r, body });
 });
 await page.goto(`http://localhost:${port}/index.html`);
@@ -128,10 +128,16 @@ await page.click('[data-action="quit"]');
 await page.click('.tabs button[data-tab="reader"]');
 await page.click('[data-action="practice"][data-value="feuille"]');
 await page.click('[data-action="blank-start"]'); await page.click('[data-action="blank-check"]'); await page.click('[data-action="blank-done"]'); await viewHasUndefined('feuille blanche');
+await page.evaluate(() => { window.__T.state.session = null; window.__T.render(); });      // a finished session ignores links: the pages below would not open
 for (const p of ['ressources', 'chrono', 'lecture', 'coran']){
   await page.evaluate(h => { location.hash = h; }, '#' + p); await page.waitForTimeout(400);
-  if (!await page.$('[data-action="practice-back"]')) fail('page introuvable :', p);
+  if (!await page.$('[data-action="practice-back"]') || await page.evaluate(() => window.__T.state.practice) !== p) fail('page introuvable :', p);
   await viewHasUndefined('pratique ' + p);
+}
+
+for (const x of JSON.parse(await readFile(join(ROOT, 'coran.json'), 'utf8')).passages){      // reciting a passage: every word of the mushaf is on screen
+  const mots = (x.basmala ? [x.basmala] : []).concat(x.versets).join(' '), lus = await page.evaluate(async ([h, fini]) => { location.hash = h; await new Promise(r => setTimeout(r, 300)); if (!document.querySelector('[data-name=cortab][data-value=reciter]')) return 'onglet absent'; if (fini){ window.__T.REC.have = true; window.__T.render(); } return [...document.querySelectorAll('.rec-flow .w')].map(e => e.textContent).join(' '); }, ['#reciter-' + x.id, true]);
+  if (lus !== mots) fail('réciter : texte affiché différent du mushaf :', x.id, lus.slice(0, 80)); await viewHasUndefined('réciter ' + x.id);
 }
 
 // 4. The book texts are never readable without the class code.

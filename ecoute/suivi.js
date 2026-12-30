@@ -57,9 +57,27 @@ export function sons(phrases){
     if (!x) return null;
     const nx = W[i + 1]; let lie = x.plein;
     if (nx && nx.wasl && SHORT[lie.slice(-1)]) lie = lie.slice(0, -1) + SHORT[lie.slice(-1)];   /* فِي الصَّحْفَةِ : le i long s'abrège */
-    const f = [lie, x.arret, x.plein, x.plein.replace(/([هك])u$/, '$1U').replace(/هi$/, 'هI')].concat(x.debut ? [x.debut + x.arret, x.debut + x.plein] : []);
+    const f = [lie, x.arret, x.plein, x.plein.replace(/([هك])u$/, '$1U').replace(/هi$/, 'هI')].concat(x.debut ? [x.debut + x.arret, x.debut + x.plein, x.debut + lie] : []);
     return uniq(i === W.length - 1 ? [x.arret].concat(f) : f);
   }); });
+}
+
+/* Le mushaf vers l'orthographe ordinaire, pour calculer les sons seulement : le verset affiché, lui, n'est jamais touché. */
+export function ordinaire(w){
+  return w.replace(/[\u0621-\u064A][\u06DF\u06E0]/g, '').replace(/[\u06D6-\u06DE\u06E9\u0653]/g, '').replace(/\u0671/g, 'ا').replace(/(.)\u0622/g, '$1ا')
+    .replace(/\u06E1/g, SK).replace(/[\u08F0\u0657]/g, '\u064B').replace(/[\u08F1\u065E]/g, '\u064C').replace(/[\u08F2\u0656]/g, '\u064D').replace(/ن\u06E2|\u06E2/g, 'م' + SK)
+    .replace(/ـ?\u0654/g, 'ء').replace(/\u06E5/g, 'و').replace(/[\u06E6\u06E7]/g, 'ي').replace(/(\u064E)[وى]\u0670/g, '$1ا');
+}
+/* Comme sons(), avec les liaisons de la récitation : le n final (نْ ou tanwin) se fond dans ي ن م و ل ر, et devient m devant ب.
+   Les versets se suivent : on peut aussi lier la fin de l'un au début de l'autre. */
+export function sonsCoran(phrases){
+  const P = phrases.map(p => p.map(ordinaire)), S = sons(P), plat = S.flat(), W = P.flat().map(mot);
+  plat.forEach((f, i) => {
+    const y = W[i + 1], x = W[i]; if (!f || !y || !x || x.plein.slice(-1) !== 'ن') return;
+    const c = y.plein[0], r = x.plein.slice(0, -1), plus = y.wasl ? [x.plein + 'i', x.plein + 'a'] : 'ينمولر'.includes(c) ? [r] : c === 'ب' ? [r + 'م'] : [];
+    for (const z of plus) if (!f.includes(z)) f.push(z);
+  });
+  return S;
 }
 
 /* ---------- 2. Le chemin dans le texte ---------- */
@@ -174,7 +192,7 @@ export function jugerFin(E, s, e, formes, suite){
   return { ecart: B - A, a };
 }
 /* Plus on lit vite, moins le modèle est sûr : on exige davantage avant de signaler. debit en sons par seconde.
-   Mieux vaut laisser passer une faute que d'en inventer une : mesures dans le README. */
+   Mieux vaut laisser passer une faute que d'en inventer une : mesures dans docs/pratique/reciter.md. */
 export const seuils = debit => { const mot = Math.max(3.6, Math.min(7.5, 3.6 + (debit - 7) * .9)); return { mot, fin: 2.8 + (mot - 3.6) * .5, flou: 5 }; };      /* une voyelle longue ou courte : 1,5 de plus, plus loin */
 
 /* ---------- Une lecture : le suivi et l'état de chaque mot ---------- */

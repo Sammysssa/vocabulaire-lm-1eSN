@@ -1,6 +1,6 @@
 # Le Coran au programme
 
-Dans Pratique, « Le Coran au programme » fait écouter cheikh Al-Husary (mu’allim, plus lent, ou suivi) verset par verset, sur les seuls passages donnés en devoir : choix des versets, 1 à 10 écoutes par verset, silence pour répéter, passage en boucle, texte caché pour réciter. Liens : `#coran` et `#coran-<id>`.
+Dans Pratique, « Le Coran au programme » fait écouter cheikh Al-Husary (mu’allim, plus lent, ou suivi) verset par verset, sur les seuls passages donnés en devoir : choix des versets, 1 à 10 écoutes par verset, silence pour répéter, passage en boucle, texte caché pour réciter. Liens : `#coran` et `#coran-<id>`. L'onglet « Réciter » (`#reciter-<id>`) suit la voix de l'élève mot à mot : voir `reciter.md`.
 
 - **Passages** : `coran.json`, écrit par `tools/coran.mjs` (mode d'emploi en tête du script). **Ne jamais taper ni corriger un verset à la main** : le script copie le texte du mushaf de Médine et le compare à une seconde copie avant d'écrire.
 - **Devoirs** : le lien `#coran-<id>` dans `devoirs.json` place le passage dans « À préparer ». Une fois la date passée, il va dans « Déjà vu ».

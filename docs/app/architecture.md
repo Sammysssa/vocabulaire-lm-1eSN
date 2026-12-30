@@ -71,4 +71,4 @@ Ne marchent qu'avec internet : l'alphabet et la dictée (sites externes), le cla
 
 Dans l'app : `#reviser`, `#semaine-N`, `#examen`, `#grammaire`, `#grammaire-<leçon>` (par exemple `#grammaire-waqf`), `#conjugaison`, `#conjugaison-<id du verbe>`, `#pratique`, `#traduction`, `#feuille-blanche`, `#chrono`, `#ressources`, `#alphabet`, `#dictee`.
 
-Ajoutés ensuite : `#lecture`, `#lecture-<id>`, `#reciter-<id>`, `#coran`, `#coran-<id>`, `#classe-<code>` (invitation aux textes du livre).
+Ajoutés ensuite : `#lecture`, `#lecture-<id>`, `#reciter-<id>` (texte du livre ou passage du Coran), `#coran`, `#coran-<id>`, `#classe-<code>` (invitation aux textes du livre).

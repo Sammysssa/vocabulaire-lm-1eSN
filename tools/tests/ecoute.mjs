@@ -1,7 +1,7 @@
 /* Test du suivi de lecture (ecoute/suivi.js), avec des sons simulés : node tools/tests/ecoute.mjs
    À lancer après toute modification de ecoute/. Les mesures sur de vraies voix sont dans docs/pratique/reciter.md. */
 import { readFile } from 'node:fs/promises';
-import { sons, mot, lecture, ids } from '../../ecoute/suivi.js';
+import { sons, sonsCoran, mot, lecture, ids } from '../../ecoute/suivi.js';
 let bad = 0; const ok = (c, m) => { if (!c){ bad++; console.log('✗ ' + m); } };
 
 /* 1. Du texte aux sons. */
@@ -31,6 +31,17 @@ r = run(dit([0, 1, 2, 3]) + ' مuعaلiمuنA ' + dit(A.slice(5))); ok(r.o[4] &&
 r = run(dit([0, 1, 2]) + ' كaتiبa ' + dit(A.slice(4))); ok(r.o[3].s === 2 && r.o[3].de === 'a' && r.o[3].a === 'i', 'voyelle fausse : ' + JSON.stringify(r.o[3]));
 r = run(dit([0]) + ' تAجiرa ' + dit(A.slice(2))); ok(r.o[1].s === 2, 'terminaison fausse : ' + JSON.stringify(r.o[1]));
 r = run('ءaكaل تAجiر دaجAجaه كaتaب ءaلكAتiب كiتAبA ' + dit(A.slice(6))); ok(etats(r) === un, 'mot à mot, avec arrêt sur chacun : ' + etats(r));
+
+/* 2 bis. Le Coran : tous les mots de coran.json (lus tels quels, jamais tapés ici) ont des sons, et une récitation juste passe sans alerte. */
+const passages = JSON.parse(await readFile(new URL('../../coran.json', import.meta.url), 'utf8')).passages, connus = new Set('|ءبتثجحخدذرزسشصضطظعغفقكلمنهويںaiuAIU~');
+for (const p of passages){
+  const V = p.versets.map(v => v.split(' ')), C = sonsCoran(V).flatMap((l, i) => l.map((formes, j) => ({ w: V[i][j], formes })));
+  for (const m of C) ok(m.formes && m.formes.length && m.formes.every(f => f && [...f].every(c => connus.has(c))) && !/[aiuAIU]{2}/.test(m.formes.join(' ')), p.id + ' : sons de ' + m.w + ' : ' + m.formes);
+  const L = lecture(C); for (const r of voix(C.map(m => m.formes[0]).join(' ') + ' _ _ _')) L.entendre(r); const e = L.etat(true).mots;
+  ok(C.every((m, i) => e[i] && e[i].s === 1), p.id + ' : récitation juste, mots signalés : ' + C.filter((m, i) => !e[i] || e[i].s !== 1).map(m => m.w).join(' '));
+}
+const fat = passages.find(p => p.id === 'fatiha').versets.map(v => v.split(' ')), sf = sonsCoran(fat);
+ok(sf[5][0].includes('ءiهدiنa') && sf[6][8][0] === 'ضAلIن' && sf[0][2][0] === 'رaحمAنi', 'Al-Fâtiha : ' + [sf[5][0], sf[6][8], sf[0][2]].join(' ; '));
 
 /* 3. Les fichiers annoncés dans l'app existent, avec la bonne taille ; le modèle est l'original. */
 const root = new URL('../../', import.meta.url), app = await readFile(new URL('app.js', root), 'utf8'), list = eval('(' + /const REC_FILES = (\{[^}]*\})/.exec(app)[1] + ')');

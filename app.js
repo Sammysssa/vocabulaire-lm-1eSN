@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.24.2';
+const APP_VERSION = '1.25.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -981,7 +981,7 @@ function motOuvrir(btn){
   document.body.appendChild(el); MOT.d = d; MOT.btn = btn; MOT.page = motPage();
   btn.classList.add('open'); el.focus({ preventScroll: true });
   /* Le mot se dit tout de suite, sauf pendant une écoute suivie : elle ne doit pas s'interrompre. */
-  const son = sonDe(d.f); if (son && !ARL.box && !LEC.on) playSrc(son, el.querySelector('.ms-son'));
+  const son = sonDe(d.f); if (son && !ARL.box && !LEC.on && !REC.on) playSrc(son, el.querySelector('.ms-son'));
   const r = btn.getBoundingClientRect(), top = innerHeight - el.offsetHeight - 16;
   if (r.bottom > top) scrollBy({ top: r.bottom - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
@@ -3595,7 +3595,7 @@ function renderPractice(){
     '</div>' +
     '<h2 class="h2">Lecture et dictée</h2>' +
     '<div class="modes">' +
-      (COR.list.length ? practiceMode('coran', 'Le Coran au programme', 'Écoute Al-Husary verset par verset, répète, puis récite sans le texte.', COR.list.some(isNewItem)) : '') +
+      (COR.list.length ? practiceMode('coran', 'Le Coran au programme', 'Écoute Al-Husary verset par verset, répète, puis récite : l’app suit ta voix.', COR.list.some(isNewItem)) : '') +
       (lecTexts().length ? practiceMode('lecture', 'Les textes du livre', 'Écoute phrase par phrase, comprends chaque mot, puis lis en moins d’une minute.', lecTexts().some(isNewItem)) : '') +
       practiceMode('chrono', 'Lecture chronométrée', 'Lis à voix haute en temps limité, enregistre-toi et réécoute-toi.', freshDec) +
       practiceMode('lettres', 'L’alphabet', 'Les lettres et leurs sons, sur le site Ataallam de l’école.') +
@@ -3949,7 +3949,8 @@ const REC_FILES = { 'ecoute/modele.onnx': 24869045, 'ecoute/ort-wasm-simd-thread
 const REC_FORM = { 'ﷺ': 'صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ' }, REC_MB = 24;      /* compressé par GitHub Pages ; 40 Mo une fois sur le téléphone */
 const REC = { have: null, pct: -1, w: null, ready: false, on: false, wait: false, mots: [], id: '', etat: null, fin: null, err: '', ctx: null, stream: null, lock: null, vol: 0, t0: 0 };
 const REC_MIC = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>', REC_STOP = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
-function recNow(){ return LEC.tab === 'reciter' ? lecNow() : null; }
+/* Ce que l'élève récite : un texte du livre, ou un passage du Coran (corTexte). */
+function recNow(){ const p = COR.tab === 'reciter' ? corNow() : null; return p ? corTexte(p) : LEC.tab === 'reciter' ? lecNow() : null; }
 function recSupported(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioWorkletNode && window.Worker && window.WebAssembly && window.caches); }
 async function recCheck(){
   let ok = true; try { const c = await caches.open('vocab-files-1'); for (const f of Object.keys(REC_FILES)) if (!(await c.match(new URL(f, location.href).href))) ok = false; } catch (e) { ok = false; }
@@ -3980,8 +3981,9 @@ function recPct(n){ if (n === REC.pct) return; REC.pct = n; const b = $('#recBar
 /* Le texte mot par mot. Une formule (ﷺ) compte pour un seul morceau à l'écran, et on peut ne pas la dire. */
 async function recWords(x){
   const m = await import(new URL('ecoute/suivi.js', location.href).href), P = [], out = [];
-  x.phrases.forEach((f, i) => { const ws = []; f.m.forEach((t, k) => { const s = typeof t === 'string' ? t : t.f ? REC_FORM[t.f] || t.f : t[0]; s.split(/\s+/).forEach((w, j) => { if (/[\u0621-\u064A]/.test(w)) ws.push({ t: w, i, id: t.f ? i + '-' + k : i + '-' + k + '-' + j, libre: !!t.f }); }); }); P.push(ws); });
-  m.sons(P.map(ws => ws.map(w => w.t))).forEach((l, i) => l.forEach((formes, j) => out.push(Object.assign(P[i][j], { formes }))));
+  x.phrases.forEach((f, i) => { const ws = []; f.m.forEach((t, k) => { const s = typeof t === 'string' ? t : t.f ? REC_FORM[t.f] || t.f : t[0]; s.split(/\s+/).forEach((w, j) => { if (/[\u0621-\u064A]/.test(w)) ws.push({ t: w, i, id: t.f ? i + '-' + k : i + '-' + k + '-' + j, libre: !!t.f || !!f.libre }); }); }); P.push(ws); });
+  if (x.coran) P.unshift(COR_REFUGE.split(' ').map(w => ({ t: w, i: -1, id: '', libre: true })));      /* dite ou non avant de réciter, jamais affichée ni jugée */
+  (x.coran ? m.sonsCoran : m.sons)(P.map(ws => ws.map(w => w.t))).forEach((l, i) => l.forEach((formes, j) => out.push(Object.assign(P[i][j], { formes }))));
   return out;
 }
 function recFlow(x, P){
@@ -3995,20 +3997,21 @@ function recFlow(x, P){
   return '<div class="lec-flow rec-flow ar" lang="ar" dir="rtl">' + cuts.slice(0, -1).map((a, q) => '<p>' + x.phrases.slice(a, cuts[q + 1]).map((f, j) => '<span>' + one(a + j) + '</span>').join(' ') + '</p>').join('') + '</div>';
 }
 function renderReciter(x, meta, top, P){
-  const size = ' style="--lec:' + P.size + 'px"', limits = '<p class="hint">L’app suit ta place et repère les mots sautés ou très différents. Elle entend mal les lettres proches ' + arWrap('(ح et ه, ص et س)') + ' et peut se tromper : le Moualim a le dernier mot.</p>';
+  const C = x.coran, size = ' style="--lec:' + P.size + 'px"', limits = C ? '<p class="hint">L’app suit ta place et repère les mots sautés ou très différents. Elle ne juge pas le tajwid, entend mal les lettres proches ' + arWrap('(ح et ه, ص et س)') + ' et peut se tromper : le Moualim a le dernier mot.</p>' : '<p class="hint">L’app suit ta place et repère les mots sautés ou très différents. Elle entend mal les lettres proches ' + arWrap('(ح et ه, ص et س)') + ' et peut se tromper : le Moualim a le dernier mot.</p>';
   if (REC.id !== meta.id){ REC.id = meta.id; REC.etat = REC.fin = null; REC.err = ''; }
   if (!recSupported()){ setView('<section class="stack lecture"' + size + '>' + top + '<p class="note">Ce navigateur ne permet pas de suivre ta voix. Essaie avec Chrome ou Safari à jour, ou utilise « Chrono » pour lire et te réécouter.</p></section>'); return; }
   if (REC.have === null){ recCheck(); setView('<section class="stack lecture"' + size + '>' + top + '<p class="loading">Un instant…</p></section>'); return; }
   if (!REC.have){
-    setView('<section class="stack lecture"' + size + '>' + top + '<p class="lead">Lis le texte à voix haute : le mot que tu dis s’allume, et l’app note les mots à reprendre.</p>' +
+    setView('<section class="stack lecture"' + size + '>' + top + '<p class="lead">' + (C ? 'Récite à voix haute, avec ou sans le texte' : 'Lis le texte à voix haute') + ' : le mot que tu dis s’allume, et l’app note les mots à reprendre.</p>' +
       (REC.err ? '<p class="note" role="alert">' + esc(REC.err) + '</p>' : '') +
       (REC.pct >= 0 ? '<div class="rec-dl" role="status"><span class="dv-bar" aria-hidden="true"><span id="recBar" style="width:' + REC.pct + '%"></span></span><b>Téléchargement : <span id="recPct">' + REC.pct + ' %</span></b></div>' : '<button type="button" class="btn primary big" data-action="rec-dl">Télécharger l’écoute (' + REC_MB + ' Mo)</button>') +
       '<p class="hint">Une seule fois, plutôt en Wi-Fi (40 Mo sur le téléphone). Ensuite cela marche sans connexion, et ta voix reste sur ton téléphone : elle n’est ni envoyée ni gardée.</p>' + limits + '</section>');
     return;
   }
-  const tools = '<div class="lec-tools"><button type="button" class="btn small" data-action="lec-vow">' + (P.vow ? 'Sans voyelles' : 'Avec voyelles') + '</button>' +
-    '<span class="lec-size"><button type="button" class="btn small" data-action="lec-size" data-d="-3" aria-label="A− : réduire le texte">A−</button><button type="button" class="btn small" data-action="lec-size" data-d="3" aria-label="A+ : agrandir le texte">A+</button></span></div>';
-  setView('<section class="stack lecture with-dock rec' + (REC.on ? ' on' : '') + '"' + size + '>' + (REC.on ? '' : top) + (REC.err ? '<p class="note" role="alert">' + esc(REC.err) + '</p>' : '') + (REC.fin && !REC.on ? recBilan(x) : '') + (REC.on ? '' : tools) + recFlow(x, P) + (REC.on ? '' : limits) + '</section>' +
+  const sz = C ? 'cor-size' : 'lec-size';
+  const tools = '<div class="lec-tools' + (C ? ' cor-tools' : '') + '">' + (C ? '<button type="button" class="btn small" data-action="cor-hide" aria-pressed="' + !!P.hide + '">' + (P.hide ? 'Montrer le texte' : 'Cacher le texte pour réciter') + '</button>' : '<button type="button" class="btn small" data-action="lec-vow">' + (P.vow ? 'Sans voyelles' : 'Avec voyelles') + '</button>') +
+    '<span class="lec-size"><button type="button" class="btn small" data-action="' + sz + '" data-d="-3" aria-label="A− : réduire le texte">A−</button><button type="button" class="btn small" data-action="' + sz + '" data-d="3" aria-label="A+ : agrandir le texte">A+</button></span></div>';
+  setView('<section class="stack lecture with-dock rec' + (REC.on ? ' on' : '') + '"' + size + '>' + (REC.on ? '' : top) + (REC.err ? '<p class="note" role="alert">' + esc(REC.err) + '</p>' : '') + (REC.fin && !REC.on ? recBilan(x) : '') + (REC.on ? '' : tools) + (C ? corFlow(x, P) + (P.hide ? '<p class="hint">Les mots apparaissent quand tu les récites. Bloqué ? Touche le verset pour le voir.</p>' : '') : recFlow(x, P)) + (REC.on ? '' : limits) + '</section>' +
     '<div class="lec-dock"><div class="lec-segs" aria-hidden="true">' + x.phrases.map(() => '<i></i>').join('') + '</div><div class="lec-row rec-row"><button type="button" class="go" data-action="rec-go"></button><p role="status"><b></b><span></span></p></div></div>');
   recPaint(true);
   setTimeout(() => { if (recNow() && REC.have && !REC.w && !REC.err) recWorker(); }, 400);     /* modèle prêt avant de toucher le micro */
@@ -4025,22 +4028,23 @@ function recPaint(all){
   view.querySelectorAll('.rec-flow .w').forEach(e => { const s = (by[e.dataset.w] || {}).s, c = 'w' + (e.classList.contains('fo') ? ' fo' : '') + (s === 1 ? ' lu' : s === 2 ? ' ver' : s ? ' sau' : '') + (e.dataset.w === ici ? ' ici' : ''); if (e.className !== c) e.className = c; });
   dock.querySelectorAll('.lec-segs i').forEach((e, i) => { e.className = i === ph ? 'now' : seen.has(i) ? 'done' : ''; });
   const go = dock.querySelector('.go'), k = REC.on || REC.wait ? 'stop' : 'mic'; if (go.dataset.k !== k){ go.dataset.k = k; go.innerHTML = k === 'stop' ? REC_STOP : REC_MIC; go.setAttribute('aria-label', k === 'stop' ? 'Arrêter' : 'Commencer à lire'); }
-  const st = dock.querySelector('p'), a = REC.wait ? 'Préparation…' : REC.on ? 'Je t’écoute' : REC.fin ? 'Recommencer' : 'Lis à voix haute';
-  const b = REC.wait ? 'Quelques secondes la première fois' : REC.on ? (E && E.retard > 4000 ? 'Ton téléphone a un peu de retard, continue.' : ph >= 0 ? 'Phrase ' + (ph + 1) + ' sur ' + x.phrases.length : REC.muet ? 'Je n’entends rien : parle plus près du micro.' : 'Commence où tu veux') : 'Touche le micro, puis lis';
+  const st = dock.querySelector('p'), a = REC.wait ? 'Préparation…' : REC.on ? 'Je t’écoute' : REC.fin ? 'Recommencer' : x.coran ? 'Récite à voix haute' : 'Lis à voix haute';
+  const b = REC.wait ? 'Quelques secondes la première fois' : REC.on ? (E && E.retard > 4000 ? 'Ton téléphone a un peu de retard, continue.' : ph >= 0 ? recPh(x, ph) + (x.coran ? '' : ' sur ' + x.phrases.length) : REC.muet ? 'Je n’entends rien : parle plus près du micro.' : 'Commence où tu veux') : x.coran ? 'Touche le micro, puis récite' : 'Touche le micro, puis lis';
   if (st.firstElementChild.textContent !== a) st.firstElementChild.textContent = a; if (st.lastElementChild.textContent !== b) st.lastElementChild.textContent = b;
   if (REC.on && ici && !all){ const e = view.querySelector('.w.ici'), r = e && e.getBoundingClientRect(); if (r && (r.top < 70 || r.bottom > innerHeight - 230)) scrollTo({ top: scrollY + r.top - innerHeight * .32, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 }
 const REC_SON = { a: 'a', i: 'i', u: 'u', A: 'â long', I: 'î long', U: 'û long' };
 const recSon = s => /^[aiu]ن$/.test(s) ? s[0] + 'n' : REC_SON[s] || s;
+const recPh = (x, i) => x.coran ? (x.phrases[i].v ? 'Verset ' + x.phrases[i].v : 'Basmala') : 'Phrase ' + (i + 1);
 function recBilan(x){
   const F = REC.fin, E = F.mots, lus = new Set(), bad = new Map(); let n = 0;
-  REC.mots.forEach((m, k) => { const o = E[k]; if (!o) return; if (o.s < 3){ lus.add(m.i); n++; } if (o.s > 1 && !m.libre){ if (!bad.has(m.i)) bad.set(m.i, []); bad.get(m.i).push([m, o]); } });
+  REC.mots.forEach((m, k) => { const o = E[k]; if (!o || m.i < 0 || x.phrases[m.i].libre) return; if (o.s < 3){ lus.add(m.i); n++; } if (o.s > 1 && !m.libre){ if (!bad.has(m.i)) bad.set(m.i, []); bad.get(m.i).push([m, o]); } });
   if (!n) return '<div class="sheet rec-bilan"><h2 class="h2">Je n’ai pas reconnu ta lecture</h2><p>Rapproche-toi du micro, dans un endroit calme, et lis à ton rythme.</p></div>';
-  const tout = lus.size === x.phrases.length, say = o => o.s === 3 ? 'sauté' : o.s === 4 ? 'pas reconnu' : o.fin ? 'la fin du mot : j’ai entendu «\u00a0-' + recSon(o.a) + '\u00a0»' : o.de ? 'écrit «\u00a0' + recSon(o.de) + '\u00a0», j’ai entendu «\u00a0' + recSon(o.a) + '\u00a0»' : 'à vérifier';
+  const C = x.coran, total = x.phrases.filter(f => !f.libre).length, tout = lus.size === total, say = o => o.s === 3 ? 'sauté' : o.s === 4 ? 'pas reconnu' : o.fin ? 'la fin du mot : j’ai entendu «\u00a0-' + recSon(o.a) + '\u00a0»' : o.de ? 'écrit «\u00a0' + recSon(o.de) + '\u00a0», j’ai entendu «\u00a0' + recSon(o.a) + '\u00a0»' : 'à vérifier';
   const nb = [...bad.values()].reduce((a, l) => a + l.length, 0);
-  return '<div class="sheet rec-bilan" id="recBilan" tabindex="-1"><h2 class="h2">' + (tout ? 'Texte lu en entier' : plural(lus.size, 'phrase lue', 'phrases lues') + ' sur ' + x.phrases.length) + (F.ms ? ' en ' + chronoFmt(F.ms).replace(/[.,]\d+$/, '') : '') + '</h2>' +
-    (nb ? '<p>À vérifier : ' + plural(nb, 'mot', 'mots') + '. Écoute la phrase, puis relis-la.</p><ul class="rec-list">' + [...bad].map(([i, l]) => '<li><button type="button" class="icon-btn" data-action="lec-say" data-i="' + i + '" aria-label="Écouter la phrase ' + (i + 1) + '">' + ICON.speaker + '</button><div>' + (l.every(([, o]) => o.s === 3) && l.length === REC.mots.filter(m => m.i === i && !m.libre).length ? '<p><b>Phrase ' + (i + 1) + '</b> <span>sautée</span></p>' : l.map(([m, o]) => '<p><bdi class="ar" lang="ar">' + esc(m.t.replace(/[،.]/g, '')) + '</bdi> <span>' + arWrap(say(o)) + '</span></p>').join('')) + '</div></li>').join('') + '</ul>'
-      : '<p>Aucun mot sauté, et rien d’étrange à l’oreille de l’app. ' + (tout ? 'Essaie maintenant sans voyelles, ou avec le chrono.' : 'Continue avec la suite du texte.') + '</p>') + '</div>';
+  return '<div class="sheet rec-bilan" id="recBilan" tabindex="-1"><h2 class="h2">' + (tout ? (C ? 'Récité en entier' : 'Texte lu en entier') : (C ? plural(lus.size, 'verset récité', 'versets récités') : plural(lus.size, 'phrase lue', 'phrases lues')) + ' sur ' + total) + (F.ms ? ' en ' + chronoFmt(F.ms).replace(/[.,]\d+$/, '') : '') + '</h2>' +
+    (nb ? '<p>À vérifier : ' + plural(nb, 'mot', 'mots') + '. ' + (C ? 'Écoute le verset, puis récite-le.' : 'Écoute la phrase, puis relis-la.') + '</p><ul class="rec-list">' + [...bad].map(([i, l]) => '<li><button type="button" class="icon-btn" data-action="' + (C ? 'rec-verset' : 'lec-say') + '" data-i="' + i + '" aria-label="Écouter : ' + recPh(x, i).toLowerCase() + '">' + ICON.speaker + '</button><div>' + (l.every(([, o]) => o.s === 3) && l.length === REC.mots.filter(m => m.i === i && !m.libre).length ? '<p><b>' + recPh(x, i) + '</b> <span>' + (C ? 'sauté' : 'sautée') + '</span></p>' : l.map(([m, o]) => '<p><bdi class="ar' + (C ? ' cor' : '') + '" lang="ar">' + esc(m.t.replace(/[،.]/g, '')) + '</bdi> <span>' + arWrap(say(o)) + '</span></p>').join('')) + '</div></li>').join('') + '</ul>'
+      : '<p>Aucun mot sauté, et rien d’étrange à l’oreille de l’app. ' + (C ? (tout ? (corPref().hide ? 'Continue comme ça, un peu chaque jour.' : 'Essaie maintenant en cachant le texte.') : 'Continue avec la suite du passage.') : tout ? 'Essaie maintenant sans voyelles, ou avec le chrono.' : 'Continue avec la suite du texte.') + '</p>') + '</div>';
 }
 function recWorker(){
   if (REC.w) return;
@@ -4058,7 +4062,7 @@ function recWorker(){
 }
 async function recStart(){
   const x = recNow(); if (!x || REC.on || REC.wait) return;
-  lecStop(); REC.err = ''; REC.wait = true; REC.fin = REC.etat = null; REC.t0 = 0; REC.muet = false; REC.vol = 0; recPaint();
+  lecStop(); corStop(); COR.shown = new Set(); view.querySelectorAll('.ay.seen').forEach(e => e.classList.remove('seen')); REC.err = ''; REC.wait = true; REC.fin = REC.etat = null; REC.t0 = 0; REC.muet = false; REC.vol = 0; recPaint();
   const turn = REC.turn = (REC.turn || 0) + 1;
   try {
     /* Le contexte audio se crée dans le geste de l'élève : iPhone l'exige. */
@@ -4146,7 +4150,7 @@ function openLecture(id, tab){ if (LEC.id !== (id || '')) { lecStop(); LEC.cur =
       téléphone dans leur propre cache : le service worker n'y touche pas. Seuls les passages donnés en devoir y sont. */
 const COR_RECS = { muallim: ['Al-Husary mu’allim', 'Husary_Muallim_128kbps'], husary: ['Al-Husary', 'Husary_128kbps'] };
 const COR_CACHE = 'coran-audio-1', K_CORAN = LS + 'coran', COR_TIMES = ['1', '3', '5', '10'];
-const COR = { list: [], id: '', cur: 0, rep: 0, on: false, wait: 0, au: null, urls: {}, heard: new Set(), shown: new Set(), range: {}, ready: '', tune: false };
+const COR = { list: [], id: '', tab: 'ecouter', texte: null, cur: 0, rep: 0, on: false, wait: 0, au: null, urls: {}, heard: new Set(), shown: new Set(), range: {}, ready: '', tune: false };
 function corPref(){ return lsJson(K_CORAN, { rec: 'muallim', n: '1', gap: false, loop: false, hide: false, size: 30 }); }
 function corSet(patch){ lsSet(K_CORAN, JSON.stringify(Object.assign(corPref(), patch))); }
 async function loadCoran(){ try { const r = await fetch('coran.json', { cache: 'no-cache' }); if (r.ok) COR.list = (await r.json()).passages || []; } catch(e){} }
@@ -4177,28 +4181,48 @@ function corReadyText(p, bad){ return COR.ready === p.id + corPref().rec ? 'Ce p
 function corNow(){ return state.tab === 'reader' && state.practice === 'coran' && !state.session && !state.settings && !state.detailId ? corFind(COR.id) : null; }
 function corLabel(p){ return p.nom + (p.de === 1 && p.a === p.total ? '' : ', versets ' + p.de + ' à ' + p.a); }
 const arNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-function openCoran(id){ if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id || ''; openPractice('coran'); }
+/* Le passage choisi, découpé en mots pour « Réciter ». Les mots restent ceux du mushaf, tels quels ; la basmala qui ouvre la
+   sourate est facultative, comme la demande de protection (COR_REFUGE), que l'app reconnaît sans l'afficher. */
+const COR_REFUGE = 'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ';
+function corTexte(p){
+  const list = corPlaylist(p), id = 'coran-' + p.id + '-' + list[0] + '-' + list[list.length - 1];
+  if (!COR.texte || COR.texte.id !== id) COR.texte = { id, coran: p, phrases: list.map(v => ({ v, libre: !v, m: (v ? p.versets[v - p.de] : p.basmala).split(' ').map(w => [w]) })) };
+  return COR.texte;
+}
+function corFlow(x, P){
+  const one = (f, i) => '<span class="ay' + (COR.shown.has(f.v) ? ' seen' : '') + '"' + (P.hide ? ' role="button" tabindex="0" data-action="rec-voir" data-v="' + f.v + '"' : '') + '>' + f.m.map((m, k) => '<span class="w" data-w="' + i + '-' + k + '-0">' + esc(m[0]) + '</span>').join(' ') + (f.v ? '\u00a0<span class="no">۝' + arNum(f.v) + '</span>' : '') + '</span>';
+  const H = x.phrases.map(one), bas = !x.phrases[0].v;
+  return '<div class="sheet cor-text rec-flow' + (P.hide ? ' cache' : '') + '" lang="ar" dir="rtl">' + (bas ? '<p class="cor-bas">' + H.shift() + '</p>' : '') + '<p>' + H.join(' ') + '</p></div>';
+}
+function openCoran(id){ COR.tab = 'ecouter'; if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id || ''; openPractice('coran'); }
 
 function renderCoran(){
   const back = '<button type="button" class="btn text" data-action="practice-back">Retour</button>', p = corFind(COR.id);
   if (!p){
     const now = corCurrent(), old = COR.list.filter(x => !now.includes(x)), d = devoirsActive();
     const group = (title, list) => list.length ? '<h2 class="h2">' + title + '</h2><div class="modes">' + list.map(x => '<button type="button" class="mode" data-action="cor-open" data-id="' + esc(x.id) + '"><span class="mode-text"><b>' + esc(corLabel(x)) + '</b><span>' + arWrap(x.but || x.sens) + '</span></span><span class="ar cor-li" lang="ar" dir="rtl">' + esc(x.ar.replace(/^\S+ /, '')) + '</span></button>').join('') + '</div>' : '';
-    setView('<section class="stack">' + back + '<h1 class="h1">Le Coran au programme</h1><p class="lead">Écoute cheikh Al-Husary verset par verset, puis répète.</p>' +
+    setView('<section class="stack">' + back + '<h1 class="h1">Le Coran au programme</h1><p class="lead">Écoute cheikh Al-Husary verset par verset, répète, puis récite : l’app te suit mot à mot.</p>' +
       group(d ? 'À préparer pour le ' + fmtLong(Date.parse(d.pour)) : 'À préparer', now) + group('Déjà vu', old) +
       (COR.list.length ? '' : '<p class="hint">Aucun passage pour l’instant.</p>') +
       '<h2 class="h2">Pour bien lire</h2><div class="modes"><button type="button" class="mode" data-action="cor-waqf"><span class="mode-text"><b>Les signes d’arrêt et de liaison</b><span>Où s’arrêter, où continuer.</span></span>' + ICON.chevron + '</button></div></section>');
     return;
   }
   const P = corPref(), r = corRange(p), list = corPlaylist(p);
+  const top = back + '<div class="lec-head"><h1 class="ar" lang="ar" dir="rtl">' + esc(p.ar) + '</h1><p>' + esc(corLabel(p)) + '. Page ' + p.page + ' du mushaf.</p></div>' +
+    seg('cortab', COR.tab, [['ecouter', 'Écouter'], ['reciter', 'Réciter']], 'corTabL') + '<span class="sr" id="corTabL">Partie</span>';
+  if (COR.tab === 'reciter'){
+    const x = corTexte(p), part = r.a === p.de && r.b === p.a ? '' : '<p class="hint">' + (r.a === r.b ? 'Verset ' + r.a + ' seulement' : 'Versets ' + r.a + ' à ' + r.b) + ', comme choisi dans « Écouter ». <button type="button" class="btn text" data-action="rec-tout">Tout le passage</button></p>';
+    renderReciter(x, x, top + part, P);
+    if (COR.ready !== p.id + P.rec) corPrepare(p);      /* pour réécouter un verset depuis le bilan */
+    return;
+  }
   if (COR.cur == null || !list.includes(COR.cur)) COR.cur = list[0];
   const step = (end, d, label, off) => '<button type="button" class="btn small" data-action="cor-range" data-end="' + end + '" data-d="' + d + '" aria-label="' + label + '"' + (off ? ' disabled' : '') + '>' + (d < 0 ? '−' : '+') + '</button>';
   const check = (k, title, text) => '<label class="check"><input type="checkbox" data-cor="' + k + '"' + (P[k] ? ' checked' : '') + '> <span>' + title + '<br><small class="hint">' + text + '</small></span></label>';
   const sum = [r.a === p.de && r.b === p.a ? 'Tout le passage' : r.a === r.b ? 'Verset ' + r.a : 'Versets ' + r.a + ' à ' + r.b, P.n === '1' ? 'une écoute par verset' : 'chaque verset ' + P.n + ' fois', P.gap ? 'silence pour répéter' : '', P.loop ? 'en boucle' : ''].filter(Boolean).join(', ');
   const text = (p.basmala ? '<p class="cor-bas"><span class="ay' + (r.a === p.de ? '' : ' out') + '" role="button" tabindex="0" data-action="cor-say" data-v="0">' + esc(p.basmala) + '</span></p>' : '') +
     '<p>' + p.versets.map((t, i) => { const v = p.de + i; return '<span class="ay' + (v < r.a || v > r.b ? ' out' : '') + (COR.shown.has(v) ? ' seen' : '') + '" role="button" tabindex="0" data-action="cor-say" data-v="' + v + '"><span class="tx">' + esc(t) + '</span>\u00a0<span class="no">۝' + arNum(v) + '</span></span>'; }).join(' ') + '</p>';
-  setView('<section class="stack lecture with-dock" style="--lec:' + P.size + 'px">' + back +
-    '<div class="lec-head"><h1 class="ar" lang="ar" dir="rtl">' + esc(p.ar) + '</h1><p>' + esc(corLabel(p)) + '. Page ' + p.page + ' du mushaf.</p></div>' +
+  setView('<section class="stack lecture with-dock" style="--lec:' + P.size + 'px">' + top +
     '<div class="field"><span class="sr" id="corRecL">Récitation</span>' + seg('correc', P.rec, Object.entries(COR_RECS).map(([k, x]) => [k, x[0]]), 'corRecL') +
       '<p class="hint">' + (P.rec === 'muallim' ? 'Version d’enseignement, plus lente : celle que conseille le Moualim.' : 'Récitation suivie, un peu plus rapide.') + '</p></div>' +
     '<details class="tune" id="corTune"' + (COR.tune ? ' open' : '') + '><summary><span>' + esc(sum) + '</span><b>Régler</b></summary>' +
@@ -4234,6 +4258,7 @@ function corSay(v, again){
 function corStop(){ clearTimeout(COR.wait); COR.on = false; if (COR.au) COR.au.pause(); }
 function corEnded(){
   const p = corNow(); if (!p || !COR.on) return corStop();
+  if (COR.tab === 'reciter'){ corStop(); corMark(false); return; }
   const P = corPref(), list = corPlaylist(p), v = COR.cur; COR.rep++; COR.heard.add(p.id + v);
   const next = () => {
     if (v && COR.rep < Number(P.n)) return corSay(v, true);      /* la basmala n'est dite qu'une fois */
@@ -4246,6 +4271,7 @@ function corEnded(){
 }
 function corMark(scroll, msg, you){
   const dock = $('.lec-dock'), p = corNow(); if (!dock || !p) return;
+  if (COR.tab === 'reciter'){ const x = corTexte(p); view.querySelectorAll('.rec-list .icon-btn').forEach(b => b.classList.toggle('on', COR.on && x.phrases[b.dataset.i].v === COR.cur)); if (msg) toast(msg); return; }
   const P = corPref();
   view.querySelectorAll('.ay').forEach(e => e.classList.toggle('now', COR.on && Number(e.dataset.v) === COR.cur));
   dock.querySelectorAll('.lec-segs i').forEach(e => { const v = Number(e.dataset.v); e.className = COR.on && v === COR.cur ? 'now' : COR.heard.has(p.id + v) ? 'done' : ''; });
@@ -4678,6 +4704,7 @@ function setOpt(name, value){
   else if (name === 'chgoal'){ const s = chronoStore(); const lab = document.getElementById('chronoLabel'); if (lab) s.opts.label = lab.value.trim().slice(0, 80); const rec = document.getElementById('chronoRec'); if (rec) s.opts.record = rec.checked; s.opts.goal = value; chronoSave(s); }
   else if (name === 'lectab'){ chronoCleanup(false); CH.result = null; LEC.tab = value; if (value === 'chrono' || value === 'reciter') lecStop(); }
   else if (name === 'lecmode') lecSet({ mode: value });
+  else if (name === 'cortab'){ corStop(); COR.rep = 0; COR.shown = new Set(); COR.tab = value; }
   else if (name === 'correc'){ corSet({ rec: value }); corStop(); COR.rep = 0; if (Offline.checked) offlineCheck(); }
   else if (name === 'corn'){ corSet({ n: value }); COR.rep = 0; }
   else if (name === 'gsection'){ state.gramSection = value; lsSet(LS + 'gsection', value); render(); const on = $('.part-poster.on'); if (on) on.scrollIntoView({ block: 'start' }); return; }
@@ -4799,6 +4826,9 @@ document.addEventListener('click', e => {
     case 'lec-retry': LEC.error = ''; render(); break;
     case 'lec-say': { const i = Number(t.dataset.i); if (LEC.on && LEC.cur === i && LEC.tab !== 'ecouter'){ lecStop(); lecMark(false); } else lecSay(i); break; }
     case 'rec-dl': recDownload(); break;
+    case 'rec-verset': { const x = recNow(); if (x && x.coran){ const v = x.phrases[t.dataset.i].v; if (COR.on && COR.cur === v){ corStop(); corMark(false); } else corSay(v); } break; }
+    case 'rec-voir': { const v = Number(t.dataset.v), on = !COR.shown.has(v); if (on) COR.shown.add(v); else COR.shown.delete(v); t.classList.toggle('seen', on); break; }
+    case 'rec-tout': { const p = corNow(); if (p){ delete COR.range[p.id]; render(); } break; }
     case 'rec-go': if (REC.on || REC.wait) recStop(); else recStart(); break;
     case 'lec-play': if (LEC.on){ lecStop(); lecMark(false); } else lecSay(LEC.cur); break;
     case 'lec-step': lecSay(LEC.cur + Number(t.dataset.d)); break;
@@ -4939,7 +4969,8 @@ function openLink(hash){
   else if ((m = /^conjugaison-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; state.gramSection = 'conjugaison'; if (lookupItem(m[1])) state.conjVerb = m[1]; }
   else if (h === 'dictee' || h === 'alphabet'){ base(); state.tab = 'reader'; state.practice = readerWhich = h === 'dictee' ? 'dictee' : 'lettres'; lsSet(K_READER, readerWhich); }
   else if (h === 'pratique' || h === 'traduction' || h === 'feuille-blanche' || h === 'chrono' || h === 'ressources'){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = h === 'traduction' ? 'traduction' : h === 'feuille-blanche' ? 'feuille' : h === 'chrono' ? 'chrono' : h === 'ressources' ? 'ressources' : null; }
-  else if ((m = /^coran(?:-([\w-]+))?$/.exec(h))){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); const id = corFind(m[1]) ? m[1] : ''; if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id; state.practice = 'coran'; }
+  else if ((m = /^coran(?:-([\w-]+))?$/.exec(h))){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); const id = corFind(m[1]) ? m[1] : ''; if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id; COR.tab = 'ecouter'; state.practice = 'coran'; }
+  else if ((m = /^reciter-([\w-]+)$/.exec(h)) && corFind(m[1])){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); if (COR.id !== m[1]){ corStop(); COR.cur = null; COR.rep = 0; } COR.shown = new Set(); COR.id = m[1]; COR.tab = 'reciter'; state.practice = 'coran'; }
   else if ((m = /^(?:lecture|reciter)(?:-([\w-]+))?$/.exec(h))){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = 'lecture'; LEC.id = m[1] && lecTexts().some(x => x.id === m[1]) ? m[1] : ''; LEC.tab = h.startsWith('reciter') ? 'reciter' : 'ecouter'; LEC.error = ''; }
   else if ((m = /^grammaire-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; if (grammarLessons().some(l => l.id === m[1])){ state.lessonId = m[1]; state.gramSection = lessonSection(m[1]); } }
   else done = false;
