@@ -195,13 +195,44 @@ export function jugerFin(E, s, e, formes, suite){
    Mieux vaut laisser passer une faute que d'en inventer une : mesures dans docs/pratique/reciter.md. */
 export const seuils = debit => { const mot = Math.max(3.6, Math.min(7.5, 3.6 + (debit - 7) * .9)); return { mot, fin: 2.8 + (mot - 3.6) * .5, flou: 5 }; };      /* une voyelle longue ou courte : 1,5 de plus, plus loin */
 
+/* ---------- Isoler un mot dans le son ---------- */
+/* Le modèle signale un son environ un quart de seconde après son début : AVANT et APRES ramènent au début du mot et à celui du
+   suivant, puis on coupe là où la voix est la plus faible. a, z : images du premier son du mot et du mot suivant (z = -1 : fin).
+   x : le son, à la fréquence rate. Rend [début, fin] en secondes. Mesures dans docs/pratique/reciter.md. */
+const AVANT = .18, APRES = .18, r = 3;
+export function couper(x, rate, a, z, av = AVANT, ap = APRES){
+  const H = Math.round(rate / 100), N = Math.floor(x.length / H), memo = new Map();
+  const v = k => { if (k < 0 || k >= N) return 0; if (!memo.has(k)){ let s = 0; for (let i = k * H; i < (k + 1) * H; i++) s += x[i] * x[i]; memo.set(k, Math.sqrt(s / H)); } return memo.get(k); };
+  const creux = (c, d) => { let b = c, m = Infinity; for (let k = c - d; k <= c + d; k++){ const e = (v(k - 1) + v(k) + v(k + 1)) * (1 + Math.abs(k - c) * .02); if (e < m){ m = e; b = k; } } return b; };
+  let s = Math.max(0, creux(Math.round((a * .04 - av) * 100), r)), e = z < 0 ? N : Math.min(N, creux(Math.round((z * .04 - ap) * 100), r)); if (e < s + 12) e = Math.min(N, s + 12);
+  let haut = 0; for (let k = s; k < e; k++) haut = Math.max(haut, v(k)); const seuil = haut * .05;
+  let i = s, j = e; while (i < j && v(i) < seuil) i++; while (j > i && v(j - 1) < seuil) j--;
+  return [Math.max(s, i - 4) / 100, Math.min(e, j + 6) / 100];
+}
+
+/* Le mot seul : on essaie quelques coupes, le modèle réécoute chacune, et on garde celle où il reconnaît le mieux le mot, sans
+   le bout du mot voisin. entendre(son) rend les lignes du modèle. */
+export async function isoler(x, rate, a, z, formes, entendre){
+  let b = null;
+  const essai = async (av, ap) => {
+    const [s, e] = couper(x, rate, a, z, av, ap), c = x.subarray(Math.floor(s * rate), Math.floor(e * rate)), y = new Float32Array(c.length + Math.round(rate * 1.6)); y.set(c, Math.round(rate * .5));
+    const E = (await entendre(y)).map(ligne); let v = BAS * 2, libre = 0; for (const f of formes) v = Math.max(v, score(E, 0, E.length, ids(f))); for (const m of E) libre += Math.max(m[0], m.top);
+    if (!b || v > b.v) b = { v, s, e, av, net: libre - v < .1 };
+  };
+  for (const av of [AVANT, .08, .13, .24]){ await essai(av, APRES); if (b.net) break; }
+  if (!b.net && z >= 0) for (const ap of [.1, .26, .34]){ await essai(b.av, ap); if (b.net) break; }
+  return [b.s, b.e];
+}
+
 /* ---------- Une lecture : le suivi et l'état de chaque mot ---------- */
 /* mots : [{ formes, libre }]. entendre(ligne du modèle) à chaque image, puis etat(fini).
+   À la fin, d et z situent dans le son ce que l'élève a dit (voir couper).
    État d'un mot : s = 1 bien lu, 2 à vérifier (de -> a : son écrit, son entendu ; fin : c'est la terminaison), 3 sauté,
    4 pas reconnu ; absent = pas encore lu. Un mot repris compte pour sa meilleure lecture. */
 export function lecture(mots){
   const suivi = suiveur(mots), E = [], memo = new Map(), J = new Map();
   const jug = x => { const k = x.w + ':' + x.s + ':' + x.e; if (!J.has(k)) J.set(k, juger(E, x.s, x.e, mots[x.w].formes)); return J.get(k); };
+  const debut = x => { for (let t = x.s; t < x.e; t++) if (E[t].top > E[t][0]) return t; return x.s; };      /* première image où l'on entend quelque chose */
   function etat(fini){
     const c = suivi.chemin(), b = suivi.best, out = {}, n = c.length; if (!n) return { ici: -1, mots: out, bout: false, calme: 0, t: 0 };
     const dits = c.filter((x, i) => x.w >= 0 && (fini || i < n - 1)); let sons = 0, tps = 0; for (const x of dits){ sons += jug(x).forme.length; tps += Math.min(x.e - x.s, 40) * .04; }
@@ -218,9 +249,9 @@ export function lecture(mots){
         if (!memo.has(k)) memo.set(k, jugerFin(E, x.s, e, mots[x.w].formes, suite)); const f = memo.get(k);
         v = j.v && j.ecart > T.mot + (LONG[j.v.de] === j.v.a || LONG[j.v.a] === j.v.de ? 1.5 : 0) ? { s: 2, de: j.v.de, a: j.v.a } : f.ecart > T.fin ? { s: 2, fin: true, a: f.a } : j.flou > T.flou ? { s: 2 } : { s: 1 };
       }
-      if (v){ const o = out[x.w]; if (!o || o.s > 2 || v.s < o.s) out[x.w] = v; }
+      if (v){ if (fini){ v.d = debut(x); v.z = c[i + 1] ? debut(c[i + 1]) : -1; } const o = out[x.w]; if (!o || o.s > 2 || v.s < o.s) out[x.w] = v; }
       /* Les mots passés entre le précédent et celui-ci. */
-      if (prev && x.w > prev.w + 1 && (!der || fini || b.k > 3)) for (let w = prev.w + 1; w < x.w; w++) if (!out[w] && !mots[w].libre) out[w] = { s: x.w - prev.w === 2 && i - pi === 2 && c[i - 1].e - c[i - 1].s > 4 ? 4 : 3 };
+      if (prev && x.w > prev.w + 1 && (!der || fini || b.k > 3)) for (let w = prev.w + 1; w < x.w; w++) if (!out[w] && !mots[w].libre) out[w] = x.w - prev.w === 2 && i - pi === 2 && c[i - 1].e - c[i - 1].s > 4 ? { s: 4, d: debut(c[i - 1]), z: debut(x) } : { s: 3 };
       prev = x; pi = i; haut = Math.max(haut, x.w);
     });
     let calme = 0; for (let t = E.length - 1; t >= 0 && E[t][0] >= E[t].top; t--) calme++;

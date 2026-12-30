@@ -929,11 +929,13 @@ section.stack .cor-tools{ grid-template-columns:1fr auto; }
 .rec-bilan{ background-image:none; padding:16px 18px; } .rec-bilan::before, .rec-bilan::after{ display:none; } .rec-bilan:focus{ outline:0; }
 .rec-bilan > p{ margin:6px 0 0; }
 .rec-list{ list-style:none; margin:10px 0 0; padding:0; }
-.rec-list li{ display:grid; grid-template-columns:44px minmax(0,1fr); gap:12px; align-items:center; border-top:1px solid var(--line); padding:8px 0; }
+.rec-list li{ border-top:1px solid var(--line); padding:10px 0 12px; }
+.rec-son{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; margin-top:4px; } .rec-son .btn{ min-height:44px; padding:0 4px; white-space:nowrap; }
+.rec-son .btn.on{ background:var(--ink); color:var(--on-ink); } .rec-son .btn.att{ opacity:.55; animation:recAtt 1s ease-in-out infinite alternate; } @keyframes recAtt{ to{ opacity:1; } }
+@media (prefers-reduced-motion: reduce){ .rec-son .btn.att{ animation:none; } }
 .rec-list li p{ margin:0; line-height:1.35; display:flex; flex-wrap:wrap; align-items:center; gap:0 10px; }
 .rec-list .ar{ font-size:28px; line-height:1.7; color:var(--ink); }
 .rec-list span{ font-size:15px; }
-.rec-list .icon-btn.on{ background:var(--ink); color:var(--on-ink); border-color:var(--ink); }
 
 
 /* ---------- 1.24 : nouveau design (choisi par Sammy le 30 décembre 2026). Grandes photos, gros chiffres, une action par écran.
