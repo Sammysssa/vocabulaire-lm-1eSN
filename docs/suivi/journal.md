@@ -4,6 +4,7 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **30** : un verset en exemple sous chacun des neuf signes d'arrêt (1.26), demande de Sammy. Versets entiers et courts, mot qui porte le signe en couleur, sens et explication. C'est le mot entier qui est coloré, pas le signe seul, pour ne pas casser l'affichage. Pas de récitation : le site des récitations est bloqué dans le cloud, donc impossible de contrôler où le cheikh s'arrête.
 - **30** : dans les sourates, un verset par ligne, et dans « Réciter » le texte défile tout seul dès que le mot dit passe sous le milieu de l'écran (1.25.1). Demandes de Sammy après son premier essai sur iPhone.
 - **30** : « Réciter » sur les sourates des devoirs (1.25), accepté par Sammy. Même outil que pour les textes du livre, avec le texte caché au choix pour réciter de mémoire. L'app ne juge pas le tajwid et le dit : elle sert à trouver les mots sautés, pas à remplacer le Moualim.
 - **30** : ancienne copie `vocabulaire-arabe/` supprimée du dépôt et du site, avec l'accord de Sammy. C'était la version 1.2.0 (6 mots, tous dans l'app actuelle), ajoutée par erreur ; rien n'en dépendait et elle reste dans l'historique git. Pas de nouvelle version de l'app : aucun de ses fichiers ne change. L'ancien lien `…/vocabulaire-arabe/` ne marche plus, sans redirection.

@@ -15,7 +15,7 @@ Programme vu jusqu'à la semaine 10 (le cours du 9 novembre a été annulé ; ce
 
 ## Passage en 2e année
 
-- **Coran** (semaine 11) : leçon `waqf`, « Les signes d'arrêt et de liaison » (م، قلى، ج، صلى، لا, le petit س, les points ∴ ∴, ۩ et ۞), 14 questions. Bloc de leçon `signs` : `mark`, `tone` (`stop` rouge, `wait` orange, `go` vert, `pause` bleu, `info` gris), `name`, `ar`, `fr`.
+- **Coran** (semaine 11) : leçon `waqf`, « Les signes d'arrêt et de liaison » (م، قلى، ج، صلى، لا, le petit س, les points ∴ ∴, ۩ et ۞), 14 questions. Bloc de leçon `signs` : `mark`, `tone` (`stop` rouge, `wait` orange, `go` vert, `pause` bleu, `info` gris), `name`, `ar`, `fr`, et `ex` pour l'exemple du Coran (voir `docs/pratique/coran.md`).
 
 **Vacances de Noël 2026** : pas de cours le 21 et le 28 décembre, reprise le lundi 4 janvier 2027. `NO_CLASS_MONDAYS` (app.js) liste les lundis sans cours : la semaine de l'app ne repart pas ces jours-là, donc le classement et les badges « Nouveau » courent du 14 décembre au 4 janvier 19 h (demande de Sammy du 20 décembre). À compléter à chaque vacances, en même temps que `sauf` dans `tools/campagnes.json`. La classe passe en **2e année** : Coran (Al-Fâtiha, An-Nâs, An-Naba), Atalamou 3 (livre orange, textes de lecture), Tarbiya (livre vert).
 
