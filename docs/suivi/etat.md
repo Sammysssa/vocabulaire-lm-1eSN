@@ -4,7 +4,7 @@
 
 ## En ligne
 
-- Version **1.23.2** (29 décembre 2026), `sw.js` v48 : écoute du hadith des piliers, mots à toucher, liste personnelle. Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
+- Version **1.23.3** (30 décembre 2026), `sw.js` v49 : écoute du hadith des piliers, mots à toucher, liste personnelle. Programme jusqu'à la semaine 11 (rentrée du 4 janvier).
 - Prochain cours : **lundi 4 janvier 2027**, 19 h. Devoirs en ligne dans `devoirs.json`.
 
 ## En cours

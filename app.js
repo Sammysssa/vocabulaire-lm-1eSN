@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.23.2';
+const APP_VERSION = '1.23.3';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() */
@@ -2328,8 +2328,9 @@ function highlight(base, end){
   return '<span class="w">' + splitHtml([[base, ''], [end, 'hl']]) + '</span>';
 }
 function arWrap(text){
-  /* Escape text and isolate Arabic runs so they display in the right order inside French sentences. */
-  return esc(text).replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1').replace(/[\u0600-\u06FF\u0640]+(?:[ \u00A0]+[\u0600-\u06FF\u0640]+)*/g, m => '<bdi class="ari" lang="ar" dir="rtl">' + m + '</bdi>');
+  /* Escape text and isolate Arabic runs so they display in the right order inside French sentences.
+     Un « … » entre ou après des mots arabes fait partie du passage : sinon il se place du mauvais côté. */
+  return esc(text).replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1').replace(/[\u0600-\u06FF]+(?:(?:[ \u00A0]*…[ \u00A0]*|[ \u00A0]+)[\u0600-\u06FF]+)*(?:[ \u00A0]*…)?/g, m => '<bdi class="ari" lang="ar" dir="rtl">' + m + '</bdi>');
 }
 function frNoun(w){
   const m = String(w.fr || '').trim().match(/^(un|une)\s+(.+)$/i);
@@ -2645,7 +2646,7 @@ function buildGrammarPool(lesson, opts){
   const want = id => lesson === 'all' || lesson === id || (String(lesson).startsWith('sec:') && lessonSection(id) === lesson.slice(4));
   const num = lesson === 'passe' ? (opts && opts.num) || 'all' : 'all';
   const rules = ((state.grammar && state.grammar.rules) || []).filter(r => want(r.lesson) && (num === 'all' || (r.num || 's') === num || r.num === 'all')).map(r => ({
-    kind: 'rule', key: 'rule:' + r.q, prompt: r.q,
+    kind: 'rule', key: 'rule:' + (r.cle || r.q), prompt: r.q, promptAr: r.phrase || '',
     choices: shuffle([{ text: r.a, ok: true, ar: !!r.ar }].concat(r.wrong.map(t => ({ text: t, ok: false, ar: !!r.ar })))),
     why: r.why || '', lesson: r.lesson
   }));
@@ -2841,7 +2842,7 @@ function renderGrammarQ(){
     const joins = JOINS_NEXT.includes(String(q.stem).replace(HARAKA_RE, '').slice(-1));
     top = '<p class="ar big tiles-stem' + (q.sentence ? ' sentence' : '') + '" lang="ar" dir="rtl"><span>' + esc((q.before || '') + q.stem + (joins ? 'ـ' : '')) + '</span><span class="slot">؟</span>' + (q.after ? '<span>' + esc(q.after) + '</span>' : '') + '</p>';
   }
-  else if (q.promptAr) top = '<p class="ar big' + (q.promptAr.includes(' ') ? ' sentence' : '') + '" lang="ar" dir="rtl">' + esc(q.promptAr) + '</p>';
+  else if (q.promptAr) top = '<p class="ar big' + (q.promptAr.includes(' ') ? ' sentence' : '') + '" lang="ar" dir="rtl">' + esc(q.promptAr).replace('…', '<span class="slot trou">' + (s.answered ? esc((q.choices.find(c => c.ok) || {}).text || '') : '؟') + '</span>') + '</p>';
   const label = q.kind === 'rule' ? 'Règle' : q.kind.startsWith('poss') ? 'Pronoms' : q.kind.startsWith('conj') ? 'Conjugaison' : q.kind.startsWith('att') ? 'Pronoms attachés' : q.kind.startsWith('ph') ? 'La phrase verbale' : q.kind.startsWith('pres-') ? 'Le présent' : q.kind.startsWith('let-') ? 'Les lettres' : q.kind.startsWith('sm-') ? 'Solaires et lunaires' : 'Le nom';
   const choices = '<div class="' + (q.tiles ? 'tiles' : 'choices') + '">' + q.choices.map((c, i) => {
     let cls = q.tiles ? 'tile' : 'choice';

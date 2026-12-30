@@ -2930,7 +2930,9 @@
     },
     {
       "lesson": "passe",
-      "q": "Complète la première ligne : هُوَ فَعَلَ, هُمَا …, هُمْ فَعَلُوا",
+      "q": "Que manque-t-il dans la première ligne du tableau ?",
+      "phrase": "هُوَ فَعَلَ، هُمَا …، هُمْ فَعَلُوا",
+      "cle": "Complète la première ligne : هُوَ فَعَلَ, هُمَا …, هُمْ فَعَلُوا",
       "a": "فَعَلَا",
       "wrong": [
         "فَعَلُوا",
@@ -3211,7 +3213,9 @@
     },
     {
       "lesson": "passe",
-      "q": "Complète la deuxième ligne : هِيَ فَعَلَتْ, هُمَا …, هُنَّ فَعَلْنَ",
+      "q": "Que manque-t-il dans la deuxième ligne du tableau ?",
+      "phrase": "هِيَ فَعَلَتْ، هُمَا …، هُنَّ فَعَلْنَ",
+      "cle": "Complète la deuxième ligne : هِيَ فَعَلَتْ, هُمَا …, هُنَّ فَعَلْنَ",
       "a": "فَعَلَتَا",
       "wrong": [
         "فَعَلَا",
@@ -3570,7 +3574,9 @@
     },
     {
       "lesson": "arkan",
-      "q": "Complète : وَتَحُجَّ … إِنِ اسْتَطَعْتَ إِلَيْهِ سَبِيلًا",
+      "q": "Quel mot manque ?",
+      "phrase": "وَتَحُجَّ … إِنِ اسْتَطَعْتَ إِلَيْهِ سَبِيلًا",
+      "cle": "Complète : وَتَحُجَّ … إِنِ اسْتَطَعْتَ إِلَيْهِ سَبِيلًا",
       "a": "الْبَيْتَ",
       "wrong": [
         "الصَّلَاةَ",
@@ -3582,7 +3588,9 @@
     },
     {
       "lesson": "arkan",
-      "q": "Complète : وَتَصُومَ …",
+      "q": "Quel mot manque ?",
+      "phrase": "وَتَصُومَ …",
+      "cle": "Complète : وَتَصُومَ …",
       "a": "رَمَضَانَ",
       "wrong": [
         "الْبَيْتَ",
@@ -3594,7 +3602,9 @@
     },
     {
       "lesson": "arkan",
-      "q": "Complète : أَنْ لَا إِلٰهَ إِلَّا …",
+      "q": "Quel mot manque ?",
+      "phrase": "أَنْ لَا إِلٰهَ إِلَّا …",
+      "cle": "Complète : أَنْ لَا إِلٰهَ إِلَّا …",
       "a": "اللّٰهُ",
       "wrong": [
         "رَسُولُ اللّٰهِ",

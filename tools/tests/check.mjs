@@ -43,6 +43,12 @@ for (const l of grammar.lessons) for (const b of (l.blocks || []).filter(b => b.
   for (const m of li.mots) if (!(m[2] || m[1]) || (m[1] && !connu(m[1]))) fail('mot sans sens ou sans fiche :', l.id, m[0]);
 }
 
+// 1 ter. Phrases à trou : l'arabe va dans « phrase », jamais dans la question en français, où le « … » se place mal.
+for (const r of grammar.rules){
+  if (/[\u0600-\u06FF]\s*…\s*[\u0600-\u06FF]/.test(r.q)) fail('phrase à trou dans la question, à mettre dans « phrase » :', r.q);
+  if (r.phrase && (r.phrase.split('…').length !== 2 || /[A-Za-z,]/.test(r.phrase))) fail('« phrase » doit être en arabe avec un seul … :', r.phrase);
+}
+
 // 2. The app in a headless browser.
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/+/, '') || 'index.html';

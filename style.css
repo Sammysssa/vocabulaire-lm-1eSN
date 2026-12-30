@@ -320,7 +320,7 @@ label.btn{ cursor:pointer; }
 .gram-card .face.front{ gap:6px; }
 .gram-q{ margin:6px 0 0; font-size:17px; font-weight:700; line-height:1.4; }
 .gram-q .ar, .mistakes .ar{ font-family:var(--arabic); }
-.tiles-stem .slot{ display:inline-block; min-width:1.2em; padding:0 6px; border-radius:6px; border:2px dashed var(--ink); color:var(--ink); background:color-mix(in srgb, #F5D90A 35%, transparent); }
+.tiles-stem .slot, .slot.trou{ display:inline-block; min-width:1.2em; padding:0 6px; border-radius:6px; border:2px dashed var(--ink); color:var(--ink); background:color-mix(in srgb, #F5D90A 35%, transparent); }
 .tiles{ display:grid; grid-template-columns:repeat(auto-fit, minmax(56px, 1fr)); gap:8px; margin-top:14px; }
 .tile{ min-height:64px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; padding:0; }
 .tile .txt{ font-family:var(--arabic); font-size:calc(28px * var(--ar-scale)); line-height:1.6; }
@@ -470,6 +470,7 @@ button.conj-cell.playing .conj-spk{ color:var(--ink); opacity:1; }
 /* Sentences in exercises (smaller than a single word) */
 .ar.big.sentence{ font-size:calc(clamp(30px, 9vw, 44px) * var(--ar-scale)); line-height:1.7; text-align:center; }
 .tiles-stem.sentence .slot{ margin:0 1px; }
+.slot.trou{ line-height:1.5; }
 
 /* Verbal sentence: verb / subject / object with coloured case endings */
 .svo{ margin:0; padding:14px 14px 12px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
