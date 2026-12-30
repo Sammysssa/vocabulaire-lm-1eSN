@@ -34,5 +34,5 @@ L'accès « Limited » laisse passer npm, pip et GitHub. À ajouter dans les dom
 
 - **Le code de classe** : le demander à Sammy. Le passer dans la variable `CODE`, sans l'écrire dans un fichier ni dans un commit.
 - **Le texte du livre en clair** : `node tools/lecture.mjs --ouvrir a3-t1 <dossier hors du dépôt>`, avec `CODE`, le redonne en entier, sons compris.
-- **Les sons du podcast** : Sammy a l'archive `podcast-sons-arabes.zip` (30 décembre 2026). La décompresser dans le dossier de travail : `arabe.json` et `ar/` suffisent à `monter.py`, qui refait la voix française.
+- **Les sons du podcast** : Sammy a l'archive `podcast-sons-arabes.zip` (30 décembre 2026) dans son dossier iCloud. La décompresser dans le dossier de travail : `arabe.json` et `ar/` suffisent à `monter.py`, qui refait la voix française.
 - **La clé Firebase** : seulement dans le secret GitHub `FIREBASE_SERVICE_ACCOUNT`, jamais nécessaire pour travailler.

@@ -10,7 +10,7 @@
 ## En cours
 
 - Rien en plan. Passage de la conversation Claude à **Claude Code** le 30 décembre 2026 : voir `docs/app/claude-code.md`.
-- Podcast de révision pour la route (demande de Sammy, 26 décembre) : refait le 27 en cinq épisodes plus lents, livrés à Sammy seulement, pas dans l'app. Voir `docs/audio/podcast.md`.
+- Podcast de révision pour la route (demande de Sammy, 26 décembre) : refait le 27 en cinq épisodes plus lents, livrés à Sammy seulement, pas dans l'app. Voir `docs/audio/podcast.md`. Les sons arabes (`podcast-sons-arabes.zip`) sont dans le dossier iCloud de Sammy, archive contrôlée le 30 décembre : `arabe.json` et 182 sons, rien ne manque.
 
 ## Questions en attente pour Sammy
 

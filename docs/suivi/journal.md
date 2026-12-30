@@ -4,6 +4,7 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **30** : les fichiers qui ne vont pas dans ce dépôt public (sons du podcast, scans, textes du livre) sont rangés dans un dossier iCloud de Sammy. Le code de classe n'y va pas.
 - **30** : la suite du travail se fait dans Claude Code. Les outils de finition des sons sont dans le dépôt (`tools/silma/finir.py`), les tests marchent aussi sous Windows.
 - **30** : phrases à trou affichées à part, en grand (1.23.3), après un signalement de Sammy : le « … » se plaçait du mauvais côté.
 - **29** : de l'audio partout (1.23.2) : mots courts, pronoms attachés, noms des signes d'arrêt, cases muettes du conjugueur. Contrôlé à chaque publication.
