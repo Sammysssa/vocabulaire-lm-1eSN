@@ -1,4 +1,4 @@
-/* Le son du micro, par paquets d'environ 85 ms, vers la page. Rien n'est enregistré. */
+/* Le son du micro, par paquets d'environ 85 ms, vers la page. Rien n'est enregistré ici. */
 registerProcessor('micro', class extends AudioWorkletProcessor {
   constructor(){ super(); this.b = new Float32Array(4096); this.n = 0; }
   process(inputs){

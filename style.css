@@ -676,13 +676,24 @@ span.lc-word{ cursor:default; }
 
 /* Signes d'arrêt et de liaison du mushaf (leçon Coran) : rouge = s'arrêter, orange = au choix, vert = continuer. */
 .signs{ display:flex; flex-direction:column; gap:10px; }
-.sign{ display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
+.sign{ display:flex; flex-wrap:wrap; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
 .sign-mark{ flex:0 0 64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:3px solid currentColor; font-size:calc(30px * var(--ar-scale)); line-height:1; padding-bottom:6px; }
 .sign-text{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
 .sign > .icon-btn{ flex:none; align-self:flex-start; }
 .sign-text b{ font-size:17px; }
 .sign-ar{ font-size:calc(20px * var(--ar-scale)); color:var(--muted); line-height:1.5; }
 .sign-fr{ color:var(--muted); font-size:15px; }
+.sign-ex{ flex:1 0 100%; border-top:1px solid var(--line); padding-top:10px; display:grid; gap:6px; font-size:15px; }
+.sign-ex p{ margin:0; }
+.sign-verse{ font-family:'KFGQPC Hafs', serif; font-size:calc(31px * var(--ar-scale)); line-height:2; text-align:right; }
+.sign-verse mark{ color:var(--sg); background:color-mix(in srgb, var(--sg) 14%, transparent); border-radius:8px; padding:6px 3px 2px; }
+.sign-ref{ color:var(--muted); font-size:13.5px; font-weight:600; }
+.sign-note{ color:var(--muted); }
+.sign-stop{ --sg:#C23A48; } .sign-wait{ --sg:#A85608; } .sign-go{ --sg:#1B7544; } .sign-pause, .sign-info{ --sg:var(--ink); }
+:root[data-theme="dark"] .sign-stop{ --sg:#F08A96; } :root[data-theme="dark"] .sign-wait{ --sg:#F2A65A; } :root[data-theme="dark"] .sign-go{ --sg:#6FD39B; }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .sign-stop{ --sg:#F08A96; } :root:not([data-theme="light"]) .sign-wait{ --sg:#F2A65A; } :root:not([data-theme="light"]) .sign-go{ --sg:#6FD39B; }
+}
 .sign-stop .sign-mark{ color:#C23A48; }
 .sign-wait .sign-mark{ color:#C46A12; }
 .sign-go .sign-mark{ color:#23864F; }
@@ -891,7 +902,8 @@ main:has(.lec-dock) ~ .update-bar{ bottom:calc(160px + env(safe-area-inset-botto
 .cor-text{ font-family:'KFGQPC Hafs', serif; font-size:var(--lec); line-height:2.1; text-align:right; padding:14px 18px; background-image:none; }
 .cor-text::before, .cor-text::after{ display:none; }
 .hint a{ color:var(--ink); }
-.cor-text p{ margin:0; }
+.cor-text p{ margin:0; }                 /* un verset par paragraphe (demande de Sammy, 30 décembre) */
+.cor-text p + p{ margin-top:.12em; }
 .cor-text .cor-bas{ text-align:center; margin-bottom:.1em; }
 .cor-text .ay{ cursor:pointer; border-radius:8px; padding:.05em .08em; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
 .cor-text .no{ color:var(--ink); white-space:nowrap; }
@@ -928,11 +940,13 @@ section.stack .cor-tools{ grid-template-columns:1fr auto; }
 .rec-bilan{ background-image:none; padding:16px 18px; } .rec-bilan::before, .rec-bilan::after{ display:none; } .rec-bilan:focus{ outline:0; }
 .rec-bilan > p{ margin:6px 0 0; }
 .rec-list{ list-style:none; margin:10px 0 0; padding:0; }
-.rec-list li{ display:grid; grid-template-columns:44px minmax(0,1fr); gap:12px; align-items:center; border-top:1px solid var(--line); padding:8px 0; }
+.rec-list li{ border-top:1px solid var(--line); padding:10px 0 12px; }
+.rec-son{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; margin-top:4px; } .rec-son .btn{ min-height:44px; padding:0 4px; white-space:nowrap; }
+.rec-son .btn.on{ background:var(--ink); color:var(--on-ink); } .rec-son .btn.att{ opacity:.55; animation:recAtt 1s ease-in-out infinite alternate; } @keyframes recAtt{ to{ opacity:1; } }
+@media (prefers-reduced-motion: reduce){ .rec-son .btn.att{ animation:none; } }
 .rec-list li p{ margin:0; line-height:1.35; display:flex; flex-wrap:wrap; align-items:center; gap:0 10px; }
 .rec-list .ar{ font-size:28px; line-height:1.7; color:var(--ink); }
 .rec-list span{ font-size:15px; }
-.rec-list .icon-btn.on{ background:var(--ink); color:var(--on-ink); border-color:var(--ink); }
 
 
 /* ---------- 1.24 : nouveau design (choisi par Sammy le 30 décembre 2026). Grandes photos, gros chiffres, une action par écran.
@@ -969,7 +983,7 @@ input:not([type=checkbox]), select, textarea{ border-radius:14px; }
 .tabs button{ font-size:12px; font-weight:500; min-height:58px; }
 
 /* Photos */
-.ph{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
+img.ph{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
 .poster, .today, .end-photo{ position:relative; isolation:isolate; overflow:hidden; background:var(--night); color:#fff; }
 .poster::before, .today::before, .end-photo::before{ content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(9,13,30,.10), rgba(9,13,30,.84)); }
 .poster{ display:block; width:100%; height:150px; padding:0; border:0; border-radius:24px; font:inherit; text-align:left; }

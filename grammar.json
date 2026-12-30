@@ -1539,7 +1539,16 @@
               "name": "Arrêt obligatoire",
               "ar": "وَقْفٌ لَازِمٌ",
               "fr": "Il faut s’arrêter : continuer pourrait changer le sens.",
-              "audio": "audio/w-lazim.mp4"
+              "audio": "audio/w-lazim.mp4",
+              "ex": {
+                "sourate": 10,
+                "verset": 65,
+                "nom": "Yoûnous",
+                "signe": "ۘ",
+                "ar": "وَلَا يَحۡزُنكَ قَوۡلُهُمۡۘ إِنَّ ٱلۡعِزَّةَ لِلَّهِ جَمِيعًاۚ هُوَ ٱلسَّمِيعُ ٱلۡعَلِيمُ",
+                "fr": "Que leurs paroles ne t’attristent pas. Toute la puissance appartient à Allah. C’est Lui qui entend tout et qui sait tout.",
+                "note": "Les « paroles » sont celles des polythéistes. La suite vient d’Allah. Sans arrêt, on pourrait croire que ce sont eux qui disent : « Toute la puissance appartient à Allah. »"
+              }
             },
             {
               "mark": "قلى",
@@ -1547,7 +1556,16 @@
               "name": "Arrêt conseillé, liaison permise",
               "ar": "الْوَقْفُ أَوْلَى",
               "fr": "Mieux vaut s’arrêter, mais on peut continuer.",
-              "audio": "audio/w-waqf-awla.mp4"
+              "audio": "audio/w-waqf-awla.mp4",
+              "ex": {
+                "sourate": 3,
+                "verset": 189,
+                "nom": "Âl ‘Imrân",
+                "signe": "ۗ",
+                "ar": "وَلِلَّهِ مُلۡكُ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضِۗ وَٱللَّهُ عَلَىٰ كُلِّ شَيۡءࣲ قَدِيرٌ",
+                "fr": "À Allah appartient la royauté des cieux et de la terre. Et Allah est capable de toute chose.",
+                "note": "La première phrase est complète : on s’arrête de préférence, puis la seconde commence."
+              }
             },
             {
               "mark": "ج",
@@ -1555,7 +1573,16 @@
               "name": "Arrêt ou liaison, au choix",
               "ar": "وَقْفٌ جَائِزٌ",
               "fr": "Les deux sont permis, à égalité.",
-              "audio": "audio/w-jaiz.mp4"
+              "audio": "audio/w-jaiz.mp4",
+              "ex": {
+                "sourate": 110,
+                "verset": 3,
+                "nom": "An-Nasr",
+                "signe": "ۚ",
+                "ar": "فَسَبِّحۡ بِحَمۡدِ رَبِّكَ وَٱسۡتَغۡفِرۡهُۚ إِنَّهُۥ كَانَ تَوَّابَۢا",
+                "fr": "Célèbre la louange de ton Seigneur et demande-Lui pardon, car Il accueille toujours le repentir.",
+                "note": "S’arrêter après « demande-Lui pardon » ou continuer : le sens reste le même."
+              }
             },
             {
               "mark": "صلى",
@@ -1563,7 +1590,16 @@
               "name": "Liaison conseillée, arrêt permis",
               "ar": "الْوَصْلُ أَوْلَى",
               "fr": "Mieux vaut continuer, mais on peut s’arrêter.",
-              "audio": "audio/w-wasl-awla.mp4"
+              "audio": "audio/w-wasl-awla.mp4",
+              "ex": {
+                "sourate": 78,
+                "verset": 39,
+                "nom": "An-Naba",
+                "signe": "ۖ",
+                "ar": "ذَٰلِكَ ٱلۡيَوۡمُ ٱلۡحَقُّۖ فَمَن شَآءَ ٱتَّخَذَ إِلَىٰ رَبِّهِۦ مَـَٔابًا",
+                "fr": "Ce jour-là est la vérité. Que celui qui le veut prenne donc un chemin de retour vers son Seigneur.",
+                "note": "La première phrase est complète, on peut s’arrêter. Mais la suite en découle (« donc ») : mieux vaut continuer."
+              }
             },
             {
               "mark": "لا",
@@ -1571,7 +1607,16 @@
               "name": "Ne pas s’arrêter ici",
               "ar": "لَا وَقْفَ",
               "fr": "On continue. Si l’on doit reprendre son souffle, on reprend la lecture un peu avant.",
-              "audio": "audio/w-la-waqf.mp4"
+              "audio": "audio/w-la-waqf.mp4",
+              "ex": {
+                "sourate": 16,
+                "verset": 32,
+                "nom": "An-Nahl",
+                "signe": "ۙ",
+                "ar": "ٱلَّذِينَ تَتَوَفَّىٰهُمُ ٱلۡمَلَٰٓئِكَةُ طَيِّبِينَۙ يَقُولُونَ سَلَٰمٌ عَلَيۡكُمُ ٱدۡخُلُواْ ٱلۡجَنَّةَ بِمَا كُنتُمۡ تَعۡمَلُونَ",
+                "fr": "Ceux dont les anges reprennent l’âme alors qu’ils sont bons, en leur disant : “Paix sur vous ! Entrez au Paradis pour ce que vous faisiez.”",
+                "note": "La phrase n’est pas finie : il manque ce que disent les anges. Ici, le signe est celui de l’ancienne édition du mushaf de Médine. L’édition récente ne l’imprime plus : il peut manquer dans le tien."
+              }
             }
           ]
         },
@@ -1588,7 +1633,16 @@
               "name": "Petite pause sans respirer",
               "ar": "سَكْتَةٌ",
               "fr": "Un court silence sans reprendre son souffle, puis on continue. Il n’y en a que quatre dans la lecture de Hafs.",
-              "audio": "audio/w-sakta.mp4"
+              "audio": "audio/w-sakta.mp4",
+              "ex": {
+                "sourate": 83,
+                "verset": 14,
+                "nom": "Al-Moutaffifîn",
+                "signe": "ۜ",
+                "ar": "كَلَّاۖ بَلۡۜ رَانَ عَلَىٰ قُلُوبِهِم مَّا كَانُواْ يَكۡسِبُونَ",
+                "fr": "Non ! Mais le mal qu’ils faisaient a recouvert leurs cœurs.",
+                "note": "On dit le mot en couleur, on se tait un court instant sans respirer, puis on continue."
+              }
             },
             {
               "mark": "∴ ∴",
@@ -1596,7 +1650,16 @@
               "name": "Arrêt sur l’un des deux seulement",
               "ar": "تَعَانُقُ الْوَقْفِ",
               "fr": "Deux groupes de trois points se suivent : on peut s’arrêter au premier ou au second, mais pas aux deux.",
-              "audio": "audio/w-taanuq.mp4"
+              "audio": "audio/w-taanuq.mp4",
+              "ex": {
+                "sourate": 2,
+                "verset": 2,
+                "nom": "Al-Baqara",
+                "signe": "ۛ",
+                "ar": "ذَٰلِكَ ٱلۡكِتَٰبُ لَا رَيۡبَۛ فِيهِۛ هُدࣰى لِّلۡمُتَّقِينَ",
+                "fr": "Ce Livre, il n’y a aucun doute en lui ; c’est un guide pour les pieux.",
+                "note": "Arrêt au premier : « aucun doute ; en lui, un guide ». Arrêt au second : « aucun doute en lui ; un guide ». Aux deux, « en lui » resterait seul."
+              }
             }
           ]
         },
@@ -1613,7 +1676,16 @@
               "name": "Verset de prosternation",
               "ar": "سَجْدَةُ التِّلَاوَةِ",
               "fr": "À ce verset, on se prosterne : c’est le soujoud de la lecture.",
-              "audio": "audio/w-sajda.mp4"
+              "audio": "audio/w-sajda.mp4",
+              "ex": {
+                "sourate": 96,
+                "verset": 19,
+                "nom": "Al-‘Alaq",
+                "signe": "۩",
+                "ar": "كَلَّا لَا تُطِعۡهُ وَٱسۡجُدۡۤ وَٱقۡتَرِب۩",
+                "fr": "Non ! Ne lui obéis pas, prosterne-toi et rapproche-toi.",
+                "note": "Le signe est à la fin du verset : on se prosterne après l’avoir lu. Le trait est au-dessus du mot qui parle de la prosternation."
+              }
             },
             {
               "mark": "۞",
@@ -1621,7 +1693,16 @@
               "name": "Début d’un quart de hizb",
               "ar": "رُبْعُ الْحِزْبِ",
               "fr": "Le Coran est partagé en 60 hizb, et chaque hizb en 4 quarts.",
-              "audio": "audio/w-rub.mp4"
+              "audio": "audio/w-rub.mp4",
+              "ex": {
+                "sourate": 100,
+                "verset": 9,
+                "nom": "Al-‘Âdiyât",
+                "signe": "۞",
+                "ar": "۞ أَفَلَا يَعۡلَمُ إِذَا بُعۡثِرَ مَا فِي ٱلۡقُبُورِ",
+                "fr": "Ne sait-il donc pas ce qui arrivera, quand ce qui est dans les tombes sera retourné…",
+                "note": "Le signe est au début, ici dessiné comme une petite fleur : un nouveau quart de hizb commence à ce verset. La phrase continue aux versets suivants."
+              }
             }
           ]
         },
@@ -1965,11 +2046,11 @@
       "ar": "دَرَسَ",
       "fr": "étudier",
       "pc": {
+        "1": "j’ai étudié",
         "3m": "il a étudié",
         "3f": "elle a étudié",
         "2m": "tu as étudié",
         "2f": "tu as étudié",
-        "1": "j’ai étudié",
         "3mp": "ils ont étudié",
         "3fp": "elles ont étudié",
         "2mp": "vous avez étudié",
@@ -1979,10 +2060,10 @@
       "trans": true,
       "pres": "يَدْرُسُ",
       "pr": {
+        "1": "j’étudie",
         "3m": "il étudie",
         "3f": "elle étudie",
         "2m": "tu étudies",
-        "1": "j’étudie",
         "1p": "nous étudions",
         "2f": "tu étudies"
       }

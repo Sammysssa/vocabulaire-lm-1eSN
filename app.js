@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.25.0';
+const APP_VERSION = '1.27.1';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -3231,12 +3231,19 @@ function lessonBlock(b){
     '<div class="sign sign-' + esc(s.tone || 'info') + '"><span class="sign-mark ar" lang="ar" dir="rtl" aria-hidden="true">' + esc(s.mark) + '</span>' +
     '<span class="sign-text"><b>' + arWrap(s.name) + '</b>' + (s.ar ? '<span class="ar sign-ar" lang="ar" dir="rtl">' + esc(s.ar) + '</span>' : '') +
     '<span class="sign-fr">' + arWrap(s.fr || '') + '</span></span>' +
-    (s.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(s.audio) + '" aria-label="Écouter le nom du signe">' + ICON.speaker + '</button>' : '') + '</div>').join('') + '</div>';
+    (s.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(s.audio) + '" aria-label="Écouter le nom du signe">' + ICON.speaker + '</button>' : '') + signEx(s.ex) + '</div>').join('') + '</div>';
   if (b.type === 'svo') return svoBlock(b);
   if (b.type === 'quote') return '<figure class="quote"><p class="ar quote-ar" lang="ar" dir="rtl">' + esc(b.ar) + '</p>' +
     '<figcaption>' + (b.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(b.audio) + '" aria-label="Écouter">' + ICON.speaker + '</button>' : '') +
     '<span>' + arWrap(b.fr || '') + '</span></figcaption></figure>';
   return '';
+}
+/* Exemple du Coran sous un signe : texte écrit par tools/coran.mjs, le mot qui porte le signe est en couleur (mot entier, pour ne pas couper les liaisons). */
+function signEx(e){
+  if (!e || !e.ar) return '';
+  return '<div class="sign-ex"><p class="sign-verse" lang="ar" dir="rtl">' + e.ar.split(' ').map(w => w.includes(e.signe) ? '<mark>' + esc(w) + '</mark>' : esc(w)).join(' ') + '</p>' +
+    '<p class="sign-ref">Sourate ' + esc(e.nom) + ', ' + e.sourate + ':' + e.verset + '</p>' +
+    '<p>« ' + arWrap(e.fr) + ' »</p>' + (e.note ? '<p class="sign-note">' + arWrap(e.note) + '</p>' : '') + '</div>';
 }
 /* ---- letters (writing and reading lessons of the book) ---- */
 const LETTER_POS = [['Isolée', L => L], ['Début', L => L + 'ـ'], ['Milieu', L => 'ـ' + L + 'ـ'], ['Fin', L => 'ـ' + L]];
@@ -3944,10 +3951,10 @@ function lecWords(x, i, P, study){
 }
 /* -- Réciter : l'élève lit à voix haute, l'app le suit mot à mot --
       Le modèle d'écoute (ecoute/, 24 Mo à télécharger) se télécharge une fois, à la demande, et tourne sur le téléphone : la voix
-      n'est ni envoyée ni gardée. Le calcul se fait dans un travailleur (ecoute/moteur.js), l'écran reste fluide. */
+      n'est jamais envoyée ; elle reste en mémoire le temps du bilan, pour comparer. Le calcul se fait dans un travailleur (ecoute/moteur.js), l'écran reste fluide. */
 const REC_FILES = { 'ecoute/modele.onnx': 24869045, 'ecoute/ort-wasm-simd-threaded.wasm': 14848852, 'ecoute/ort.wasm.min.mjs': 53684, 'ecoute/ort-wasm-simd-threaded.mjs': 24738, 'ecoute/modele.json': 4848 };
 const REC_FORM = { 'ﷺ': 'صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ' }, REC_MB = 24;      /* compressé par GitHub Pages ; 40 Mo une fois sur le téléphone */
-const REC = { have: null, pct: -1, w: null, ready: false, on: false, wait: false, mots: [], id: '', etat: null, fin: null, err: '', ctx: null, stream: null, lock: null, vol: 0, t0: 0 };
+const REC = { have: null, pct: -1, w: null, ready: false, on: false, wait: false, mots: [], id: '', etat: null, fin: null, clips: {}, justes: {}, joue: '', veut: '', au: null, err: '', ctx: null, stream: null, lock: null, vol: 0, t0: 0 };
 const REC_MIC = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>', REC_STOP = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
 /* Ce que l'élève récite : un texte du livre, ou un passage du Coran (corTexte). */
 function recNow(){ const p = COR.tab === 'reciter' ? corNow() : null; return p ? corTexte(p) : LEC.tab === 'reciter' ? lecNow() : null; }
@@ -3997,7 +4004,7 @@ function recFlow(x, P){
   return '<div class="lec-flow rec-flow ar" lang="ar" dir="rtl">' + cuts.slice(0, -1).map((a, q) => '<p>' + x.phrases.slice(a, cuts[q + 1]).map((f, j) => '<span>' + one(a + j) + '</span>').join(' ') + '</p>').join('') + '</div>';
 }
 function renderReciter(x, meta, top, P){
-  const C = x.coran, size = ' style="--lec:' + P.size + 'px"', limits = C ? '<p class="hint">L’app suit ta place et repère les mots sautés ou très différents. Elle ne juge pas le tajwid, entend mal les lettres proches ' + arWrap('(ح et ه, ص et س)') + ' et peut se tromper : le Moualim a le dernier mot.</p>' : '<p class="hint">L’app suit ta place et repère les mots sautés ou très différents. Elle entend mal les lettres proches ' + arWrap('(ح et ه, ص et س)') + ' et peut se tromper : le Moualim a le dernier mot.</p>';
+  const C = x.coran, size = ' style="--lec:' + P.size + 'px"', limits = C ? '<p class="hint">L’app suit ta place et repère les mots sautés ou très différents. Elle ne juge pas le tajwid, entend mal les lettres proches ' + arWrap('(ح et ه, ص et س)') + ' et peut se tromper : le Moualim a le dernier mot. Ta voix reste sur ton téléphone, juste le temps de te réécouter : elle s’efface quand tu quittes la page.</p>' : '<p class="hint">L’app suit ta place et repère les mots sautés ou très différents. Elle entend mal les lettres proches ' + arWrap('(ح et ه, ص et س)') + ' et peut se tromper : le Moualim a le dernier mot. Ta voix reste sur ton téléphone, juste le temps de te réécouter : elle s’efface quand tu quittes la page.</p>';
   if (REC.id !== meta.id){ REC.id = meta.id; REC.etat = REC.fin = null; REC.err = ''; }
   if (!recSupported()){ setView('<section class="stack lecture"' + size + '>' + top + '<p class="note">Ce navigateur ne permet pas de suivre ta voix. Essaie avec Chrome ou Safari à jour, ou utilise « Chrono » pour lire et te réécouter.</p></section>'); return; }
   if (REC.have === null){ recCheck(); setView('<section class="stack lecture"' + size + '>' + top + '<p class="loading">Un instant…</p></section>'); return; }
@@ -4005,7 +4012,7 @@ function renderReciter(x, meta, top, P){
     setView('<section class="stack lecture"' + size + '>' + top + '<p class="lead">' + (C ? 'Récite à voix haute, avec ou sans le texte' : 'Lis le texte à voix haute') + ' : le mot que tu dis s’allume, et l’app note les mots à reprendre.</p>' +
       (REC.err ? '<p class="note" role="alert">' + esc(REC.err) + '</p>' : '') +
       (REC.pct >= 0 ? '<div class="rec-dl" role="status"><span class="dv-bar" aria-hidden="true"><span id="recBar" style="width:' + REC.pct + '%"></span></span><b>Téléchargement : <span id="recPct">' + REC.pct + ' %</span></b></div>' : '<button type="button" class="btn primary big" data-action="rec-dl">Télécharger l’écoute (' + REC_MB + ' Mo)</button>') +
-      '<p class="hint">Une seule fois, plutôt en Wi-Fi (40 Mo sur le téléphone). Ensuite cela marche sans connexion, et ta voix reste sur ton téléphone : elle n’est ni envoyée ni gardée.</p>' + limits + '</section>');
+      '<p class="hint">Une seule fois, plutôt en Wi-Fi (40 Mo sur le téléphone). Ensuite cela marche sans connexion.</p>' + limits + '</section>');
     return;
   }
   const sz = C ? 'cor-size' : 'lec-size';
@@ -4031,19 +4038,84 @@ function recPaint(all){
   const st = dock.querySelector('p'), a = REC.wait ? 'Préparation…' : REC.on ? 'Je t’écoute' : REC.fin ? 'Recommencer' : x.coran ? 'Récite à voix haute' : 'Lis à voix haute';
   const b = REC.wait ? 'Quelques secondes la première fois' : REC.on ? (E && E.retard > 4000 ? 'Ton téléphone a un peu de retard, continue.' : ph >= 0 ? recPh(x, ph) + (x.coran ? '' : ' sur ' + x.phrases.length) : REC.muet ? 'Je n’entends rien : parle plus près du micro.' : 'Commence où tu veux') : x.coran ? 'Touche le micro, puis récite' : 'Touche le micro, puis lis';
   if (st.firstElementChild.textContent !== a) st.firstElementChild.textContent = a; if (st.lastElementChild.textContent !== b) st.lastElementChild.textContent = b;
-  if (REC.on && ici && !all){ const e = view.querySelector('.w.ici'), r = e && e.getBoundingClientRect(); if (r && (r.top < 70 || r.bottom > innerHeight - 230)) scrollTo({ top: scrollY + r.top - innerHeight * .32, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  if (REC.on && ici && !all) recSuivre();
 }
+/* Le texte défile tout seul : dès que le mot dit passe sous le milieu de la partie visible, sa ligne remonte vers le haut.
+   Si l'élève fait défiler lui-même, on le laisse faire quelques secondes. */
+function recSuivre(){
+  const e = view.querySelector('.w.ici'), dock = $('.lec-dock'), now = performance.now(); if (!e || !dock || now - (REC.doigt || 0) < 3000 || now - (REC.defile || 0) < 700) return;
+  const r = e.getBoundingClientRect(), haut = 70, bas = dock.getBoundingClientRect().top; if (r.top >= haut && r.top <= haut + (bas - haut) * .45) return;
+  const y = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, scrollY + r.top - haut - (bas - haut) * .12)); if (Math.abs(y - scrollY) < 8) return;
+  REC.defile = now; scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+for (const ev of ['touchmove', 'wheel']) addEventListener(ev, () => { if (REC.on) REC.doigt = performance.now(); }, { passive: true });
 const REC_SON = { a: 'a', i: 'i', u: 'u', A: 'â long', I: 'î long', U: 'û long' };
 const recSon = s => /^[aiu]ن$/.test(s) ? s[0] + 'n' : REC_SON[s] || s;
 const recPh = (x, i) => x.coran ? (x.phrases[i].v ? 'Verset ' + x.phrases[i].v : 'Basmala') : 'Phrase ' + (i + 1);
+/* Une phrase du bilan : chaque mot signalé, avec le mot juste seul, le même mot dit par l'élève, et la phrase entière. */
+function recLigne(x, i, l, say){
+  const C = x.coran, b = (k, t, cls) => '<button type="button" class="btn small' + (REC.joue === k ? ' on' : REC.veut === k ? ' att' : '') + '" data-action="' + cls + '" data-k="' + k + '" data-i="' + i + '" aria-label="Écouter : ' + t.toLowerCase() + '">' + t + '</button>', tout = b('p' + i, C ? 'Le verset' : 'La phrase', 'rec-phrase');
+  if (l.every(([, o]) => o.s === 3) && l.length === REC.mots.filter(m => m.i === i && !m.libre).length) return '<li><p><b>' + recPh(x, i) + '</b> <span>' + (C ? 'sauté' : 'sautée') + '</span></p><div class="rec-son">' + tout + '</div></li>';
+  return l.map(([m, o, n]) => '<li><p><bdi class="ar' + (C ? ' cor' : '') + '" lang="ar">' + esc(m.t.replace(/[،.]/g, '')) + '</bdi> <span>' + arWrap(say(o)) + '</span></p><div class="rec-son">' + b('m' + n, 'Mot juste', 'rec-mot') + (o.d != null ? b('v' + n, 'Ma voix', 'rec-mot') : '') + tout + '</div></li>').join('');
+}
+/* -- Comparer : le mot juste et le mot dit, isolés sur le téléphone par le modèle d'écoute (isoler, dans suivi.js) --
+      Le mot juste vient du son déjà dans l'app (la phrase du texte, ou le verset d'Al-Husary) : rien à préparer pour un nouveau texte. */
+function recWav(x, rate){
+  const n = x.length, b = new DataView(new ArrayBuffer(44 + n * 2)), T = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); let p = 0; for (const v of x) p = Math.max(p, Math.abs(v));
+  const g = p ? Math.min(12, .85 / p) : 1, F = Math.min(n / 2, rate * .012);
+  T(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); T(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); T(36, 'data'); b.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, x[i] * g * Math.min(1, i / F, (n - 1 - i) / F) * 32767, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function recEffacer(){ recTais(); for (const u of Object.values(REC.clips)) if (u) URL.revokeObjectURL(u); REC.clips = {}; REC.justes = {}; REC.veut = ''; }
+/* Dès le bilan affiché, les mots signalés se préparent en arrière-plan ; le mot touché passe devant. */
+async function recPreparer(x){
+  const E = REC.fin.mots, turn = REC.turn, w = REC.w, bad = REC.mots.map((m, n) => [m, E[n], n]).filter(([m, o]) => o && o.s > 1 && !m.libre), ph = [...new Set(bad.map(([m]) => m.i))];
+  for (const [m, o, n] of bad) if (o.d != null) w.postMessage({ mot: { k: 'v' + n, d: o.d, z: o.z, formes: m.formes } });
+  for (const i of ph){
+    const L = bad.filter(([m]) => m.i === i), n0 = REC.mots.findIndex(m => m.i === i), M = REC.mots.filter(m => m.i === i);
+    if (L.length === M.length && L.every(([, o]) => o.s === 3)) continue;
+    let juste = null;
+    try {
+      const r = x.coran ? await corKeep(corUrl(x.coran, x.phrases[i].v)) : await fetch(x.urls[i]), a = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await r.arrayBuffer());
+      juste = a.getChannelData(0);
+    } catch (e) {}
+    if (turn !== REC.turn || w !== REC.w) return;
+    if (!juste){ L.forEach(([, , n]) => recClip({ k: 'm' + n, rate: 0 })); continue; }
+    REC.justes[i] = juste; w.postMessage({ phrase: { i, pcm: juste, rate: 44100, mots: M.map(m => ({ formes: m.formes })) } });
+    for (const [, , n] of L) w.postMessage({ mot: { k: 'm' + n, phrase: i, w: n - n0 } });
+  }
+}
+function recClip(c){
+  const n = Number(c.k.slice(1)), juste = c.k[0] === 'm' && c.z ? REC.justes[REC.mots[n].i] : null;
+  REC.clips[c.k] = juste ? recWav(juste.subarray(Math.floor(c.a * 44100), Math.floor(c.z * 44100)), 44100) : c.pcm ? recWav(c.pcm, c.rate) : '';
+  if (REC.veut === c.k){ REC.veut = ''; recJoue(c.k); }
+}
+function recBoutons(){ view.querySelectorAll('.rec-son .btn').forEach(b => { b.classList.toggle('on', REC.joue === b.dataset.k); b.classList.toggle('att', REC.veut === b.dataset.k); }); }
+function recTais(){ REC.joue = ''; if (REC.au) REC.au.pause(); }
+function recJoue(k){
+  const x = recNow(); if (!x || !REC.fin) return;
+  const deja = REC.joue === k; lecStop(); corStop(); recTais(); REC.veut = '';
+  if (deja) return recBoutons();
+  if (!REC.au){ REC.au = new Audio(); REC.au.addEventListener('ended', () => { REC.joue = ''; recBoutons(); }); }
+  if (currentAudio){ currentAudio.pause(); currentAudio = null; }
+  const au = REC.au, i = Number(k.slice(1)); let u = REC.clips[k];
+  if (k[0] === 'p') u = x.coran ? COR.urls[corUrl(x.coran, x.phrases[i].v)] || corUrl(x.coran, x.phrases[i].v) : x.urls[i];
+  if (u === undefined){      /* pas encore prêt : on garde le droit de jouer (iPhone l'exige dans le geste), et le mot passe devant */
+    REC.veut = k; if (REC.w) REC.w.postMessage({ vite: k }); au.src = REC.vide = REC.vide || recWav(new Float32Array(800), 16000); au.play().catch(() => {}); return recBoutons();
+  }
+  if (!u){ toast(k[0] === 'v' ? 'Je n’ai pas réussi à isoler ce mot dans ta voix.' : 'Je n’ai pas réussi à isoler ce mot. Écoute ' + (x.coran ? 'le verset.' : 'la phrase.')); return recBoutons(); }
+  REC.joue = k; au.src = u; au.play().catch(e => { if (e && e.name === 'AbortError') return; REC.joue = ''; recBoutons(); toast(k[0] === 'p' && !navigator.onLine ? 'Pas de connexion pour ce son.' : 'Le son n’a pas démarré, touche encore.'); });
+  recBoutons();
+}
 function recBilan(x){
   const F = REC.fin, E = F.mots, lus = new Set(), bad = new Map(); let n = 0;
-  REC.mots.forEach((m, k) => { const o = E[k]; if (!o || m.i < 0 || x.phrases[m.i].libre) return; if (o.s < 3){ lus.add(m.i); n++; } if (o.s > 1 && !m.libre){ if (!bad.has(m.i)) bad.set(m.i, []); bad.get(m.i).push([m, o]); } });
+  REC.mots.forEach((m, k) => { const o = E[k]; if (!o || m.i < 0 || x.phrases[m.i].libre) return; if (o.s < 3){ lus.add(m.i); n++; } if (o.s > 1 && !m.libre){ if (!bad.has(m.i)) bad.set(m.i, []); bad.get(m.i).push([m, o, k]); } });
   if (!n) return '<div class="sheet rec-bilan"><h2 class="h2">Je n’ai pas reconnu ta lecture</h2><p>Rapproche-toi du micro, dans un endroit calme, et lis à ton rythme.</p></div>';
   const C = x.coran, total = x.phrases.filter(f => !f.libre).length, tout = lus.size === total, say = o => o.s === 3 ? 'sauté' : o.s === 4 ? 'pas reconnu' : o.fin ? 'la fin du mot : j’ai entendu «\u00a0-' + recSon(o.a) + '\u00a0»' : o.de ? 'écrit «\u00a0' + recSon(o.de) + '\u00a0», j’ai entendu «\u00a0' + recSon(o.a) + '\u00a0»' : 'à vérifier';
   const nb = [...bad.values()].reduce((a, l) => a + l.length, 0);
   return '<div class="sheet rec-bilan" id="recBilan" tabindex="-1"><h2 class="h2">' + (tout ? (C ? 'Récité en entier' : 'Texte lu en entier') : (C ? plural(lus.size, 'verset récité', 'versets récités') : plural(lus.size, 'phrase lue', 'phrases lues')) + ' sur ' + total) + (F.ms ? ' en ' + chronoFmt(F.ms).replace(/[.,]\d+$/, '') : '') + '</h2>' +
-    (nb ? '<p>À vérifier : ' + plural(nb, 'mot', 'mots') + '. ' + (C ? 'Écoute le verset, puis récite-le.' : 'Écoute la phrase, puis relis-la.') + '</p><ul class="rec-list">' + [...bad].map(([i, l]) => '<li><button type="button" class="icon-btn" data-action="' + (C ? 'rec-verset' : 'lec-say') + '" data-i="' + i + '" aria-label="Écouter : ' + recPh(x, i).toLowerCase() + '">' + ICON.speaker + '</button><div>' + (l.every(([, o]) => o.s === 3) && l.length === REC.mots.filter(m => m.i === i && !m.libre).length ? '<p><b>' + recPh(x, i) + '</b> <span>' + (C ? 'sauté' : 'sautée') + '</span></p>' : l.map(([m, o]) => '<p><bdi class="ar' + (C ? ' cor' : '') + '" lang="ar">' + esc(m.t.replace(/[،.]/g, '')) + '</bdi> <span>' + arWrap(say(o)) + '</span></p>').join('')) + '</div></li>').join('') + '</ul>'
+    (nb ? '<p>À vérifier : ' + plural(nb, 'mot', 'mots') + '. Écoute le mot juste, puis le tien : l’app aussi peut se tromper.</p><ul class="rec-list">' + [...bad].map(([i, l]) => recLigne(x, i, l, say)).join('') + '</ul>'
       : '<p>Aucun mot sauté, et rien d’étrange à l’oreille de l’app. ' + (C ? (tout ? (corPref().hide ? 'Continue comme ça, un peu chaque jour.' : 'Essaie maintenant en cachant le texte.') : 'Continue avec la suite du passage.') : tout ? 'Essaie maintenant sans voyelles, ou avec le chrono.' : 'Continue avec la suite du texte.') + '</p>') + '</div>';
 }
 function recWorker(){
@@ -4055,6 +4127,7 @@ function recWorker(){
     if (m.ready){ REC.ready = true; if (REC.go) REC.go(); }
     else if (m.etat && REC.on){ REC.etat = m.etat; if (m.etat.ici >= 0 && !REC.t0) REC.t0 = m.etat.t; recPaint(); if (m.etat.bout || m.etat.calme > 25000) recStop(); }
     else if (m.fini) recDone(m.fini);
+    else if (m.clip) recClip(m.clip);
     else if (m.erreur){ console.warn('écoute', m.erreur); recFail('L’écoute s’est arrêtée. Réessaie ; si cela recommence, ferme d’autres applications puis rouvre l’app.'); }
   };
   w.onerror = e => { e.preventDefault && e.preventDefault(); if (w === REC.w) recFail('L’écoute ne démarre pas sur ce navigateur.'); };
@@ -4062,7 +4135,7 @@ function recWorker(){
 }
 async function recStart(){
   const x = recNow(); if (!x || REC.on || REC.wait) return;
-  lecStop(); corStop(); COR.shown = new Set(); view.querySelectorAll('.ay.seen').forEach(e => e.classList.remove('seen')); REC.err = ''; REC.wait = true; REC.fin = REC.etat = null; REC.t0 = 0; REC.muet = false; REC.vol = 0; recPaint();
+  lecStop(); corStop(); recEffacer(); COR.shown = new Set(); view.querySelectorAll('.ay.seen').forEach(e => e.classList.remove('seen')); REC.err = ''; REC.wait = true; REC.fin = REC.etat = null; REC.t0 = 0; REC.doigt = REC.defile = 0; REC.muet = false; REC.vol = 0; recPaint();
   const turn = REC.turn = (REC.turn || 0) + 1;
   try {
     /* Le contexte audio se crée dans le geste de l'élève : iPhone l'exige. */
@@ -4100,12 +4173,12 @@ function recMicOff(){
 function recStop(){ if (REC.wait){ REC.turn++; REC.wait = false; recMicOff(); render(); return; } if (!REC.on) return; REC.on = false; REC.wait = true; recMicOff(); REC.w.postMessage({ stop: true }); recPaint(); }
 function recDone(e){
   if (!REC.wait) return; REC.wait = false; REC.etat = REC.fin = Object.assign(e, { ms: REC.t0 ? Math.max(0, e.t - e.calme - REC.t0) : 0 });
-  if (recNow()){ render(); scrollTo(0, 0); const b = $('#recBilan'); if (b) b.focus({ preventScroll: true }); }
+  if (recNow()){ render(); scrollTo(0, 0); const b = $('#recBilan'); if (b) b.focus({ preventScroll: true }); recPreparer(recNow()); }
 }
-function recFail(msg){ REC.turn = (REC.turn || 0) + 1; REC.on = REC.wait = false; recMicOff(); if (REC.w){ REC.w.terminate(); REC.w = null; REC.ready = false; } REC.err = msg; if (recNow()) render(); }
+function recFail(msg){ REC.turn = (REC.turn || 0) + 1; REC.on = REC.wait = false; recMicOff(); recEffacer(); if (REC.w){ REC.w.terminate(); REC.w = null; REC.ready = false; } REC.err = msg; if (recNow()) render(); }
 /* Page quittée : le micro se coupe, et le modèle rend sa mémoire. */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && (REC.on || REC.wait)) recStop(); });
-function recClose(){ REC.turn = (REC.turn || 0) + 1; REC.on = REC.wait = false; recMicOff(); if (REC.w) REC.w.terminate(); REC.w = null; REC.ready = false; REC.etat = REC.fin = null; REC.err = ''; }
+function recClose(){ REC.turn = (REC.turn || 0) + 1; REC.on = REC.wait = false; recMicOff(); if (REC.w) REC.w.terminate(); REC.w = null; REC.ready = false; recEffacer(); REC.etat = REC.fin = null; REC.err = ''; }
 function lecNow(){ return state.tab === 'reader' && state.practice === 'lecture' && !state.session && !state.settings ? LEC.data[LEC.id] : null; }
 function lecSay(i){
   const x = lecNow(); if (!x) return;
@@ -4121,7 +4194,6 @@ function lecSay(i){
 function lecStop(){ clearTimeout(LEC.wait); LEC.on = false; if (LEC.au) LEC.au.pause(); }
 function lecEnded(){
   const x = lecNow(); if (!x || !LEC.on) return lecStop();
-  if (LEC.tab === 'reciter'){ lecStop(); lecMark(false); return; }
   LEC.heard.add(LEC.id + LEC.cur);
   const P = lecPref(), last = LEC.cur === x.phrases.length - 1;
   const next = () => { if (last){ lecStop(); LEC.cur = 0; lecMark(false, 'Texte terminé.'); } else lecSay(LEC.cur + 1); };
@@ -4134,7 +4206,7 @@ function lecEnded(){
 /* Met à jour la phrase en cours sans redessiner la page (le défilement ne bouge pas). */
 function lecMark(scroll, msg, you){
   const dock = $('.lec-dock'), x = lecNow(); if (!dock || !x) return;
-  if (LEC.tab === 'reciter'){ view.querySelectorAll('.rec-list .icon-btn').forEach(b => b.classList.toggle('on', LEC.on && Number(b.dataset.i) === LEC.cur)); return; }
+  if (LEC.tab === 'reciter') return;
   view.querySelectorAll('.ph, .lec-list li').forEach(e => e.classList.toggle('now', LEC.on && Number(e.dataset.i) === LEC.cur));
   dock.querySelectorAll('.lec-segs i').forEach((e, i) => { e.className = LEC.on && i === LEC.cur ? 'now' : LEC.heard.has(LEC.id + i) ? 'done' : ''; });
   const go = dock.querySelector('.go'); go.innerHTML = LEC.on ? LEC_ICON.pause : LEC_ICON.play; go.setAttribute('aria-label', LEC.on ? 'Mettre en pause' : 'Écouter');
@@ -4192,7 +4264,7 @@ function corTexte(p){
 function corFlow(x, P){
   const one = (f, i) => '<span class="ay' + (COR.shown.has(f.v) ? ' seen' : '') + '"' + (P.hide ? ' role="button" tabindex="0" data-action="rec-voir" data-v="' + f.v + '"' : '') + '>' + f.m.map((m, k) => '<span class="w" data-w="' + i + '-' + k + '-0">' + esc(m[0]) + '</span>').join(' ') + (f.v ? '\u00a0<span class="no">۝' + arNum(f.v) + '</span>' : '') + '</span>';
   const H = x.phrases.map(one), bas = !x.phrases[0].v;
-  return '<div class="sheet cor-text rec-flow' + (P.hide ? ' cache' : '') + '" lang="ar" dir="rtl">' + (bas ? '<p class="cor-bas">' + H.shift() + '</p>' : '') + '<p>' + H.join(' ') + '</p></div>';
+  return '<div class="sheet cor-text rec-flow' + (P.hide ? ' cache' : '') + '" lang="ar" dir="rtl">' + (bas ? '<p class="cor-bas">' + H.shift() + '</p>' : '') + H.map(h => '<p>' + h + '</p>').join('') + '</div>';
 }
 function openCoran(id){ COR.tab = 'ecouter'; if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id || ''; openPractice('coran'); }
 
@@ -4221,7 +4293,7 @@ function renderCoran(){
   const check = (k, title, text) => '<label class="check"><input type="checkbox" data-cor="' + k + '"' + (P[k] ? ' checked' : '') + '> <span>' + title + '<br><small class="hint">' + text + '</small></span></label>';
   const sum = [r.a === p.de && r.b === p.a ? 'Tout le passage' : r.a === r.b ? 'Verset ' + r.a : 'Versets ' + r.a + ' à ' + r.b, P.n === '1' ? 'une écoute par verset' : 'chaque verset ' + P.n + ' fois', P.gap ? 'silence pour répéter' : '', P.loop ? 'en boucle' : ''].filter(Boolean).join(', ');
   const text = (p.basmala ? '<p class="cor-bas"><span class="ay' + (r.a === p.de ? '' : ' out') + '" role="button" tabindex="0" data-action="cor-say" data-v="0">' + esc(p.basmala) + '</span></p>' : '') +
-    '<p>' + p.versets.map((t, i) => { const v = p.de + i; return '<span class="ay' + (v < r.a || v > r.b ? ' out' : '') + (COR.shown.has(v) ? ' seen' : '') + '" role="button" tabindex="0" data-action="cor-say" data-v="' + v + '"><span class="tx">' + esc(t) + '</span>\u00a0<span class="no">۝' + arNum(v) + '</span></span>'; }).join(' ') + '</p>';
+    p.versets.map((t, i) => { const v = p.de + i; return '<p><span class="ay' + (v < r.a || v > r.b ? ' out' : '') + (COR.shown.has(v) ? ' seen' : '') + '" role="button" tabindex="0" data-action="cor-say" data-v="' + v + '"><span class="tx">' + esc(t) + '</span>\u00a0<span class="no">۝' + arNum(v) + '</span></span></p>'; }).join('');
   setView('<section class="stack lecture with-dock" style="--lec:' + P.size + 'px">' + top +
     '<div class="field"><span class="sr" id="corRecL">Récitation</span>' + seg('correc', P.rec, Object.entries(COR_RECS).map(([k, x]) => [k, x[0]]), 'corRecL') +
       '<p class="hint">' + (P.rec === 'muallim' ? 'Version d’enseignement, plus lente : celle que conseille le Moualim.' : 'Récitation suivie, un peu plus rapide.') + '</p></div>' +
@@ -4258,7 +4330,6 @@ function corSay(v, again){
 function corStop(){ clearTimeout(COR.wait); COR.on = false; if (COR.au) COR.au.pause(); }
 function corEnded(){
   const p = corNow(); if (!p || !COR.on) return corStop();
-  if (COR.tab === 'reciter'){ corStop(); corMark(false); return; }
   const P = corPref(), list = corPlaylist(p), v = COR.cur; COR.rep++; COR.heard.add(p.id + v);
   const next = () => {
     if (v && COR.rep < Number(P.n)) return corSay(v, true);      /* la basmala n'est dite qu'une fois */
@@ -4271,7 +4342,7 @@ function corEnded(){
 }
 function corMark(scroll, msg, you){
   const dock = $('.lec-dock'), p = corNow(); if (!dock || !p) return;
-  if (COR.tab === 'reciter'){ const x = corTexte(p); view.querySelectorAll('.rec-list .icon-btn').forEach(b => b.classList.toggle('on', COR.on && x.phrases[b.dataset.i].v === COR.cur)); if (msg) toast(msg); return; }
+  if (COR.tab === 'reciter') return;
   const P = corPref();
   view.querySelectorAll('.ay').forEach(e => e.classList.toggle('now', COR.on && Number(e.dataset.v) === COR.cur));
   dock.querySelectorAll('.lec-segs i').forEach(e => { const v = Number(e.dataset.v); e.className = COR.on && v === COR.cur ? 'now' : COR.heard.has(p.id + v) ? 'done' : ''; });
@@ -4826,7 +4897,7 @@ document.addEventListener('click', e => {
     case 'lec-retry': LEC.error = ''; render(); break;
     case 'lec-say': { const i = Number(t.dataset.i); if (LEC.on && LEC.cur === i && LEC.tab !== 'ecouter'){ lecStop(); lecMark(false); } else lecSay(i); break; }
     case 'rec-dl': recDownload(); break;
-    case 'rec-verset': { const x = recNow(); if (x && x.coran){ const v = x.phrases[t.dataset.i].v; if (COR.on && COR.cur === v){ corStop(); corMark(false); } else corSay(v); } break; }
+    case 'rec-mot': case 'rec-phrase': recJoue(t.dataset.k); break;
     case 'rec-voir': { const v = Number(t.dataset.v), on = !COR.shown.has(v); if (on) COR.shown.add(v); else COR.shown.delete(v); t.classList.toggle('seen', on); break; }
     case 'rec-tout': { const p = corNow(); if (p){ delete COR.range[p.id]; render(); } break; }
     case 'rec-go': if (REC.on || REC.wait) recStop(); else recStart(); break;
