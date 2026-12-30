@@ -65,7 +65,7 @@ page.on('pageerror', e => fail('erreur JS :', e.message));
 await page.route('**/app.js', async route => {
   const r = await route.fetch(); let body = await r.text();
   const i = body.lastIndexOf('})();');
-  body = body.slice(0, i) + 'window.__T = { state, sonDe, REC, render, buildGrammarPool, trMixed, trCourse, conjVerbs, conjugate, presForm, blankItems };\n' + body.slice(i);
+  body = body.slice(0, i) + 'window.__T = { state, hijri, sonDe, REC, render, buildGrammarPool, trMixed, trCourse, conjVerbs, conjugate, presForm, blankItems };\n' + body.slice(i);
   await route.fulfill({ response: r, body });
 });
 await page.goto(`http://localhost:${port}/index.html`);
@@ -102,6 +102,14 @@ const res = await page.evaluate(() => {
   return { out, n, mixed: mixed.length, verbs: T.conjVerbs().map(v => v.id) };
 });
 res.out.forEach(p => fail(p));
+
+// Date hégirienne : dates connues du calendrier Umm al-Qura, douze mois nommés, affichée sur l'accueil.
+for (const [d, attendu] of [['2026-12-10', '1er rajab 1448'], ['2026-12-30', '21 rajab 1448'], ['2027-02-08', '1er ramadan 1448']]){
+  const lu = await page.evaluate(d => (window.__T.hijri(new Date(d + 'T12:00:00').getTime()) || {}).fr, d);
+  if (lu !== attendu) fail('date hégirienne :', d, lu, 'au lieu de', attendu);
+}
+if (await page.evaluate(() => { const s = new Set(); for (let i = 0; i < 360; i++) s.add((window.__T.hijri(Date.now() + i * 864e5) || {}).ar); return s.size !== 12 || s.has(undefined); })) fail('date hégirienne : un mois manque');
+if (!await page.$('.today-hijri')) fail('date hégirienne absente de l’accueil');
 
 // 3. Every screen renders without error.
 const clickIf = async sel => { const el = await page.$(sel); if (el) await el.click(); return !!el; };

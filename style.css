@@ -1010,6 +1010,8 @@ body.on-photo .gear{ width:46px; height:46px; background:rgba(12,17,38,.42); col
 .today-in{ width:100%; padding:104px 20px 46px; }
 .today p{ margin:0; }
 .today-date{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; font-weight:600; }
+.today-hijri{ display:flex; flex-wrap:wrap; align-items:center; gap:7px 10px; white-space:nowrap; margin:0; font-weight:600; line-height:1.3; }
+.today-hijri bdi{ font-size:calc(22px * var(--ar-scale)); line-height:1.5; }
 .today-n{ display:block; margin:8px 0 18px !important; }
 .today-n b.big-n{ display:flex; align-items:flex-end; gap:12px; font-size:clamp(100px, 32vw, 124px); line-height:.8; font-weight:800; letter-spacing:-.045em; }
 .today-n .big-n span{ color:#fff; font-size:32px; line-height:.98; letter-spacing:-.025em; }

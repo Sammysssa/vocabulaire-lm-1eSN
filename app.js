@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.30.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -54,6 +54,17 @@ function dayKey(t){ const d = new Date(t); return d.getFullYear() + '-' + String
 function fmtShort(t){ return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
 function fmtLong(t){ return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); }
 function fmtWeekday(t){ return new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); }
+/* Date hégirienne, calendrier Umm al-Qura du navigateur (marche hors connexion). null si l'appareil ne le connaît pas. */
+const HIJRI_MONTHS = [['mouharram', 'مُحَرَّم'], ['safar', 'صَفَر'], ['rabi al-awwal', 'رَبِيع الْأَوَّل'], ['rabi al-akhir', 'رَبِيع الْآخِر'], ['joumada al-oula', 'جُمَادَى الْأُولَى'], ['joumada al-akhira', 'جُمَادَى الْآخِرَة'], ['rajab', 'رَجَب'], ['chaabane', 'شَعْبَان'], ['ramadan', 'رَمَضَان'], ['chawwal', 'شَوَّال'], ['dhou al-qi‘da', 'ذُو الْقَعْدَة'], ['dhou al-hijja', 'ذُو الْحِجَّة']];
+function hijri(t){
+  try {
+    const f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' });
+    if (f.resolvedOptions().calendar !== 'islamic-umalqura') return null;
+    const p = {}; f.formatToParts(new Date(t)).forEach(x => { p[x.type] = parseInt(x.value, 10); });
+    const m = HIJRI_MONTHS[p.month - 1];
+    return m && p.day && p.year ? { fr: p.day + (p.day === 1 ? 'er' : '') + ' ' + m[0] + ' ' + p.year, ar: m[1] } : null;
+  } catch (e) { return null; }
+}
 function fmtIvl(days){
   if (days <= 0) return 'maintenant';
   if (days < 31) return days + ' j';
@@ -1630,12 +1641,14 @@ function renderReview(){
   const mins = Math.max(1, Math.round((T.due * 12 + G * 15) / 60));
   const parts = ['environ ' + mins + '\u00a0min', T.fresh && T.fresh < T.due ? 'dont ' + plural(T.fresh, 'nouvelle', 'nouvelles') : '', T.perso && state.scope !== 'perso' ? 'dont ' + T.perso + ' de ta liste perso' : '', G && T.due ? 'puis ' + plural(G, 'question', 'questions') + ' de grammaire' : ''].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase());
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+  const hj = hijri(Date.now());
   const narrow = state.scope !== 'all' || state.dir !== 'both', night = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const big = (n, a, b, sub) => '<p class="today-n"><b class="big-n">' + n + ' <span>' + a + ' <br>' + b + '</span></b><span class="today-sub">' + sub + '</span></p>';
   const pick = '<button type="button" class="btn glass" data-action="tune" aria-expanded="' + !!state.tuneOpen + '" aria-controls="tune">Choisir</button>';
   setView('<section class="home"><h1 class="sr">Aujourd’hui</h1>' +
     '<div class="today">' + (night ? photo('dune', '20% 0%') : photo('cour', '50% 40%')) + '<div class="today-in">' +
       '<p class="today-date"><span>' + today + '</span>' + (streak > 1 ? '<span>' + streak + ' jours d’affilée</span>' : '') + '</p>' +
+      (hj ? '<p class="today-hijri"><span>' + hj.fr + '</span><bdi lang="ar" dir="rtl">' + hj.ar + '</bdi></p>' : '') +
       (T.due
         ? big(T.due, T.due > 1 ? 'cartes' : 'carte', 'à revoir', parts) +
           '<div class="today-act"><button type="button" class="btn white" data-action="start-srs">' + ICON.play + 'Commencer</button>' + pick + '</div>'

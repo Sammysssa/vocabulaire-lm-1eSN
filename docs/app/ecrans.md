@@ -17,6 +17,7 @@ Onglets (nom affiché, puis `data-tab`) : **Aujourd'hui** (`review` : révision 
 ## Aujourd'hui
 
 - `renderReview` : nombre de cartes du jour (`todayQueue()`) sur la photo, l'en-tête passe par-dessus (`body.on-photo`). « Choisir » ouvre `#tune` (semaine, sens, mots nouveaux par jour), qui reste visible quand un choix particulier est actif.
+- Date hégirienne (`hijri`, `HIJRI_MONTHS`) sous la date du jour : calendrier Umm al-Qura du navigateur, donc sans connexion ; la ligne disparaît si l'appareil ne le connaît pas. Elle change à minuit, comme l'autre date.
 - Devoirs (`devoirsHtml`) : jours avant le cours, barre d'avancement, les trois premiers devoirs à faire ; « Voir les N devoirs » montre tout avec les détails.
 - Bilan de fin (`renderSrsEnd`) : cartes sues du premier coup ; « Relire les ratées » (`startMissed`) les fait défiler sans les noter.
 - Ne pas réutiliser `.tiles` / `.tile`, qui sont les tuiles d'exercice : la 1.19.0 les avait cassées.
