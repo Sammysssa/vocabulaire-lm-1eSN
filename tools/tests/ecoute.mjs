@@ -1,7 +1,7 @@
 /* Test du suivi de lecture (ecoute/suivi.js), avec des sons simulés : node tools/tests/ecoute.mjs
    À lancer après toute modification de ecoute/. Les mesures sur de vraies voix sont dans docs/pratique/reciter.md. */
 import { readFile } from 'node:fs/promises';
-import { sons, sonsCoran, mot, lecture, ids, couper } from '../../ecoute/suivi.js';
+import { sons, sonsCoran, mot, lecture, ids, couper, lettre } from '../../ecoute/suivi.js';
 let bad = 0; const ok = (c, m) => { if (!c){ bad++; console.log('✗ ' + m); } };
 
 /* 1. Du texte aux sons. */
@@ -46,8 +46,14 @@ ok(sf[5][0].includes('ءiهدiنa') && sf[6][8][0] === 'ضAلIن' && sf[0][2][0]
 /* 2 ter. Isoler un mot : deux bouffées de voix séparées par un silence ; la place de chaque mot est connue à la fin. */
 { const x = new Float32Array(16000 * 3); for (const [d, f] of [[.5, 1], [1.6, 2.2]]) for (let i = d * 16000; i < f * 16000; i++) x[i] = Math.sin(i / 5) * .4;
   const [a, z] = couper(x, 16000, .7 / .04, 1.8 / .04), [c, e] = couper(x, 16000, 1.8 / .04, -1);
-  ok(a > .4 && a <= .5 && z >= 1 && z < 1.12 && c > 1.5 && c <= 1.6 && e >= 2.2 && e < 2.32, 'mots isolés : ' + [a, z, c, e].join(' ')); 
+  ok(a > .4 && a <= .5 && z >= 1 && z <= 1.12 && c > 1.5 && c <= 1.6 && e >= 2.2 && e < 2.34, 'mots isolés : ' + [a, z, c, e].join(' ')); 
   const o = run(dit(A) + ' _ _ _').o; ok(A.every(i => o[i].d >= 0 && (i === n - 1 ? o[i].z === -1 : o[i].z > o[i].d)), 'place de chaque mot dans le son'); }
+
+/* 2 quater. La lettre en cause dans le mot écrit, et le mot tel qu'entendu. */
+{ const L = (w, f, i, a) => { const r = lettre(w, f, i, a); return r && [r.av, r.l, r.ap, r.autre].join('|'); };
+  ok(L('صَغِيرًا', 'صaغIرA', 0, 'س') === '|صَ|غِيرًا|سَ', 'lettre : ' + L('صَغِيرًا', 'صaغIرA', 0, 'س'));
+  ok(L('عُمَرُ', 'عuمaر', 1, 'a') === '|عُ|مَرُ|عَ' && L('الشَّمْسُ', 'ءaشaمس', 3, 'i') === 'ال|شَّ|مْسُ|شِّ', 'voyelle en cause');
+  ok(L('اللَّهِ', 'لAه', 2, 'ح') === 'اللَّ|هِ||' && L('الشَّمْسُ', 'ءaشaمس', 1, 'i') === null, 'nom d’Allah jamais déformé, son non écrit ignoré'); }
 
 /* 3. Les fichiers annoncés dans l'app existent, avec la bonne taille ; le modèle est l'original. */
 const root = new URL('../../', import.meta.url), app = await readFile(new URL('app.js', root), 'utf8'), list = eval('(' + /const REC_FILES = (\{[^}]*\})/.exec(app)[1] + ')');

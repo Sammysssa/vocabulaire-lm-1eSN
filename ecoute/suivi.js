@@ -196,32 +196,42 @@ export function jugerFin(E, s, e, formes, suite){
 export const seuils = debit => { const mot = Math.max(3.6, Math.min(7.5, 3.6 + (debit - 7) * .9)); return { mot, fin: 2.8 + (mot - 3.6) * .5, flou: 5 }; };      /* une voyelle longue ou courte : 1,5 de plus, plus loin */
 
 /* ---------- Isoler un mot dans le son ---------- */
-/* Le modèle signale un son environ un quart de seconde après son début : AVANT et APRES ramènent au début du mot et à celui du
-   suivant, puis on coupe là où la voix est la plus faible. a, z : images du premier son du mot et du mot suivant (z = -1 : fin).
-   x : le son, à la fréquence rate. Rend [début, fin] en secondes. Mesures dans docs/pratique/reciter.md. */
-const AVANT = .18, APRES = .18, r = 3;
-export function couper(x, rate, a, z, av = AVANT, ap = APRES){
-  const H = Math.round(rate / 100), N = Math.floor(x.length / H), memo = new Map();
+/* Le modèle signale un son environ un quart de seconde après son début, parfois plus. On coupe large : mieux vaut entendre un bout
+   du mot voisin que perdre le début ou la fin du mot (demande de Sammy, 31 décembre). Dans la plage permise, on coupe là où la voix
+   est la plus faible, donc dans le silence s'il y en a un. Ne pas choisir la coupe d'après le texte attendu : pour un mot mal dit,
+   cela enlevait justement le son en cause.
+   a, z : images du premier son du mot et du mot suivant (z = -1 : fin). x : le son, à la fréquence rate. Rend [début, fin] en
+   secondes. Mesures dans docs/pratique/reciter.md. */
+const MARGE = { a0: .4, a1: .24, z0: .1, z1: -.02 };
+export function couper(x, rate, a, z, M = MARGE){
+  const H = Math.round(rate / 100), N = Math.floor(x.length / H), memo = new Map(), im = t => Math.round(t * 100);
   const v = k => { if (k < 0 || k >= N) return 0; if (!memo.has(k)){ let s = 0; for (let i = k * H; i < (k + 1) * H; i++) s += x[i] * x[i]; memo.set(k, Math.sqrt(s / H)); } return memo.get(k); };
-  const creux = (c, d) => { let b = c, m = Infinity; for (let k = c - d; k <= c + d; k++){ const e = (v(k - 1) + v(k) + v(k + 1)) * (1 + Math.abs(k - c) * .02); if (e < m){ m = e; b = k; } } return b; };
-  let s = Math.max(0, creux(Math.round((a * .04 - av) * 100), r)), e = z < 0 ? N : Math.min(N, creux(Math.round((z * .04 - ap) * 100), r)); if (e < s + 12) e = Math.min(N, s + 12);
-  let haut = 0; for (let k = s; k < e; k++) haut = Math.max(haut, v(k)); const seuil = haut * .05;
+  const creux = (de, a, pres) => { let b = pres, m = Infinity; for (let k = de; k <= a; k++){ const e = (v(k - 1) + v(k) + v(k + 1)) * (1 + Math.abs(k - pres) * .02) + Math.abs(k - pres) * 1e-7; if (e < m){ m = e; b = k; } } return b; };
+  /* Un vrai silence (120 ms) juste avant un mot sépare mieux que tout calcul : [début, fin] du silence, ou null. */
+  const pause = t => { let h = 0; for (let k = im(t - .6); k < im(t + .6); k++) h = Math.max(h, v(k)); let k = im(t), n = 0; for (; k >= im(t - .5); k--) if (v(k) < h * .03) n++; else if (n >= 12) break; else n = 0; return n >= 12 ? [k + 1, k + 1 + n] : null; };
+  const A = a * .04, Z = z * .04, p = pause(A), q = z < 0 ? null : pause(Z);
+  const s = Math.max(0, p ? p[1] - 6 : creux(im(A - M.a0), im(A - M.a1), im(A - M.a1))), e = z < 0 ? N : Math.min(N, Math.max(s + 20, q ? q[0] + 12 : creux(im(Z - M.z0), im(Z - M.z1), im(Z - M.z0))));
+  /* Les silences des bords : un son faible (س, ف, ه) à la fin d'un mot n'en est pas un. */
+  let haut = 0; for (let k = s; k < e; k++) haut = Math.max(haut, v(k)); const seuil = haut * .015;
   let i = s, j = e; while (i < j && v(i) < seuil) i++; while (j > i && v(j - 1) < seuil) j--;
-  return [Math.max(s, i - 4) / 100, Math.min(e, j + 6) / 100];
+  return [Math.max(0, s, i - 8) / 100, Math.min(e, j + 12) / 100];
 }
 
-/* Le mot seul : on essaie quelques coupes, le modèle réécoute chacune, et on garde celle où il reconnaît le mieux le mot, sans
-   le bout du mot voisin. entendre(son) rend les lignes du modèle. */
-export async function isoler(x, rate, a, z, formes, entendre){
-  let b = null;
-  const essai = async (av, ap) => {
-    const [s, e] = couper(x, rate, a, z, av, ap), c = x.subarray(Math.floor(s * rate), Math.floor(e * rate)), y = new Float32Array(c.length + Math.round(rate * 1.6)); y.set(c, Math.round(rate * .5));
-    const E = (await entendre(y)).map(ligne); let v = BAS * 2, libre = 0; for (const f of formes) v = Math.max(v, score(E, 0, E.length, ids(f))); for (const m of E) libre += Math.max(m[0], m.top);
-    if (!b || v > b.v) b = { v, s, e, av, net: libre - v < .1 };
-  };
-  for (const av of [AVANT, .08, .13, .24]){ await essai(av, APRES); if (b.net) break; }
-  if (!b.net && z >= 0) for (const ap of [.1, .26, .34]){ await essai(b.av, ap); if (b.net) break; }
-  return [b.s, b.e];
+/* Où est, dans le mot écrit, le son que l'app a entendu autrement ? forme : les sons retenus pour le mot, i : la place du son.
+   Rend { av, l, ap } (le mot coupé autour de la lettre) et autre, la lettre telle qu'entendue ; null si la place n'est pas sûre. */
+export function lettre(w, forme, i, a){
+  const G = []; for (const m of w.matchAll(/([\u0621-\u064A\u0671])([^\u0621-\u064A\u0671]*)/g)) if (m[1] !== 'ـ') G.push({ c: m[1], m: m[2], at: m.index, n: m[0].length });
+  const de = forme[i], voy = 'aiuAIU', V = { a: /[\u064E\u064B\u08F0\u0657\u0670]/, i: /[\u0650\u064D\u08F2\u0656]/, u: /[\u064F\u064C\u08F1\u065E]/ }, vo = /[\u064B-\u0650\u0670\u08F0-\u08F2\u0656\u0657\u065E]/;
+  const union = /^[\u0627\u0671]/.test(w) && forme[0] === 'ء' ? 2 : 0; if (!G.length || i < union) return null;
+  let g; const avant = forme.slice(union, i);
+  if (voy.includes(de)){
+    g = G.filter(x => !(x === G[0] && /[\u0627\u0671]/.test(x.c)) && vo.test(x.m))[[...avant].filter(c => voy.includes(c)).length]; if (!g || !V[de.toLowerCase()].test(g.m)) return null;
+  } else {
+    g = G.filter((x, k) => (CONS[x.c] || x.c) === de && !(x.c === 'ل' && !x.m && G[k + 1] && G[k + 1].m.includes(SH)))[[...avant].filter(c => c === de).length]; if (!g) return null;
+  }
+  const l = w.slice(g.at, g.at + g.n), bref = { a: '\u064E', i: '\u0650', u: '\u064F' };
+  const autre = a === 'ء' || nu(w).includes('لله')     /* le nom d'Allah ne s'écrit que juste */ ? '' : !voy.includes(de) ? a + g.m : 'aiu'.includes(de) && 'aiu'.includes(a) && g.m.includes(bref[de]) ? l.replace(bref[de], bref[a]) : '';
+  return { av: w.slice(0, g.at), l, ap: w.slice(g.at + g.n), autre };
 }
 
 /* ---------- Une lecture : le suivi et l'état de chaque mot ---------- */
@@ -247,13 +257,18 @@ export function lecture(mots){
         /* Un son bref entre deux mots est souvent la terminaison du premier : on le juge avec lui. */
         const j = jug(x), bref = y && y.w < 0 && y.e - y.s <= 6, z = bref ? c[i + 2] : y, e = bref ? y.e : x.e, suite = z && z.w === x.w + 1 && (fini || i + (bref ? 2 : 1) < n - 1) ? { e: z.e, forme: jug(z).forme } : null, k = x.w + ':' + x.s + ':' + e + ':' + (suite ? suite.e : '');
         if (!memo.has(k)) memo.set(k, jugerFin(E, x.s, e, mots[x.w].formes, suite)); const f = memo.get(k);
-        v = j.v && j.ecart > T.mot + (LONG[j.v.de] === j.v.a || LONG[j.v.a] === j.v.de ? 1.5 : 0) ? { s: 2, de: j.v.de, a: j.v.a } : f.ecart > T.fin ? { s: 2, fin: true, a: f.a } : j.flou > T.flou ? { s: 2 } : { s: 1 };
+        v = j.v && j.ecart > T.mot + (LONG[j.v.de] === j.v.a || LONG[j.v.a] === j.v.de ? 1.5 : 0) ? { s: 2, de: j.v.de, a: j.v.a, f: j.forme, i: j.v.i } : f.ecart > T.fin ? { s: 2, fin: true, a: f.a } : j.flou > T.flou ? { s: 2 } : { s: 1 };
       }
-      if (v){ if (fini){ v.d = debut(x); v.z = c[i + 1] ? debut(c[i + 1]) : -1; } const o = out[x.w]; if (!o || o.s > 2 || v.s < o.s) out[x.w] = v; }
+      if (v){ if (fini) Object.assign(v, place(i, i)); const o = out[x.w]; if (!o || o.s > 2 || v.s < o.s) out[x.w] = v; }
       /* Les mots passés entre le précédent et celui-ci. */
-      if (prev && x.w > prev.w + 1 && (!der || fini || b.k > 3)) for (let w = prev.w + 1; w < x.w; w++) if (!out[w] && !mots[w].libre) out[w] = x.w - prev.w === 2 && i - pi === 2 && c[i - 1].e - c[i - 1].s > 4 ? { s: 4, d: debut(c[i - 1]), z: debut(x) } : { s: 3 };
+      if (prev && x.w > prev.w + 1 && (!der || fini || b.k > 3)) for (let w = prev.w + 1; w < x.w; w++) if (!out[w] && !mots[w].libre) out[w] = x.w - prev.w === 2 && i - pi === 2 && c[i - 1].e - c[i - 1].s > 4 ? Object.assign({ s: 4 }, place(i - 1, i - 1)) : { s: 3 };
       prev = x; pi = i; haut = Math.max(haut, x.w);
     });
+    /* Où est le mot dans le son : un bout non reconnu, juste avant ou juste après, peut être le sien. On le garde, une seconde au plus. */
+    function place(i, j){
+      const p = c[i - 1], y = c[j + 1], d = debut(c[i]), z = y ? debut(y) : -1;
+      return { d: p && p.w < 0 ? Math.max(debut(p), d - 25) : d, z: y && y.w < 0 ? c[j + 2] ? Math.min(debut(c[j + 2]), z + 25) : -1 : z };
+    }
     let calme = 0; for (let t = E.length - 1; t >= 0 && E[t][0] >= E[t].top; t--) calme++;
     /* Fin : le dernier mot du texte est dit, puis un silence. */
     return { ici, mots: out, bout: haut === mots.length - 1 && b.w === haut && b.k >= b.n - 2 && calme * 40 > 1300, calme: calme * 40, t: E.length * 40 };

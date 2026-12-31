@@ -954,7 +954,9 @@ section.stack .cor-taille{ display:flex; justify-content:flex-end; }
 @media (prefers-reduced-motion: reduce){ .rec-son .btn.att{ animation:none; } }
 .rec-list li p{ margin:0; line-height:1.35; display:flex; flex-wrap:wrap; align-items:center; gap:0 10px; }
 .rec-list .ar{ font-size:28px; line-height:1.7; color:var(--ink); }
-.rec-list span{ font-size:15px; }
+.rec-list span{ font-size:15px; } .rec-list .ar span{ font-size:inherit; } .rec-list .faux{ color:#B93443; }
+.rec-entendu{ display:inline-flex; align-items:center; gap:8px; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rec-list .faux{ color:#FF9AA6; } } :root[data-theme="dark"] .rec-list .faux{ color:#FF9AA6; }
 
 
 /* ---------- 1.24 : nouveau design (choisi par Sammy le 30 décembre 2026). Grandes photos, gros chiffres, une action par écran.

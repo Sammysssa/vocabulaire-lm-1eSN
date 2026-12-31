@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.32.0';
+const APP_VERSION = '1.32.1';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -4022,7 +4022,7 @@ async function recDownload(){
 function recPct(n){ if (n === REC.pct) return; REC.pct = n; const b = $('#recBar'); if (b){ b.style.width = n + '%'; $('#recPct').textContent = n + ' %'; } }
 /* Le texte mot par mot. Une formule (ﷺ) compte pour un seul morceau à l'écran, et on peut ne pas la dire. */
 async function recWords(x){
-  const m = await import(new URL('ecoute/suivi.js', location.href).href), P = [], out = [];
+  const m = REC.m = await import(new URL('ecoute/suivi.js', location.href).href), P = [], out = [];
   x.phrases.forEach((f, i) => { const ws = []; f.m.forEach((t, k) => { const s = typeof t === 'string' ? t : t.f ? REC_FORM[t.f] || t.f : t[0]; s.split(/\s+/).forEach((w, j) => { if (/[\u0621-\u064A]/.test(w)) ws.push({ t: w, i, id: t.f ? i + '-' + k : i + '-' + k + '-' + j, libre: !!t.f || !!f.libre }); }); }); P.push(ws); });
   if (x.coran) P.unshift(COR_REFUGE.split(' ').map(w => ({ t: w, i: -1, id: '', libre: true })));      /* dite ou non avant de réciter, jamais affichée ni jugée */
   (x.coran ? m.sonsCoran : m.sons)(P.map(ws => ws.map(w => w.t))).forEach((l, i) => l.forEach((formes, j) => out.push(Object.assign(P[i][j], { formes }))));
@@ -4091,9 +4091,16 @@ const recPh = (x, i) => x.coran ? (x.phrases[i].v ? 'Verset ' + x.phrases[i].v :
 function recLigne(x, i, l, say){
   const C = x.coran, b = (k, t, cls) => '<button type="button" class="btn small' + (REC.joue === k ? ' on' : REC.veut === k ? ' att' : '') + '" data-action="' + cls + '" data-k="' + k + '" data-i="' + i + '" aria-label="Écouter : ' + t.toLowerCase() + '">' + t + '</button>', tout = b('p' + i, C ? 'Le verset' : 'La phrase', 'rec-phrase');
   if (l.every(([, o]) => o.s === 3) && l.length === REC.mots.filter(m => m.i === i && !m.libre).length) return '<li><p><b>' + recPh(x, i) + '</b> <span>' + (C ? 'sauté' : 'sautée') + '</span></p><div class="rec-son">' + tout + '</div></li>';
-  return l.map(([m, o, n]) => '<li><p><bdi class="ar' + (C ? ' cor' : '') + '" lang="ar">' + esc(m.t.replace(/[،.]/g, '')) + '</bdi> <span>' + arWrap(say(o)) + '</span></p><div class="rec-son">' + b('m' + n, 'Mot juste', 'rec-mot') + (o.d != null ? b('v' + n, 'Ma voix', 'rec-mot') : '') + tout + '</div></li>').join('');
+  /* Le mot entier, la lettre en cause en rouge. Pour un texte du livre, on écrit aussi le mot tel qu'entendu ; jamais pour le Coran : un mot du mushaf ne s'écrit que juste. */
+  const mot = (m, o) => {
+    const t = m.t.replace(/[،.]/g, ''), L = o.de && REC.m ? REC.m.lettre(t, o.f, o.i, o.a) : null, bdi = h => '<bdi class="ar' + (C ? ' cor' : '') + '" lang="ar">' + h + '</bdi>', vu = (L, x) => bdi(splitHtml([[L.av, ''], [x, 'faux'], [L.ap, '']]));
+    if (!L) return bdi(esc(t)) + ' <span>' + arWrap(say(o)) + '</span>';
+    const quoi = arWrap('«\u00a0' + recSon(o.a) + '\u00a0» au lieu de «\u00a0' + recSon(o.de) + '\u00a0»');
+    return vu(L, L.l) + (!C && L.autre ? '<span class="rec-entendu">j’ai entendu ' + vu(L, L.autre) + '</span>' : '') + ' <span>' + (C || !L.autre ? 'j’ai entendu ' : '') + quoi + '</span>';
+  };
+  return l.map(([m, o, n]) => '<li><p>' + mot(m, o) + '</p><div class="rec-son">' + b('m' + n, 'Mot juste', 'rec-mot') + (o.d != null ? b('v' + n, 'Ma voix', 'rec-mot') : '') + tout + '</div></li>').join('');
 }
-/* -- Comparer : le mot juste et le mot dit, isolés sur le téléphone par le modèle d'écoute (isoler, dans suivi.js) --
+/* -- Comparer : le mot juste et le mot dit, isolés sur le téléphone (couper, dans suivi.js) --
       Le mot juste vient du son déjà dans l'app (la phrase du texte, ou le verset d'Al-Husary) : rien à préparer pour un nouveau texte. */
 function recWav(x, rate){
   const n = x.length, b = new DataView(new ArrayBuffer(44 + n * 2)), T = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); let p = 0; for (const v of x) p = Math.max(p, Math.abs(v));

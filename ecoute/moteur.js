@@ -5,7 +5,7 @@
    Après la lecture, pour comparer : { phrase } (le son juste d'une phrase) et { mot } (à isoler), { vite } passe un mot devant ;
    répond { clip }. La voix de l'élève reste ici, en mémoire, jusqu'à la lecture suivante ou la fin du travailleur. */
 import * as ort from './ort.wasm.min.mjs';
-import { lecture, isoler } from './suivi.js';
+import { lecture, couper } from './suivi.js';
 
 const RATE = 16000, WIN = 400, HOP = 160, NFFT = 512, MELS = 80, EPS = 1.1920928955078125e-7;
 const mel = hz => 1127 * Math.log(1 + hz / 700);
@@ -112,7 +112,6 @@ function seance(mots){
 
 /* Après la lecture : isoler les mots à comparer, un par un, sans jamais gêner une nouvelle lecture. */
 let passe = null, phrases = {}, file = [], enCours = false;
-const ecouter = async x => { const L = []; await oreille().push(x, r => L.push(Float32Array.from(r))); return L; };
 async function aligner(p){
   if (p.mots_) return p; const s = resampler(p.rate); const n = new Float32Array(p.pcm.length + p.rate * .8); n.set(p.pcm); p.x = s(n); delete p.pcm;
   const L = lecture(p.mots); await oreille().push(p.x, r => L.entendre(r)); p.mots_ = L.etat(true).mots; return p;
@@ -120,11 +119,11 @@ async function aligner(p){
 async function isolerMot(m){
   if (m.phrase != null){
     const p = await aligner(phrases[m.phrase]), o = p.mots_[m.w]; if (!o || o.d == null) return null;
-    const [a, z] = await isoler(p.x, RATE, o.d, o.z, p.mots[m.w].formes, ecouter); return { a, z };
+    const [a, z] = couper(p.x, RATE, o.d, o.z); return { a, z };
   }
   const { x, de } = passe.extrait(m.d, m.z);
   if (x.length < RATE * .1) return null;
-  const [a, z] = await isoler(x, RATE, m.d - de, m.z < 0 ? -1 : m.z - de, m.formes, ecouter); return { pcm: x.slice(a * RATE, z * RATE), rate: RATE };
+  const [a, z] = couper(x, RATE, m.d - de, m.z < 0 ? -1 : m.z - de); return { pcm: x.slice(a * RATE, z * RATE), rate: RATE };
 }
 async function vider(){
   if (enCours) return; enCours = true;

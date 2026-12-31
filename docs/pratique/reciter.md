@@ -22,7 +22,9 @@ Dans un texte du livre ou un passage du Coran au programme, l'onglet « Réciter
 ## Comparer le mot juste et le mien (1.27)
 
 - Dans le bilan, chaque mot signalé a trois boutons : « Mot juste », « Ma voix » (absent si le mot est sauté), « La phrase » ou « Le verset ». Demande de Sammy : juger soi-même si c'est une faute ou une erreur de l'app.
-- **Aucun son à préparer** : le mot juste est découpé, sur le téléphone, dans le son de la phrase ou dans le verset d'Al-Husary (`isoler` et `couper`, `suivi.js`). Le modèle essaie plusieurs coupes et garde celle où il reconnaît le mieux le mot. Marche pour tout nouveau texte. Un mot isolé garde la prononciation de la phrase (liaisons).
+- **Aucun son à préparer** : le mot juste est découpé, sur le téléphone, dans le son de la phrase ou dans le verset d'Al-Husary (`couper`, `suivi.js`). Marche pour tout nouveau texte. Un mot isolé garde la prononciation de la phrase (liaisons).
 - La voix reste dans le travailleur (`voix`, `moteur.js`), qui ne rend que les extraits. Les mots se préparent en arrière-plan ; un mot touché passe devant (`vite`).
-- Mesuré le 30 décembre 2026 sur 72 mots de 7 récitateurs : réécouté seul par le modèle, le mot découpé est exactement le bon 57 fois, à un son près 69 fois (souvent un bout de la voyelle du mot d'avant). C'est le même modèle qui coupe et qui contrôle : l'oreille de Sammy reste à avoir. Préparation : 1 à 2 s par mot sur ordinateur.
+- **La coupe est large depuis la 1.32.1** : Sammy entendait son mot coupé en plein milieu. Deux causes : la coupe était choisie selon la ressemblance avec le mot juste, ce qui enlevait le son mal dit ; et un bout non reconnu à côté du mot était laissé de côté (`place`). On préfère maintenant déborder un peu sur les mots voisins.
+- Mesuré le 31 décembre sur des versets de récitateurs et d'apprenants, un ou deux sons du mot attendu changés pour imiter une faute : mots qui perdent au moins un son, 16 sur 60 avant, 4 sur 60 après. En échange, un ou deux sons du mot voisin s'entendent en plus.
+- **La lettre en cause** (`lettre`, `suivi.js`) : le mot entier est affiché avec la lettre en rouge. Pour un texte du livre, l'app écrit aussi le mot tel qu'elle l'a entendu. **Jamais pour le Coran ni pour le nom d'Allah** : ils ne s'écrivent que justes.
 - Le défilement automatique est dans `recSuivre` (`app.js`).
