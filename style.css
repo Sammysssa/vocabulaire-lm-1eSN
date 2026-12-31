@@ -934,6 +934,11 @@ section.stack .cor-taille{ display:flex; justify-content:flex-end; }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rec-flow .w.ici{ background:color-mix(in srgb, #F5D90A 34%, transparent); } }
 :root[data-theme="dark"] .rec-flow .w.ici{ background:color-mix(in srgb, #F5D90A 34%, transparent); }
 .rec.on .rec-flow{ padding-top:8px; }
+.rec-flow{ position:relative; }
+.rec-ryt{ position:absolute; left:0; top:0; width:26px; height:6px; border-radius:3px; background:#0E8F80; pointer-events:none; will-change:transform; z-index:1; }
+.lec-dock.retard .rec-row p b{ color:#B93443; } .lec-dock.avance .rec-row p b{ color:#8A5A00; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) :is(.rec-ryt){ background:#4FD6C4; } :root:not([data-theme="light"]) .lec-dock.retard .rec-row p b{ color:#FF9AA6; } :root:not([data-theme="light"]) .lec-dock.avance .rec-row p b{ color:#F2C66D; } }
+:root[data-theme="dark"] .rec-ryt{ background:#4FD6C4; } :root[data-theme="dark"] .lec-dock.retard .rec-row p b{ color:#FF9AA6; } :root[data-theme="dark"] .lec-dock.avance .rec-row p b{ color:#F2C66D; }
 /* Coran : réciter de mémoire. Un mot reste caché tant qu'il n'est pas dit ; toucher le verset le montre. */
 .cor-text.rec-flow .ay{ cursor:auto; } .cor-text.rec-flow.cache .ay{ cursor:pointer; }
 .cor-text.rec-flow .w{ padding:0 .02em; -webkit-box-decoration-break:clone; box-decoration-break:clone; }

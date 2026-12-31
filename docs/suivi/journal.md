@@ -4,6 +4,7 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Décembre 2026
 
+- **31** : un rythme à suivre dans « Réciter » (1.33.0), demande de Sammy : un trait avance sous le texte et la barre du bas dit « En avance » ou « En retard ». Rythme pris sur la voix modèle (textes du livre) et sur Al-Husary (Coran), parce que ce sont de vraies lectures ; au choix, le temps du Chrono, Mu’allim, ou rien. L'écart est calculé sur le moment où le mot est dit, pour ne pas compter le délai de l'app comme un retard.
 - **31** : bilan de « Réciter » (1.32.1), retour de Sammy : son mot était coupé en plein milieu. On coupe large, quitte à entendre un bout du mot voisin. Le mot entier est montré avec la lettre en cause en rouge ; le mot tel qu'entendu n'est écrit que pour les textes du livre, jamais pour le Coran.
 - **31** : un son pour les 32 mots encore muets au toucher dans les leçons et les traductions, y compris celles que l’app fabrique (1.32.0). `check.mjs` refuse désormais un mot muet dans ces phrases : un nouveau nom ou verbe peut en demander d’autres. Publié après contrôle automatique, page d’écoute donnée à Sammy.
 - **31** : « Mots cachés » sur le hadith des piliers (1.31), choix de Claude après « continue d'améliorer l'app » (Sammy). Le devoir demande de le savoir par cœur et de l'écrire sans faute : l'app savait le faire écouter, pas le faire retrouver de mémoire. Aucun arabe nouveau, aucune note : l'élève se vérifie seul.

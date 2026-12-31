@@ -28,3 +28,10 @@ Dans un texte du livre ou un passage du Coran au programme, l'onglet « Réciter
 - Mesuré le 31 décembre sur des versets de récitateurs et d'apprenants, un ou deux sons du mot attendu changés pour imiter une faute : mots qui perdent au moins un son, 16 sur 60 avant, 4 sur 60 après. En échange, un ou deux sons du mot voisin s'entendent en plus.
 - **La lettre en cause** (`lettre`, `suivi.js`) : le mot entier est affiché avec la lettre en rouge. Pour un texte du livre, l'app écrit aussi le mot tel qu'elle l'a entendu. **Jamais pour le Coran ni pour le nom d'Allah** : ils ne s'écrivent que justes.
 - Le défilement automatique est dans `recSuivre` (`app.js`).
+
+## Le rythme à suivre (1.33)
+
+- Un trait vert avance sous le texte ; la barre du bas dit « Dans le rythme », « En avance de 3 s » ou « En retard de 3 s » (à partir de 1,5 s). Réglage « Rythme à suivre » sur l'écran, avant de commencer : « Sans » l'enlève. Rangé dans `ryt`, avec les préférences de lecture et du Coran.
+- **D'où vient le rythme** : livre, la voix modèle ou le but du Chrono (1 min si aucun but) ; Coran, Al-Husary ou Mu’allim. La durée de chaque phrase est mesurée dans le son (`voix`), avec une demi-seconde entre deux. À l'intérieur d'une phrase, le temps est partagé selon les sons (`rythme`) : c'est une estimation, juste au début et à la fin de la phrase.
+- **L'écart** se mesure sur `depuis`, le moment où le mot a commencé, pas sur celui où l'app l'a reconnu (environ 1 s plus tard). Départ calé sur les deux premiers mots, donc on peut commencer n'importe où. Au-delà de 10 s, le trait repart avec l'élève, sauf avec le but du Chrono, où c'est le temps total qui compte.
+- Sans réseau et sans le son sur le téléphone, pas de trait : la page le dit, et « Réciter » marche quand même.

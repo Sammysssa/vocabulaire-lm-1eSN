@@ -234,6 +234,21 @@ export function lettre(w, forme, i, a){
   return { av: w.slice(0, g.at), l, ap: w.slice(g.at + g.n), autre };
 }
 
+/* ---------- Le rythme à suivre ---------- */
+/* Durée de la voix dans un son, sans les silences du début et de la fin, en secondes. */
+export function voix(x, rate){
+  const H = Math.round(rate / 100), N = Math.floor(x.length / H), v = new Float32Array(N); let h = 0; for (let k = 0; k < N; k++){ let s = 0; for (let i = k * H; i < (k + 1) * H; i++) s += x[i] * x[i]; v[k] = Math.sqrt(s / H); h = Math.max(h, v[k]); }
+  let i = 0, j = N; while (i < j && v[i] < h * .02) i++; while (j > i && v[j - 1] < h * .02) j--; return (j - i) / 100;
+}
+/* Quand dire chaque mot : { d, f } en secondes, ou null hors du modèle. mots : [{ i: phrase, formes }], durees : celle de chaque
+   phrase dans la voix modèle, but : durée totale voulue (0 : celle du modèle). Dans une phrase, le temps se partage selon les sons,
+   une voyelle longue comptant double : c'est une estimation, juste au début et à la fin de chaque phrase. */
+export function rythme(mots, durees, but = 0){
+  const poids = f => [...f].reduce((a, c) => a + ('AIU'.includes(c) ? 2 : 1), 0), P = mots.map(m => m.i < 0 ? 0 : poids(m.formes[0])), som = durees.map((_, i) => P.reduce((a, p, n) => a + (mots[n].i === i ? p : 0), 0));
+  const deb = []; let t = 0; durees.forEach((d, i) => { deb[i] = t; t += d + .5; }); const k = but ? but / (t - .5) : 1, at = deb.slice();
+  return mots.map((m, n) => { if (m.i < 0) return null; const d = at[m.i], f = at[m.i] = d + durees[m.i] * P[n] / som[m.i]; return { d: d * k, f: f * k }; });
+}
+
 /* ---------- Une lecture : le suivi et l'état de chaque mot ---------- */
 /* mots : [{ formes, libre }]. entendre(ligne du modèle) à chaque image, puis etat(fini).
    À la fin, d et z situent dans le son ce que l'élève a dit (voir couper).
@@ -244,7 +259,7 @@ export function lecture(mots){
   const jug = x => { const k = x.w + ':' + x.s + ':' + x.e; if (!J.has(k)) J.set(k, juger(E, x.s, x.e, mots[x.w].formes)); return J.get(k); };
   const debut = x => { for (let t = x.s; t < x.e; t++) if (E[t].top > E[t][0]) return t; return x.s; };      /* première image où l'on entend quelque chose */
   function etat(fini){
-    const c = suivi.chemin(), b = suivi.best, out = {}, n = c.length; if (!n) return { ici: -1, mots: out, bout: false, calme: 0, t: 0 };
+    const c = suivi.chemin(), b = suivi.best, out = {}, n = c.length; if (!n) return { ici: -1, depuis: 0, mots: out, bout: false, calme: 0, t: 0 };
     const dits = c.filter((x, i) => x.w >= 0 && (fini || i < n - 1)); let sons = 0, tps = 0; for (const x of dits){ sons += jug(x).forme.length; tps += Math.min(x.e - x.s, 40) * .04; }
     const T = seuils(tps ? sons / tps : 6); let ici = -1, haut = -1, prev = null, pi = -1;
     c.forEach((x, i) => {
@@ -271,7 +286,8 @@ export function lecture(mots){
     }
     let calme = 0; for (let t = E.length - 1; t >= 0 && E[t][0] >= E[t].top; t--) calme++;
     /* Fin : le dernier mot du texte est dit, puis un silence. */
-    return { ici, mots: out, bout: haut === mots.length - 1 && b.w === haut && b.k >= b.n - 2 && calme * 40 > 1300, calme: calme * 40, t: E.length * 40 };
+    /* depuis : moment où le mot en cours a commencé, en ms (le modèle l'entend un quart de seconde plus tard). */
+    return { ici, depuis: prev && prev.w === ici ? Math.max(0, debut(prev) * 40 - 240) : pi < 0 && c[n - 1].w >= 0 ? Math.max(0, debut(c[n - 1]) * 40 - 240) : 0, mots: out, bout: haut === mots.length - 1 && b.w === haut && b.k >= b.n - 2 && calme * 40 > 1300, calme: calme * 40, t: E.length * 40 };
   }
   return { entendre(r){ const e = ligne(r); E.push(e); suivi.pas(e); }, etat };
 }

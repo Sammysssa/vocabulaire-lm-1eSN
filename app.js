@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.32.1';
+const APP_VERSION = '1.33.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -4053,9 +4053,9 @@ function renderReciter(x, meta, top, P){
   const sz = C ? 'cor-size' : 'lec-size';
   const tools = '<div class="lec-tools' + (C ? ' cor-tools' : '') + '">' + (C ? '<button type="button" class="btn small" data-action="cor-hide" aria-pressed="' + !!P.hide + '">' + (P.hide ? 'Montrer le texte' : 'Cacher le texte pour réciter') + '</button>' : '<button type="button" class="btn small" data-action="lec-vow">' + (P.vow ? 'Sans voyelles' : 'Avec voyelles') + '</button>') +
     '<span class="lec-size"><button type="button" class="btn small" data-action="' + sz + '" data-d="-3" aria-label="A− : réduire le texte">A−</button><button type="button" class="btn small" data-action="' + sz + '" data-d="3" aria-label="A+ : agrandir le texte">A+</button></span></div>';
-  setView('<section class="stack lecture with-dock rec' + (REC.on ? ' on' : '') + '"' + size + '>' + (REC.on ? '' : top) + (REC.err ? '<p class="note" role="alert">' + esc(REC.err) + '</p>' : '') + (REC.fin && !REC.on ? recBilan(x) : '') + (REC.on ? '' : tools) + (C ? corFlow(x, P) + (P.hide ? '<p class="hint">Les mots apparaissent quand tu les récites. Bloqué ? Touche le verset pour le voir.</p>' : '') : recFlow(x, P)) + (REC.on ? '' : limits) + '</section>' +
+  setView('<section class="stack lecture with-dock rec' + (REC.on ? ' on' : '') + '"' + size + '>' + (REC.on ? '' : top) + (REC.err ? '<p class="note" role="alert">' + esc(REC.err) + '</p>' : '') + (REC.fin && !REC.on ? recBilan(x) : '') + (REC.on ? '' : tools + recRytChoix(x)) + (C ? corFlow(x, P) + (P.hide ? '<p class="hint">Les mots apparaissent quand tu les récites. Bloqué ? Touche le verset pour le voir.</p>' : '') : recFlow(x, P)) + (REC.on ? '' : limits) + '</section>' +
     '<div class="lec-dock"><div class="lec-segs" aria-hidden="true">' + x.phrases.map(() => '<i></i>').join('') + '</div><div class="lec-row rec-row"><button type="button" class="go" data-action="rec-go"></button><p role="status"><b></b><span></span></p></div></div>');
-  recPaint(true);
+  recPaint(true); recRytPreparer(x);
   setTimeout(() => { if (recNow() && REC.have && !REC.w && !REC.err) recWorker(); }, 400);     /* modèle prêt avant de toucher le micro */
 }
 /* Met à jour les mots et la barre du bas sans redessiner la page. */
@@ -4070,9 +4070,11 @@ function recPaint(all){
   view.querySelectorAll('.rec-flow .w').forEach(e => { const s = (by[e.dataset.w] || {}).s, c = 'w' + (e.classList.contains('fo') ? ' fo' : '') + (s === 1 ? ' lu' : s === 2 ? ' ver' : s ? ' sau' : '') + (e.dataset.w === ici ? ' ici' : ''); if (e.className !== c) e.className = c; });
   dock.querySelectorAll('.lec-segs i').forEach((e, i) => { e.className = i === ph ? 'now' : seen.has(i) ? 'done' : ''; });
   const go = dock.querySelector('.go'), k = REC.on || REC.wait ? 'stop' : 'mic'; if (go.dataset.k !== k){ go.dataset.k = k; go.innerHTML = k === 'stop' ? REC_STOP : REC_MIC; go.setAttribute('aria-label', k === 'stop' ? 'Arrêter' : 'Commencer à lire'); }
-  const st = dock.querySelector('p'), a = REC.wait ? 'Préparation…' : REC.on ? 'Je t’écoute' : REC.fin ? 'Recommencer' : x.coran ? 'Récite à voix haute' : 'Lis à voix haute';
+  const st = dock.querySelector('p'), a = REC.wait ? 'Préparation…' : REC.on ? recRytTexte() || 'Je t’écoute' : REC.fin ? 'Recommencer' : x.coran ? 'Récite à voix haute' : 'Lis à voix haute';
   const b = REC.wait ? 'Quelques secondes la première fois' : REC.on ? (E && E.retard > 4000 ? 'Ton téléphone a un peu de retard, continue.' : ph >= 0 ? recPh(x, ph) + (x.coran ? '' : ' sur ' + x.phrases.length) : REC.muet ? 'Je n’entends rien : parle plus près du micro.' : 'Commence où tu veux') : x.coran ? 'Touche le micro, puis récite' : 'Touche le micro, puis lis';
+  st.setAttribute('aria-live', REC.on && recRytTexte() ? 'off' : 'polite');      /* l'écart change sans arrêt : un lecteur d'écran ne doit pas parler par-dessus l'élève */
   if (st.firstElementChild.textContent !== a) st.firstElementChild.textContent = a; if (st.lastElementChild.textContent !== b) st.lastElementChild.textContent = b;
+  const ec = REC.on ? recEcart() : null; dock.classList.toggle('retard', ec != null && ec <= -1.5); dock.classList.toggle('avance', ec != null && ec >= 1.5);
   if (REC.on && ici && !all) recSuivre();
 }
 /* Le texte défile tout seul : dès que le mot dit passe sous le milieu de la partie visible, sa ligne remonte vers le haut.
@@ -4084,6 +4086,72 @@ function recSuivre(){
   REC.defile = now; scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 for (const ev of ['touchmove', 'wheel']) addEventListener(ev, () => { if (REC.on) REC.doigt = performance.now(); }, { passive: true });
+/* -- Le rythme à suivre (demande de Sammy, 31 décembre) --
+      Un trait avance sous le texte à la vitesse de la voix modèle, ou pour finir dans le temps du Chrono. Il part au premier mot reconnu.
+      L'écart se calcule sur le moment où chaque mot a été dit, pas sur celui où l'app l'a reconnu. */
+const RYT = { id: '', durees: null, plan: null, cours: '' };
+function recBut(){ return Number(chronoStore().opts.goal) || 60; }
+function recRyt(x){ return x.coran ? corPref().ryt || 'husary' : lecPref().ryt || 'modele'; }
+function recRytChoix(x){
+  const g = recBut(), o = x.coran ? [['non', 'Sans'], ['husary', 'Al-Husary'], ['muallim', 'Mu’allim']] : [['non', 'Sans'], ['modele', 'Voix modèle'], ['but', g < 60 ? 'En ' + g + ' s' : 'En ' + g / 60 + ' min']];
+  return '<div class="field"><span class="label" id="recRytL">Rythme à suivre</span>' + seg('recryt', recRyt(x), o, 'recRytL') + '<p class="hint" id="recRytP" role="status"></p></div>';
+}
+/* La durée de chaque phrase dans la voix modèle. Sans connexion et sans ce son sur le téléphone : pas de repère. */
+async function recRytPreparer(x){
+  const r = recRyt(x), voix = x.coran ? r : 'modele', id = (x.coran ? x.id : REC.id) + voix; if (r === 'non' || RYT.id === id || RYT.cours === id) return;
+  RYT.cours = id;
+  try {
+    const m = await import(new URL('ecoute/suivi.js', location.href).href), D = [];
+    for (let i = 0; i < x.phrases.length; i++){
+      const s = x.coran ? await corKeep(corUrl(x.coran, x.phrases[i].v, voix)) : await fetch(x.urls[i]);
+      D.push(m.voix((await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await s.arrayBuffer())).getChannelData(0), 16000));
+      if (RYT.cours !== id) return;
+    }
+    RYT.id = id; RYT.durees = D; RYT.plan = null;
+  } catch (e) { RYT.id = ''; RYT.durees = null; const p = $('#recRytP'); if (p) p.textContent = 'Rythme indisponible : il faut du réseau la première fois, pour charger la voix modèle. Tu peux réciter sans.'; }
+  RYT.cours = '';
+}
+function recRytPlan(x){
+  const r = recRyt(x); if (r === 'non' || !RYT.durees || RYT.id !== (x.coran ? x.id + r : REC.id + 'modele') || !REC.m || !REC.mots.length) return null;
+  if (!RYT.plan) RYT.plan = REC.m.rythme(REC.mots, RYT.durees, r === 'but' ? recBut() : 0);
+  return RYT.plan;
+}
+/* À chaque nouveau mot reconnu : avance (+) ou retard (-), en secondes. */
+function recRytSuivre(){
+  const x = recNow(), E = REC.etat, plan = x && recRytPlan(x); if (!plan || !E || E.ici < 0 || !plan[E.ici] || E.ici === REC.rytMot) return;
+  const o = E.depuis / 1000 - plan[E.ici].d; REC.rytMot = E.ici; REC.rytN++;
+  if (REC.rytN <= 2) REC.ryt0 = o;                          /* départ : calé sur les deux premiers mots */
+  const e = REC.ryt0 - o; REC.ecart = REC.rytN <= 2 ? 0 : REC.ecart * .4 + e * .6;
+  if (Math.abs(e) > 10 && recRyt(x) !== 'but'){ REC.ryt0 = o; REC.ecart = 0; REC.recale = performance.now(); }      /* reprise plus haut, longue pause : le trait revient sur l'élève */
+  if (REC.rytN >= 2 && !REC.rytRaf) REC.rytRaf = requestAnimationFrame(recRytTrait);
+}
+/* L'écart du moment : si l'élève s'arrête, le retard continue de grandir sans attendre le mot suivant. */
+function recEcart(){
+  const x = recNow(), plan = x && recRytPlan(x), E = REC.etat; if (!plan || !E || REC.rytN < 2 || REC.ecart == null) return null;
+  const s = plan[E.ici + 1]; if (!s) return REC.ecart;
+  return Math.min(REC.ecart, s.d - ((performance.now() - REC.debut) / 1000 - REC.ryt0) + 1 + (E.retard || 0) / 1000);      /* 1 s : le temps de reconnaître un mot */
+}
+function recRytTexte(){
+  const e = recEcart(); if (e == null) return '';
+  if (performance.now() - (REC.recale || -9e9) < 2500) return 'Le repère repart avec toi';
+  const n = Math.round(Math.abs(e)); return n < 2 ? 'Dans le rythme' : (e > 0 ? 'En avance de ' : 'En retard de ') + n + ' s';
+}
+/* Le trait qui avance : sa place vient de l'horloge, pas de la voix. */
+function recRytTrait(){
+  REC.rytRaf = 0; const x = recNow(), flow = $('.rec-flow'), plan = x && REC.on ? recRytPlan(x) : null; if (!plan || !flow) return;
+  let el = flow.querySelector('.rec-ryt'); if (!el){ el = document.createElement('i'); el.className = 'rec-ryt'; el.setAttribute('aria-hidden', 'true'); flow.appendChild(el); }
+  const t = (performance.now() - REC.debut) / 1000 - REC.ryt0; let n = -1; for (let i = 0; i < plan.length; i++) if (plan[i] && plan[i].d <= t) n = i;
+  el.hidden = n < 0;
+  if (n >= 0){
+    const id = REC.mots[n].id, G = []; REC.mots.forEach((m, i) => { if (m.id === id) G.push(i); });
+    const e = flow.querySelector('.w[data-w="' + id + '"]'), R = e ? [...e.getClientRects()].filter(r => r.width > 1) : [];
+    if (R.length){
+      const p = plan[n], part = matchMedia('(prefers-reduced-motion: reduce)').matches ? .5 : Math.min(1, (t - p.d) / Math.max(.05, p.f - p.d)), q = Math.min(.999, (G.indexOf(n) + part) / G.length) * R.length, r = R[Math.floor(q)], h = flow.getBoundingClientRect();
+      el.style.transform = 'translate(' + (r.right - (q % 1) * r.width - h.left - flow.clientLeft - 13).toFixed(1) + 'px,' + (r.bottom - h.top - flow.clientTop - 1).toFixed(1) + 'px)';
+    }
+  }
+  REC.rytRaf = requestAnimationFrame(recRytTrait);
+}
 const REC_SON = { a: 'a', i: 'i', u: 'u', A: 'â long', I: 'î long', U: 'û long' };
 const recSon = s => /^[aiu]ن$/.test(s) ? s[0] + 'n' : REC_SON[s] || s;
 const recPh = (x, i) => x.coran ? (x.phrases[i].v ? 'Verset ' + x.phrases[i].v : 'Basmala') : 'Phrase ' + (i + 1);
@@ -4150,13 +4218,17 @@ function recJoue(k){
   REC.joue = k; au.src = u; au.play().catch(e => { if (e && e.name === 'AbortError') return; REC.joue = ''; recBoutons(); toast(k[0] === 'p' && !navigator.onLine ? 'Pas de connexion pour ce son.' : 'Le son n’a pas démarré, touche encore.'); });
   recBoutons();
 }
+function recRytBilan(x){
+  const p = recRytPlan(x), L = p && p.filter(Boolean); if (!L || !L.length || !REC.fin.ms) return '';
+  const r = recRyt(x); return '<p>Rythme choisi : ' + chronoFmt((L[L.length - 1].f - L[0].d) * 1000).replace(/[.,]\d+$/, '') + (r === 'but' ? '.' : ', ' + (r === 'modele' ? 'comme la voix modèle.' : r === 'husary' ? 'comme Al-Husary.' : 'comme Al-Husary mu’allim.')) + '</p>';
+}
 function recBilan(x){
   const F = REC.fin, E = F.mots, lus = new Set(), bad = new Map(); let n = 0;
   REC.mots.forEach((m, k) => { const o = E[k]; if (!o || m.i < 0 || x.phrases[m.i].libre) return; if (o.s < 3){ lus.add(m.i); n++; } if (o.s > 1 && !m.libre){ if (!bad.has(m.i)) bad.set(m.i, []); bad.get(m.i).push([m, o, k]); } });
   if (!n) return '<div class="sheet rec-bilan"><h2 class="h2">Je n’ai pas reconnu ta lecture</h2><p>Rapproche-toi du micro, dans un endroit calme, et lis à ton rythme.</p></div>';
   const C = x.coran, total = x.phrases.filter(f => !f.libre).length, tout = lus.size === total, say = o => o.s === 3 ? 'sauté' : o.s === 4 ? 'pas reconnu' : o.fin ? 'la fin du mot : j’ai entendu «\u00a0-' + recSon(o.a) + '\u00a0»' : o.de ? 'écrit «\u00a0' + recSon(o.de) + '\u00a0», j’ai entendu «\u00a0' + recSon(o.a) + '\u00a0»' : 'à vérifier';
   const nb = [...bad.values()].reduce((a, l) => a + l.length, 0);
-  return '<div class="sheet rec-bilan" id="recBilan" tabindex="-1"><h2 class="h2">' + (tout ? (C ? 'Récité en entier' : 'Texte lu en entier') : (C ? plural(lus.size, 'verset récité', 'versets récités') : plural(lus.size, 'phrase lue', 'phrases lues')) + ' sur ' + total) + (F.ms ? ' en ' + chronoFmt(F.ms).replace(/[.,]\d+$/, '') : '') + '</h2>' +
+  return '<div class="sheet rec-bilan" id="recBilan" tabindex="-1"><h2 class="h2">' + (tout ? (C ? 'Récité en entier' : 'Texte lu en entier') : (C ? plural(lus.size, 'verset récité', 'versets récités') : plural(lus.size, 'phrase lue', 'phrases lues')) + ' sur ' + total) + (F.ms ? ' en ' + chronoFmt(F.ms).replace(/[.,]\d+$/, '') : '') + '</h2>' + (tout ? recRytBilan(x) : '') +
     (nb ? '<p>À vérifier : ' + plural(nb, 'mot', 'mots') + '. Écoute le mot juste, puis le tien : l’app aussi peut se tromper.</p><ul class="rec-list">' + [...bad].map(([i, l]) => recLigne(x, i, l, say)).join('') + '</ul>'
       : '<p>Aucun mot sauté, et rien d’étrange à l’oreille de l’app. ' + (C ? (tout ? (corPref().hide ? 'Continue comme ça, un peu chaque jour.' : 'Essaie maintenant en cachant le texte.') : 'Continue avec la suite du passage.') : tout ? 'Essaie maintenant sans voyelles, ou avec le chrono.' : 'Continue avec la suite du texte.') + '</p>') + '</div>';
 }
@@ -4167,7 +4239,7 @@ function recWorker(){
   w.onmessage = ({ data: m }) => {
     if (w !== REC.w) return;
     if (m.ready){ REC.ready = true; if (REC.go) REC.go(); }
-    else if (m.etat && REC.on){ REC.etat = m.etat; if (m.etat.ici >= 0 && !REC.t0) REC.t0 = m.etat.t; recPaint(); if (m.etat.bout || m.etat.calme > 25000) recStop(); }
+    else if (m.etat && REC.on){ REC.etat = m.etat; if (m.etat.ici >= 0 && !REC.t0) REC.t0 = m.etat.t; recRytSuivre(); recPaint(); if (m.etat.bout || m.etat.calme > 25000) recStop(); }
     else if (m.fini) recDone(m.fini);
     else if (m.clip) recClip(m.clip);
     else if (m.erreur){ console.warn('écoute', m.erreur); recFail('L’écoute s’est arrêtée. Réessaie ; si cela recommence, ferme d’autres applications puis rouvre l’app.'); }
@@ -4177,7 +4249,7 @@ function recWorker(){
 }
 async function recStart(){
   const x = recNow(); if (!x || REC.on || REC.wait) return;
-  lecStop(); corStop(); recEffacer(); COR.shown = new Set(); view.querySelectorAll('.ay.seen').forEach(e => e.classList.remove('seen')); REC.err = ''; REC.wait = true; REC.fin = REC.etat = null; REC.t0 = 0; REC.doigt = REC.defile = 0; REC.muet = false; REC.vol = 0; recPaint();
+  lecStop(); corStop(); recEffacer(); COR.shown = new Set(); view.querySelectorAll('.ay.seen').forEach(e => e.classList.remove('seen')); REC.err = ''; REC.wait = true; REC.fin = REC.etat = null; REC.t0 = 0; REC.doigt = REC.defile = 0; REC.rytMot = -1; REC.rytN = 0; REC.ecart = null; REC.recale = 0; REC.debut = 0; RYT.plan = null; REC.muet = false; REC.vol = 0; recPaint();
   const turn = REC.turn = (REC.turn || 0) + 1;
   try {
     /* Le contexte audio se crée dans le geste de l'élève : iPhone l'exige. */
@@ -4194,6 +4266,7 @@ async function recStart(){
     REC.wait = false; REC.on = true; const t0 = performance.now();
     tap.port.onmessage = ({ data: b }) => {
       if (!REC.on || turn !== REC.turn) return;
+      if (!REC.debut) REC.debut = performance.now() - b.length / ctx.sampleRate * 1000;      /* l'heure du premier son */
       let s = 0; for (let i = 0; i < b.length; i += 4) s += b[i] * b[i]; const v = Math.sqrt(s / (b.length / 4)); REC.vol = Math.max(REC.vol * .97, v);
       const go = $('.rec-row .go'); if (go) go.style.setProperty('--vol', Math.min(1, v * 9).toFixed(2));
       const muet = performance.now() - t0 > 3500 && REC.vol < .003; if (muet !== REC.muet){ REC.muet = muet; recPaint(); }
@@ -4844,6 +4917,7 @@ function setOpt(name, value){
   else if (name === 'chgoal'){ const s = chronoStore(); const lab = document.getElementById('chronoLabel'); if (lab) s.opts.label = lab.value.trim().slice(0, 80); const rec = document.getElementById('chronoRec'); if (rec) s.opts.record = rec.checked; s.opts.goal = value; chronoSave(s); }
   else if (name === 'lectab'){ chronoCleanup(false); CH.result = null; LEC.tab = value; if (value === 'chrono' || value === 'reciter') lecStop(); }
   else if (name === 'lecmode') lecSet({ mode: value });
+  else if (name === 'recryt'){ RYT.plan = null; const x = recNow(); if (x && x.coran) corSet({ ryt: value }); else lecSet({ ryt: value }); }
   else if (name === 'cortab'){ corStop(); COR.rep = 0; COR.shown = new Set(); COR.tab = value; }
   else if (name === 'correc'){ corSet({ rec: value }); corStop(); COR.rep = 0; if (Offline.checked) offlineCheck(); }
   else if (name === 'corn'){ corSet({ n: value }); COR.rep = 0; }

@@ -1,7 +1,7 @@
 /* Test du suivi de lecture (ecoute/suivi.js), avec des sons simulés : node tools/tests/ecoute.mjs
    À lancer après toute modification de ecoute/. Les mesures sur de vraies voix sont dans docs/pratique/reciter.md. */
 import { readFile } from 'node:fs/promises';
-import { sons, sonsCoran, mot, lecture, ids, couper, lettre } from '../../ecoute/suivi.js';
+import { sons, sonsCoran, mot, lecture, ids, couper, lettre, voix as duree, rythme } from '../../ecoute/suivi.js';
 let bad = 0; const ok = (c, m) => { if (!c){ bad++; console.log('✗ ' + m); } };
 
 /* 1. Du texte aux sons. */
@@ -33,6 +33,13 @@ r = run(dit([0]) + ' تAجiرa ' + dit(A.slice(2))); ok(r.o[1].s === 2, 'termina
 r = run('ءaكaل تAجiر دaجAجaه كaتaب ءaلكAتiب كiتAبA ' + dit(A.slice(6))); ok(etats(r) === un, 'mot à mot, avec arrêt sur chacun : ' + etats(r));
 
 /* 2 bis. Le Coran : tous les mots de coran.json (lus tels quels, jamais tapés ici) ont des sons, et une récitation juste passe sans alerte. */
+/* Rythme : chaque phrase dure autant que dans la voix modèle, une demi-seconde entre deux, et le tout se resserre sur un but. */
+{ const R = [{ i: -1, formes: ['ءa'] }, { i: 0, formes: ['بaبa'] }, { i: 0, formes: ['بAبA'] }, { i: 1, formes: ['بu'] }], p = rythme(R, [5, 2]), q = rythme(R, [5, 2], 15), v = x => Math.round(x * 1000) / 1000;
+  ok(p[0] === null && p[1].d === 0 && v(p[1].f) === 2 && v(p[2].f) === 5 && p[3].d === 5.5 && v(p[3].f) === 7.5, 'rythme : ' + JSON.stringify(p));
+  ok(v(q[3].f) === 15 && v(q[1].f) === 4, 'rythme avec un but : ' + JSON.stringify(q));
+  const s = new Float32Array(48000); for (let i = 16000; i < 32000; i++) s[i] = Math.sin(i / 5) * .3; ok(Math.abs(duree(s, 16000) - 1) < .02, 'durée de la voix sans les silences : ' + duree(s, 16000));
+  const L = lecture(M), vu = {}; for (const r of voix(dit(A))){ L.entendre(r); const e = L.etat(false); if (e.ici >= 0) vu[e.ici] = e.depuis; }
+  let k = 0; const faux = A.filter(i => { const d = Math.max(0, k * 120 - 240); k += ids(M[i].formes[0]).length; return i && Math.abs(vu[i] - d) > 130; }); ok(!faux.length, 'début du mot en cours mal placé : ' + faux.map(i => M[i].w + ' ' + vu[i]).join(', ')); }
 const passages = JSON.parse(await readFile(new URL('../../coran.json', import.meta.url), 'utf8')).passages, connus = new Set('|ءبتثجحخدذرزسشصضطظعغفقكلمنهويںaiuAIU~');
 for (const p of passages){
   const V = p.versets.map(v => v.split(' ')), C = sonsCoran(V).flatMap((l, i) => l.map((formes, j) => ({ w: V[i][j], formes })));
