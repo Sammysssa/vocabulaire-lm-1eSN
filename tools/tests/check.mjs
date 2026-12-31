@@ -99,6 +99,9 @@ const res = await page.evaluate(() => {
   const mixed = []; for (let i = 0; i < 30; i++) mixed.push(...T.trMixed(10));
   mixed.filter(m => !m.fr || !m.ar || /undefined|null|NaN/.test(JSON.stringify(m))).slice(0, 5).forEach(m => out.push('traduction incomplète : ' + JSON.stringify(m)));
   if (!T.trCourse().length) out.push('aucune phrase du cours à traduire');
+  // Les mots touchés dans les phrases des leçons et des traductions : chacun a un son (un nouveau mot ou verbe peut en demander d'autres).
+  const dits = [...mixed, ...T.trMixed(300)].flatMap(m => m.words ? m.words.map(w => w.ar) : m.ar.split(' ')).concat(T.trCourse().flatMap(m => m.ar.split(' ')), T.state.grammar.lessons.flatMap(l => l.blocks || []).filter(b => b.type === 'svo').flatMap(b => b.words.map(w => w.ar)));
+  for (const f of new Set(dits)) if (!T.sonDe(f)) out.push('mot à toucher sans son (lexique.json, sons) : ' + f);
   return { out, n, mixed: mixed.length, verbs: T.conjVerbs().map(v => v.id) };
 });
 res.out.forEach(p => fail(p));
