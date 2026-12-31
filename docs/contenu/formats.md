@@ -78,7 +78,7 @@ Ajouter dans `grammar.json` → `traduction.objets` les compléments qui ont du 
 
 ### Bloc des signes d'arrêt et bloc des lignes à apprendre
 
-Voir `signs` et `arlines` dans `docs/contenu/programme.md` (semaine 11). Une ligne d'`arlines` peut avoir `audio` (bouton d'écoute) et `mots` (mots à toucher, voir plus haut). `"listen": true` sur le bloc ajoute « Écouter tout » et « Répéter après » : à mettre sur tout texte à savoir par cœur.
+Voir `signs` et `arlines` dans `docs/contenu/programme.md` (semaine 11). Une ligne d'`arlines` peut avoir `audio` (bouton d'écoute) et `mots` (mots à toucher, voir plus haut). `"listen": true` sur le bloc ajoute « Écouter tout », « Répéter après » et « Mots cachés » : à mettre sur tout texte à savoir par cœur.
 
 ## Les devoirs : `devoirs.json`
 

@@ -272,8 +272,7 @@ button.row{ cursor:pointer; }
 .tabs svg{ width:24px; height:24px; }
 body.in-session .tabs{ display:none; }
 
-.toast{ position:fixed; left:50%; bottom:calc(74px + env(safe-area-inset-bottom,0px)); transform:translate(-50%, 8px); max-width:calc(100% - 40px); background:var(--text); color:var(--paper); padding:10px 16px; border-radius:10px; font-size:14.5px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:20; }
-body.in-session .toast{ bottom:calc(20px + env(safe-area-inset-bottom,0px)); }
+.toast{ position:fixed; left:50%; top:calc(12px + env(safe-area-inset-top,0px)); transform:translate(-50%, -8px); width:max-content; max-width:min(calc(100% - 28px), 460px); box-shadow:0 6px 24px rgb(0 0 0 / .22); background:var(--text); color:var(--paper); padding:10px 16px; border-radius:10px; font-size:14.5px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:20; }
 .toast.show{ opacity:1; transform:translate(-50%, 0); }
 
 .pop{ position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); z-index:30; max-width:520px; margin:0 auto; display:grid; gap:8px; padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 40px rgba(10,20,50,.22); }
@@ -751,6 +750,9 @@ a.res-link{ text-decoration:none; }
 .arl-tools .btn{ flex:1 1 140px; min-height:44px; gap:8px; }
 .arl-tools .btn[aria-pressed="true"]{ background:var(--ink); color:var(--on-ink); }
 .arl-msg{ margin:8px 0 10px; }
+.arl-cacher{ margin-top:12px; }
+.arline .mot.cache{ color:transparent; border-bottom-color:transparent; --c:color-mix(in srgb, var(--muted) 30%, transparent); background:linear-gradient(var(--c), var(--c)) 50% 50% / 100% 76% no-repeat; -webkit-user-select:none; user-select:none; }
+.arline .arl-voir{ flex:none; min-height:44px; }
 
 /* ---------- 1.23 : toucher un mot, liste personnelle ---------- */
 .mot.open, .lecture .mot.k.open, .lecture .mot.fo.open{ background:var(--ink); color:var(--on-ink); border-color:transparent; }

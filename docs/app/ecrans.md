@@ -61,6 +61,12 @@ Demande de Sammy (29 décembre) : partout où il y a une traduction, toucher un 
 
 Bloc `arlines` avec `listen` : objet `ARL`, « Écouter tout » enchaîne les lignes, « Répéter après » laisse un silence (1,3 fois la ligne, plus 0,8 s). Un autre son ou un changement de page arrête tout.
 
+**Mots cachés** (1.31) : aucun, 1 sur 3, 2 sur 3 ou tous (`arlCache`, toujours les mêmes mots à un niveau donné). Un mot caché se montre et se dit quand on le touche ; « Voir » montre la ligne ; l'écoute continue sur le texte caché, ce qui sert de dictée. Rien n'est noté ni enregistré, et tout revient en quittant la leçon. Apparaît seul sur tout bloc `listen` dont les lignes ont `mots`.
+
+## Messages courts
+
+`toast()` s'affiche en haut de l'écran : en bas, il cachait les boutons de réponse et de lecture.
+
 ## Progrès
 
 - **Progrès** : mots acquis ou maîtrisés, niveau des mots, 7 derniers jours et série, « À revoir », classement ; le reste dans « Voir le détail » (`#moreStats`) ;

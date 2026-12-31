@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.31.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -1575,6 +1575,7 @@ function render(){
   document.body.classList.toggle('in-session', !!state.session);
   if (LEC.on && !lecNow()) lecStop();
   if (REC.w && !recNow()) recClose();
+  if (ARL.cache && ARL.de !== state.lessonId) arlRegler(0);
   if (COR.on && !corNow()) corStop();
   if (ARL.box && (state.lessonId !== ARL.lesson || state.session || state.settings || state.setup || state.detailId || state.tab !== 'grammar')) arlStop();
   document.body.classList.toggle('in-welcome', !!state.welcome && !state.session);
@@ -2066,7 +2067,7 @@ function override(){
   const q = s.queue[s.idx];
   s.result = true; s.overridden = true; s.correct++;
   s.mistakes = s.mistakes.filter(m => m !== q);
-  if (q.prevSrs) Store.setSrs(q.id, q.dir, q.prevSrs);
+  Store.setSrs(q.id, q.dir, q.prevSrs || schedule(null, 'good'));   /* jamais vu avant : su, et non raté */
   renderSession();
   const n = $('#nextQ'); if (n) n.focus({ preventScroll: true });
 }
@@ -3236,10 +3237,12 @@ function lessonBlock(b){
   if (b.type === 'arlines') return '<div class="arl-box">' + (b.listen ? '<div class="arl-tools">' +
       '<button type="button" class="btn small" data-action="arl-play" data-mode="tout" aria-pressed="false">' + ICON.speaker + '<span>Écouter tout</span></button>' +
       '<button type="button" class="btn small" data-action="arl-play" data-mode="repete" aria-pressed="false">' + ICON.speaker + '<span>Répéter après</span></button></div>' +
-      '<p class="hint arl-msg" role="status">' + ARL_AIDE + '</p>' : '') +
-    '<ol class="arlines">' + (b.lines || []).map(l =>
-    '<li class="arline' + (l.audio ? ' has-audio' : '') + '"' + (l.audio ? ' data-src="' + esc(l.audio) + '"' : '') + '><p class="ar arline-ar" lang="ar" dir="rtl">' + (l.mots ? l.mots.map(m => motBtn({ f: m[0], r: m[1] || '', s: m[2] || '', n: m[3] || '' })).join(' ') : esc(l.ar)) + '</p>' +
+      '<div class="field arl-cacher"><span class="label" id="arlL">Mots cachés</span>' + seg('arlcache', arlNiveau(), [['0', 'Aucun'], ['1', '1 sur 3'], ['2', '2 sur 3'], ['3', 'Tous']], 'arlL') + '</div>' +
+      '<p class="hint arl-msg" role="status">' + arlAide() + '</p>' : '') +
+    '<ol class="arlines">' + (b.lines || []).map((l, i) =>
+    '<li class="arline' + (l.audio ? ' has-audio' : '') + '"' + (l.audio ? ' data-src="' + esc(l.audio) + '"' : '') + '><p class="ar arline-ar" lang="ar" dir="rtl">' + (l.mots ? l.mots.map((m, k) => { const d = { f: m[0], r: m[1] || '', s: m[2] || '', n: m[3] || '' }; return b.listen && arlCache(i, k) ? motBtn(d, '', 'cache').replace('<button ', '<button data-k="' + i + '-' + k + '" aria-label="Mot caché, touche pour le voir" ') : motBtn(d); }).join(' ') : esc(l.ar)) + '</p>' +
     '<div class="arline-bas">' + (l.fr ? '<p class="arline-fr">' + arWrap(l.fr) + '</p>' : '') +
+    (b.listen && l.mots && l.mots.some((m, k) => arlCache(i, k)) ? '<button type="button" class="btn small arl-voir" data-action="arl-voir" aria-label="Voir la ligne ' + (i + 1) + '">Voir</button>' : '') +
     (l.audio ? '<button type="button" class="icon-btn" data-action="lplay" data-src="' + esc(l.audio) + '" aria-label="Écouter cette ligne">' + ICON.speaker + '</button>' : '') + '</div></li>').join('') + '</ol>' +
     (b.source ? '<p class="arlines-src">' + arWrap(b.source) + '</p>' : '') + '</div>';
   /* Signes du mushaf (arrêt et liaison) : le signe dans une pastille colorée, rouge = s'arrêter, vert = continuer. */
@@ -3348,14 +3351,30 @@ function renderLesson(){
 /* Un hadith à apprendre s'écoute d'un trait, ou ligne par ligne avec un silence pour répéter. Un seul lecteur, réutilisé :
    sur iPhone, un nouveau lecteur créé hors d'un toucher n'aurait pas le droit de démarrer. */
 const ARL_AIDE = 'Touche un mot pour l’entendre et voir son sens. « Répéter après » laisse un silence après chaque ligne.';
-const ARL = { au: null, box: null, lesson: '', mode: '', i: 0, wait: 0 };
+const ARL = { au: null, box: null, lesson: '', mode: '', i: 0, wait: 0, cache: 0, de: '', vus: new Set() };
+/* Par cœur : les mots se cachent peu à peu (un sur trois, deux sur trois, tous), toujours les mêmes à chaque niveau.
+   Un mot caché se montre et se dit quand on le touche ; ensuite il se touche comme les autres. Repart de zéro à chaque leçon. */
+function arlNiveau(){ return ARL.de === state.lessonId ? ARL.cache : 0; }
+function arlCache(i, k){ const n = arlNiveau(); return (n === 3 || (n === 2 && (i + k) % 3 !== 0) || (n === 1 && (i + k) % 3 === 2)) && !ARL.vus.has(i + '-' + k); }
+function arlAide(){ return arlNiveau() ? 'Récite, ou écoute et écris sur ta feuille. Puis touche un mot caché, ou « Voir », pour vérifier.' : ARL_AIDE; }
+function arlRegler(n){ ARL.de = state.lessonId; ARL.cache = Number(n) || 0; ARL.vus = new Set(); }
+function arlMontrer(b){
+  ARL.vus.add(b.dataset.k); b.classList.remove('cache'); b.removeAttribute('aria-label');
+  const li = b.closest('.arline'), voir = li.querySelector('.arl-voir'); if (voir && !li.querySelector('.mot.cache')) voir.remove();
+}
+function arlMot(b){
+  motFermer(); arlMontrer(b);
+  let d = {}; try { d = JSON.parse(b.dataset.mot); } catch(e){}
+  const son = sonDe(d.f); if (son && !ARL.box) playSrc(son);
+}
+function arlVoir(b){ const li = b.closest('.arline'); li.querySelectorAll('.mot.cache').forEach(arlMontrer); const m = li.querySelector('.mot'); if (m) m.focus({ preventScroll: true }); }
 function arlStop(msg){
   clearTimeout(ARL.wait); const box = ARL.box, au = ARL.au; ARL.box = null; ARL.mode = '';
   if (au && !au.paused) au.pause();
   if (!box) return;
   box.querySelectorAll('.arline.now').forEach(e => e.classList.remove('now'));
   box.querySelectorAll('[data-action="arl-play"]').forEach(b => { b.setAttribute('aria-pressed', 'false'); b.lastElementChild.textContent = b.dataset.mode === 'tout' ? 'Écouter tout' : 'Répéter après'; });
-  box.querySelector('.arl-msg').textContent = msg || ARL_AIDE;
+  box.querySelector('.arl-msg').textContent = msg || arlAide();
 }
 /* La fiche a été redessinée pendant l'écoute (une synchronisation, par exemple) : on rebranche le lecteur dessus. */
 function arlReprendre(){
@@ -3387,7 +3406,7 @@ function arlEnded(){
   if (!ARL.box || !ARL.box.isConnected) return arlStop();
   const last = ARL.i === ARL.box.querySelectorAll('.arline.has-audio').length - 1, next = () => {
     if (currentAudio !== ARL.au) return arlStop();
-    if (last) arlStop(ARL.mode === 'tout' ? 'Terminé. Essaie maintenant de le réciter sans regarder.' : 'Terminé. Recommence jusqu’à ne plus avoir besoin du modèle.'); else arlSay(ARL.i + 1);
+    if (last) arlStop(ARL.mode === 'tout' ? arlNiveau() === 3 ? 'Terminé. Récite-le maintenant sans la voix.' : 'Terminé. Cache maintenant plus de mots et récite.' : 'Terminé. Recommence jusqu’à ne plus avoir besoin du modèle.'); else arlSay(ARL.i + 1);
   };
   if (ARL.mode === 'repete'){ ARL.box.querySelector('.arl-msg').textContent = 'À toi ! Répète la ligne.'; ARL.wait = setTimeout(next, (ARL.au.duration * 1.3 + .8) * 1000); }
   else ARL.wait = setTimeout(next, last ? 0 : 350);
@@ -4823,6 +4842,7 @@ function setOpt(name, value){
   else if (name === 'corn'){ corSet({ n: value }); COR.rep = 0; }
   else if (name === 'gsection'){ state.gramSection = value; lsSet(LS + 'gsection', value); render(); const on = $('.part-poster.on'); if (on) on.scrollIntoView({ block: 'start' }); return; }
   else if (name === 'glesson') setGLesson(value);
+  else if (name === 'arlcache') arlRegler(value);
   else if (name === 'gmode' || name === 'gsecs'){ state.grammarOpts[name === 'gmode' ? 'mode' : 'secs'] = value; lsSet(LS + 'gopts', JSON.stringify(state.grammarOpts)); }
   else if (name === 'gcount' || name === 'gnum'){ state.grammarOpts[{ glesson: 'lesson', gcount: 'count', gnum: 'num' }[name]] = name === 'gcount' ? Number(value) : value; lsSet(LS + 'gopts', JSON.stringify(state.grammarOpts)); }
   render();
@@ -4946,7 +4966,8 @@ document.addEventListener('click', e => {
     case 'rec-go': if (REC.on || REC.wait) recStop(); else recStart(); break;
     case 'lec-play': if (LEC.on){ lecStop(); lecMark(false); } else lecSay(LEC.cur); break;
     case 'lec-step': lecSay(LEC.cur + Number(t.dataset.d)); break;
-    case 'mot': motOuvrir(t); break;
+    case 'mot': if (t.classList.contains('cache')) arlMot(t); else motOuvrir(t); break;
+    case 'arl-voir': arlVoir(t); break;
     case 'mot-close': motFermer(true); break;
     case 'mot-add': persoSet(t.dataset.id, true, motSource()); motMaj('Ajouté à ta liste.'); break;
     case 'mot-del': persoSet(t.dataset.id, false); motMaj('Retiré de ta liste.'); break;

@@ -1,13 +1,26 @@
 /* Toucher un mot, et la liste personnelle : le parcours d'un élève connecté, de bout en bout (faux compte, rien n'est envoyé).
      npm install --no-save playwright   (ou CHROMIUM=<chemin d'un navigateur déjà installé>)
      node tools/tests/mots.mjs                      CODE=XXXXX-XXXXX pour vérifier aussi le texte du livre
+     Sans CODE, un texte d'essai inventé, chiffré sur place, vérifie que les quatre parties d'un texte s'affichent.
      VUES=<dossier> SOMBRE=1 LARGEUR=360            pour garder des captures */
-import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { extname, join, normalize } from 'node:path'; import { fileURLToPath } from 'node:url'; import { chromium } from 'playwright';
+import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { extname, join, normalize } from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), { CHROMIUM, CODE, VUES, SOMBRE, LARGEUR = '375' } = process.env;
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp4': 'audio/mp4', '.png': 'image/png', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
 const FAUX = `window.__envois=[];window.VocabCloud={saveLeaderboard:()=>Promise.resolve(),saveProfile:()=>Promise.resolve(),isAdmin:()=>Promise.resolve(false),pushSessions:()=>Promise.resolve(),pushSession:()=>Promise.resolve(),pushProgress:p=>{window.__envois.push(p);return Promise.resolve()}};
 setTimeout(()=>{const e=d=>window.dispatchEvent(new CustomEvent('vocab-cloud',{detail:d}));window.__cloud=e;e({type:'ready'});e({type:'user',user:{uid:'moi',email:'a@b.c',name:'Élève'}});e({type:'progress',progress:{},resetAt:0,profile:null});},50)`;
-const srv = createServer(async (q, r) => { const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[\\/]+/, '') || 'index.html'; try { const b = p === 'cloud.js' ? FAUX : await readFile(join(ROOT, p)); r.writeHead(200, { 'Content-Type': T[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
+/* Texte d'essai (rien du livre) : même format que tools/lecture.mjs. */
+const ESSAI = new Map(), CODE_ESSAI = 'ESSAI-ESSAI';
+if (!CODE) {
+  const wc = globalThis.crypto, b64 = b => Buffer.from(b).toString('base64'), sel = wc.getRandomValues(new Uint8Array(16)), tours = 1000;
+  const k0 = await wc.subtle.importKey('raw', new TextEncoder().encode(CODE_ESSAI.replace('-', '')), 'PBKDF2', false, ['deriveKey']), cle = await wc.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sel, iterations: tours }, k0, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const fermer = async d => { const iv = wc.getRandomValues(new Uint8Array(12)); return Buffer.concat([iv, Buffer.from(await wc.subtle.encrypt({ name: 'AES-GCM', iv }, cle, d))]); };
+  const son = await readFile(join(ROOT, 'audio/arkan-3.mp4')), phrases = ['كَتَبَ الْوَلَدُ', 'أَكَلَ التَّاجِرُ الدَّجَاجَةَ'].map(ar => ({ ar, fr: 'Phrase d’essai.', m: ar.split(' ').map(f => [f, f, 'sens', '']) }));
+  const meta = { id: 'a3-t1', livre: 'Essai', court: 'Texte d’essai', titre: 'نَصٌّ', fr: 'Essai', semaine: 11, objectif: 60 };
+  const tete = Buffer.from(JSON.stringify({ ...meta, phrases, notes: [], sons: phrases.map(() => [0, son.length]) })), n = Buffer.alloc(4); n.writeUInt32LE(tete.length);
+  ESSAI.set('lecture.json', JSON.stringify({ sel: b64(sel), tours, textes: [{ ...meta, phrases: phrases.length }], temoin: b64(await fermer(new TextEncoder().encode('ok'))) })); ESSAI.set('lecture/a3-t1.bin', await fermer(Buffer.concat([n, tete, son])));
+}
+const srv = createServer(async (q, r) => { const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[\\/]+/, '') || 'index.html'; try { const b = p === 'cloud.js' ? FAUX : ESSAI.get(p) || await readFile(join(ROOT, p)); r.writeHead(200, { 'Content-Type': T[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 await new Promise(ok => srv.listen(0, ok)); const url = `http://localhost:${srv.address().port}/index.html`;
 const nav = await chromium.launch(Object.assign({ args: ['--autoplay-policy=no-user-gesture-required'] }, CHROMIUM ? { executablePath: CHROMIUM } : {}));
 const ctx = await nav.newContext({ viewport: { width: +LARGEUR, height: 740 }, deviceScaleFactor: 1.5, colorScheme: SOMBRE ? 'dark' : 'light', hasTouch: true, isMobile: true, serviceWorkers: 'block' });
@@ -43,6 +56,18 @@ if (await p.evaluate(() => fetch('audio/arkan-2.mp4').then(r => r.ok))) {
   await p.evaluate(() => window.__cloud({ type: 'progress', progress: {}, resetAt: 0, profile: null })); await p.waitForTimeout(200);
   await aller('reviser'); ok(await p.evaluate(() => !document.querySelector('.arline')), 'quitter la page arrête l’écoute');
 } else console.log('  (sons du hadith absents)');
+console.log('Hadith par cœur');
+await aller('grammaire-arkan'); await p.waitForSelector('.arl-cacher'); const caches = () => nb('.mot.cache'), niveau = n => p.click('[data-name=arlcache][data-value="' + n + '"]'), total = await nb('.arl-box:has(.arl-tools) .mot');
+ok(await caches() === 0 && !(await nb('.arl-voir')), 'rien de caché au départ'); await niveau(1); const c1 = await caches(); await vue('cache-1'); await niveau(2); const c2 = await caches(); await vue('cache-2'); await niveau(3); const c3 = await caches(); await vue('cache-3', true);
+ok(c1 > 0 && c1 < c2 && c2 < c3 && c3 === total, 'de plus en plus de mots cachés : ' + [c1, c2, c3].join(', ')); ok(await p.evaluate(() => [...document.querySelectorAll('.mot.cache')].every(b => getComputedStyle(b).color === 'rgba(0, 0, 0, 0)' && b.getAttribute('aria-label'))), 'un mot caché ne se lit pas');
+const joues = await p.evaluate(() => window.__sons.length); await p.locator('.mot.cache').first().click(); ok(await caches() === c3 - 1 && !(await nb('#motSheet')) && await p.evaluate(n => window.__sons.length === n + 1, joues), 'touché, il se montre et se dit');
+await p.locator('.arline .mot').first().click(); ok(await nb('#motSheet') === 1, 'touché encore, il donne son sens'); await p.keyboard.press('Escape');
+await p.click('.arline:nth-child(2) .arl-voir'); ok(!(await nb('.arline:nth-child(2) .mot.cache')) && !(await nb('.arline:nth-child(2) .arl-voir')), '« Voir » montre toute la ligne');
+const reste = await caches(); await p.evaluate(() => window.__cloud({ type: 'progress', progress: {}, resetAt: 0, profile: null })); await p.waitForTimeout(200); ok(await caches() === reste, 'une synchronisation ne recache rien');
+await aller('grammaire-phrase'); await aller('grammaire-arkan'); ok(await caches() === 0, 'tout revient en changeant de leçon');
+console.log('Examen écrit');
+await aller('examen'); await p.click('[data-name=format][data-value=written]'); await p.click('[data-action=start-exam]'); await p.fill('#examInput', 'zzz'); await p.click('#examForm button'); await p.click('[data-action=override]');
+ok(await p.evaluate(() => Object.entries(JSON.parse(localStorage.getItem('vocab-arabe-progress-v1'))).every(([, x]) => ['arfr', 'frar'].every(d => !x[d] || (x[d].reps > 0 && !x[d].relearn)))), '« Compter comme juste » ne laisse pas un mot jamais vu en échec'); await p.click('[data-action=quit]');
 console.log('Liste personnelle');
 await p.click('.tabs [data-tab=list]'); await p.click('[data-week=perso]'); await p.waitForSelector('.perso-week');
 ok(await nb('.perso-week .row') === 3, 'trois mots dans « Ma liste personnelle »'); ok(await p.evaluate(() => { document.querySelector('.week-chips [data-week]:not([data-week=perso])').click(); const c = document.querySelectorAll('.week:not(.perso-week) .row'), ok = c.length && ![...c].some(x => x.dataset.id.startsWith('l-')); document.querySelector('[data-week=perso]').click(); return ok; }), 'aucun dans les semaines de la classe'); await vue('liste');
@@ -67,6 +92,14 @@ if (CODE) {
   ok(await p.evaluate(() => [...document.querySelectorAll('.lec-list .mot')].every(b => { const n = window.__sons.length; b.click(); const x = window.__sons.length > n; b.click(); return x; })), 'chaque mot du texte a un son'); await mot('أَبُوهُ', '.lec-list').click(); await p.waitForTimeout(300); await vue('texte-mot'); await p.click('[data-action=mot-add]');
   await p.click('[data-name=lectab][data-value=reciter]'); await p.waitForTimeout(300); ok(!(await nb('#motSheet')), 'changer d’onglet ferme la fiche');
   await p.click('.tabs [data-tab=list]'); await p.click('[data-week=perso]'); await p.waitForSelector('.perso-week'); ok(await nb('.perso-week .row') === 4, 'ajouté depuis le texte');
+}
+if (!CODE) {
+  console.log('Texte d’essai'); await aller('lecture-a3-t1'); await p.waitForSelector('#classeForm'); await p.fill('#classeCode', CODE_ESSAI); await p.click('#classeForm button'); await p.waitForSelector('.lec-flow', { timeout: 30000 });
+  /* Régression de la 1.24 : un style des photos rendait les phrases invisibles. Chaque phrase doit tenir sa place dans la page. */
+  const lisible = s => p.evaluate(s => { const L = [...document.querySelectorAll(s)]; return L.length > 0 && L.every(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); e.scrollIntoView({ block: 'center' }); const q = e.getClientRects()[0], x = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return r.width > 20 && r.height > 15 && c.position !== 'absolute' && c.opacity === '1' && c.visibility === 'visible' && !/, 0\)$/.test(c.color) && x && (e.contains(x) || x.contains(e)); }); }, s);
+  ok(await nb('.lec-flow .ph') === 2 && await lisible('.lec-flow .ph'), 'Écouter : les phrases se lisent'); await vue('essai-ecouter');
+  await p.click('[data-name=lectab][data-value=comprendre]'); await p.waitForSelector('.lec-ar .mot'); ok(await lisible('.lec-ar .mot'), 'Comprendre : les mots se lisent');
+  await p.click('[data-name=lectab][data-value=chrono]'); await p.click('[data-action=chrono-start]'); await p.waitForTimeout(300); ok(await lisible('.lec-flow'), 'Chrono : le texte s’affiche'); await vue('essai-chrono'); await p.click('[data-action=chrono-stop]');
 }
 console.log('Retirer, et suivre le compte');
 await p.click('.tabs [data-tab=list]'); await p.click('.perso-week .row >> nth=-1'); await p.click('[data-action=perso-off]'); await p.waitForTimeout(150);
