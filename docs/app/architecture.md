@@ -14,6 +14,7 @@
 | `grammar.json` | Leçons, questions sur les règles, phrases à traduire, audio du conjugueur. |
 | `devoirs.json` | Liste des devoirs de la semaine (page Réviser). |
 | `lecture.json`, `lecture/<id>.bin` | Textes du livre chiffrés avec le code de classe (`tools/lecture.mjs`). Seuls les titres sont lisibles. |
+| `lecture/plus.bin` | Contenus en préparation, chiffrés avec un autre code (`tools/avance.mjs`, voir plus bas). |
 | `coran.json`, `tools/coran.mjs` | Passages du Coran au programme (texte exact du mushaf). **Jamais de verset tapé ou corrigé à la main** : toujours l'outil. |
 | `assets.json` | Empreintes des sons, polices, photos, icônes et textes (`node tools/empreintes.mjs` avant chaque publication). |
 | `audio/` | Prononciations (`<id>.mp4`). |
@@ -28,6 +29,7 @@
 | `tools/silma/`, `tools/podcast/` | Voix arabe SILMA (voir `docs/audio/voix.md`) et podcasts de révision (voir `docs/audio/podcast.md`). |
 | `tools/tests/erreurs.mjs` | Test du retour des erreurs de grammaire. |
 | `tools/tests/mots.mjs` | Test des mots à toucher, de l'écoute du hadith et de la liste personnelle. À lancer après toute modification de ces écrans. |
+| `tools/tests/avance.mjs` | Test des contenus en préparation : rien sans la clé, et rien de mêlé au reste. À lancer avec `mots.mjs`. |
 
 ## Nom et icône
 
@@ -72,3 +74,12 @@ Ne marchent qu'avec internet : l'alphabet et la dictée (sites externes), le cla
 Dans l'app : `#reviser`, `#semaine-N`, `#examen`, `#grammaire`, `#grammaire-<leçon>` (par exemple `#grammaire-waqf`), `#conjugaison`, `#conjugaison-<id du verbe>`, `#pratique`, `#traduction`, `#feuille-blanche`, `#chrono`, `#ressources`, `#alphabet`, `#dictee`.
 
 Ajoutés ensuite : `#lecture`, `#lecture-<id>`, `#reciter-<id>` (texte du livre ou passage du Coran), `#coran`, `#coran-<id>`, `#classe-<code>` (invitation aux textes du livre).
+
+## Contenus en préparation
+
+`lecture/plus.bin` réunit des contenus pas encore donnés à la classe (mots, lexique, sourates, texte, leçon et ses questions, sons), chiffrés avec un code de 24 signes qui n'est **pas** le code de classe. Le dépôt étant public, ne jamais écrire ailleurs (commit, doc, journal) ni ce code ni ce que le lot contient. Dans `app.js` : objet `AV`, fonctions `av…`.
+
+- Ouvert par le lien `#avance-<code>`, ou le code collé dans la recherche de « Mots », sur un compte connecté. La clé est rangée dans ce compte (`profile.avance`) et le suit ; déconnexion ou autre compte : tout disparaît de l'appareil. Sans la clé, rien ne s'affiche et le fichier n'est pas téléchargé.
+- À part du reste : `state.avance` n'est jamais dans `state.words`, les leçons du lot ne sont pas dans `grammarLessons()` (les chercher avec `lessonById`), les bonnes réponses ne donnent pas de points.
+- Passer un contenu à la classe : le publier normalement **avec le même identifiant**. Il remplace celui du lot et la progression suit. Retirer ensuite l'élément du lot.
+- Fabriquer le lot : mode d'emploi en tête de `tools/avance.mjs`, puis `node tools/empreintes.mjs`.

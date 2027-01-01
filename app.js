@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.33.0';
+const APP_VERSION = '1.34.0';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -102,7 +102,7 @@ function toast(msg){
 
 /* ---------- state ---------- */
 const state = {
-  words: [], perso: [], lexique: [], formes: {}, sons: {}, history: [], loaded: false, tab: 'review',
+  words: [], perso: [], avance: [], lexique: [], formes: {}, sons: {}, history: [], loaded: false, tab: 'review',
   dir: lsGet(LS + 'dir') || 'both', scope: 'all',
   session: null, setup: null, settings: false, detailId: null, search: '',
   banner: '', confirmReset: false,
@@ -172,6 +172,7 @@ const Store = {
   },
   rebuild(){
     state.words = this.base.map(w => Object.assign({}, w, { srs: this.progress[w.id] || null }));
+    state.avance = (avOn() ? AV.d.mots : []).filter(w => !this.base.some(b => b.id === w.id)).map(w => Object.assign({}, w, { srs: this.progress[w.id] || null }));
     /* La liste personnelle : les mots du lexique que l'élève a ajoutés. Un mot donné entre-temps par le Moualim (« classe ») en sort. */
     const at = w => (((this.progress[w.id] || {}).p) || {}).last || 0;
     state.perso = state.lexique.filter(w => persoOn(w.id) && !this.base.some(b => b.id === w.classe))
@@ -280,8 +281,8 @@ const Cloud = {
     if (d.type === 'disabled') this.status = 'disabled';
     else if (d.type === 'unavailable') this.status = 'unavailable';
     else if (d.type === 'ready'){ this.status = 'ready'; detectPush(); }
-    else if (d.type === 'user'){ this.onUser(d.user); d.syncFrom = this.syncFrom(d.user); Reports.admin = false; Reports.list = null; if (d.user) setTimeout(checkAdmin, 500); setTimeout(lecOnUser, 0); }
-    else if (d.type === 'progress'){ this.notif = d.notif || null; this.profile = d.profile || null; this.profileLoaded = true; ensureLbProfile(); lecFromAccount(); return this.onProgress(d.progress || {}, Number(d.resetAt) || 0); }
+    else if (d.type === 'user'){ this.onUser(d.user); d.syncFrom = this.syncFrom(d.user); Reports.admin = false; Reports.list = null; if (d.user) setTimeout(checkAdmin, 500); setTimeout(lecOnUser, 0); setTimeout(avOnUser, 0); }
+    else if (d.type === 'progress'){ this.notif = d.notif || null; this.profile = d.profile || null; this.profileLoaded = true; ensureLbProfile(); lecFromAccount(); avFromAccount(); return this.onProgress(d.progress || {}, Number(d.resetAt) || 0); }
     else if (d.type === 'sessions') return this.onSessions(d.sessions || [], d);
     else if (d.type === 'savedat-refused'){ lsSet(K_SESS_SYNC, 'off'); return; }
     else if (d.type === 'error') this.error = authMessage(d);
@@ -947,8 +948,9 @@ function lexById(id){ return state.lexique.find(w => w.id === id); }
 function persoOn(id){ const p = (Store.progress[id] || {}).p; return !!(p && p.on); }
 function persoSet(id, on, src){ const old = (Store.progress[id] || {}).p || {}; Store.setSrs(id, 'p', { due: 0, last: Date.now(), on: on ? 1 : 0, src: src || old.src || '' }); }
 function allWords(){ return state.words.concat(state.perso); }
+const AV_CHIP = '<span class="perso-chip">En avance</span>';
 const PERSO_CHIP = '<span class="perso-chip">Mot perso, bonus</span>';
-function weekLabel(w){ return w.perso ? PERSO_CHIP : 'Semaine ' + weekOf(w); }
+function weekLabel(w){ return w.avance ? AV_CHIP : w.perso ? PERSO_CHIP : 'Semaine ' + weekOf(w); }
 
 /* ---- toucher un mot ----
    Partout où une phrase est traduite (hadith, textes du livre, phrases des leçons, correction d'une traduction), chaque mot est un
@@ -961,7 +963,7 @@ function motBtn(d, html, cls){
   return '<button type="button" class="mot' + (cls ? ' ' + cls : '') + (d.r && persoOn(d.r) ? ' mine' : '') + '" data-action="mot" data-mot="' + esc(JSON.stringify(d)) + '">' + (html || esc(d.f)) + '</button>';
 }
 function motSource(){
-  const l = state.lessonId && grammarLessons().find(x => x.id === state.lessonId); if (l) return l.title;
+  const l = state.lessonId && lessonById(state.lessonId); if (l) return l.title;
   const x = lecNow(); if (x) return lecTitle(x);
   const p = corNow(); if (p) return 'Sourate ' + p.nom;
   return state.session && state.session.kind === 'translation' ? 'une phrase à traduire' : '';
@@ -981,7 +983,8 @@ function motHtml(d, msg){
     (d.n ? '<p class="ms-n">' + arWrap(d.n) + '</p>' : '') +
     (w ? '<div class="ms-base"><p class="ms-l">Forme de base : ' + arWrap(F ? frMain(w, F) : w.fr) + (w.root ? ', <span class="ms-rac">racine ' + arWrap(w.root) + '</span>' : '') + '</p><div class="ms-forms" dir="rtl">' + motForms(w) + '</div>' + (w.note ? '<p class="ms-n">' + arWrap(w.note) + '</p>' : '') + '</div>'
       : d.b && d.b !== d.f ? '<div class="ms-base"><p class="ms-l">Forme de base : ' + arWrap(d.b) + '</p></div>' : '') +
-    (!w ? '' : !w.perso ? '<div class="ms-act"><p>Vocabulaire de la classe, semaine ' + weekOf(w) + '.</p><button type="button" class="btn small" data-action="mot-fiche" data-id="' + esc(w.id) + '">Voir sa fiche</button></div>'
+    (!w ? '' : w.avance ? '<div class="ms-act"><p>Dans ton vocabulaire en avance.</p><button type="button" class="btn small" data-action="mot-fiche" data-id="' + esc(w.id) + '">Voir sa fiche</button></div>'
+      : !w.perso ? '<div class="ms-act"><p>Vocabulaire de la classe, semaine ' + weekOf(w) + '.</p><button type="button" class="btn small" data-action="mot-fiche" data-id="' + esc(w.id) + '">Voir sa fiche</button></div>'
       : mine ? '<div class="ms-act"><p role="status">' + PERSO_CHIP + ' ' + (msg || 'Dans ta liste.') + ' Il vient dans ta révision du jour.</p><button type="button" class="btn small" data-action="mot-del" data-id="' + esc(w.id) + '">Retirer</button></div>'
       : '<button type="button" class="btn primary big" data-action="mot-add" data-id="' + esc(w.id) + '">Ajouter à ma liste personnelle</button><p class="hint ms-h" role="status">' + (msg ? msg + ' ' : '') + 'En bonus, pour toi seul : la classe n’a pas à l’apprendre.</p>');
 }
@@ -1035,9 +1038,9 @@ function motTrouve(f, next){
 let SONS = null;
 const sonCle = t => (t || '').normalize().replace(/للّٰه/g, 'للَّه').normalize();   /* le nom d'Allah s'écrit de deux façons */
 function sonDe(ar){
-  if (!SONS || SONS.g !== state.grammar || SONS.of !== state.lexique || SONS.n !== state.words.length){
+  if (!SONS || SONS.g !== state.grammar || SONS.of !== state.lexique || SONS.n !== state.words.length + state.avance.length){
     const m = new Map(), add = (t, a) => { t = sonCle(t); if (t && a && !m.has(t)) m.set(t, a); };
-    for (const w of state.words.concat(state.lexique)){ add(w.ar, w.audio); add(w.pres, w.presAudio); add(w.plural, w.pluralAudio); }
+    for (const w of state.words.concat(state.lexique, state.avance)){ add(w.ar, w.audio); add(w.pres, w.presAudio); add(w.plural, w.pluralAudio); }
     for (const v of grammarVerbs()){
       for (const p of PERS){ const c = conjParts(v, p); if (c) add(c.base + c.end, conjAudio(v, p.id)); }
       if (presOk(v)) for (const P of PRES_P) if (presFr(v, P.id)) add(presForm(v, P.id), conjAudio(v, 'p' + (P.id === '2m' ? '3f' : P.id)));
@@ -1046,7 +1049,7 @@ function sonDe(ar){
     const g = state.grammar || {};
     for (const x of (g.traduction && g.traduction.phrases) || []) add(x.ar, x.audio);
     for (const l of g.lessons || []) for (const b of l.blocks || []) if (b.type === 'svo') add((b.words || []).map(w => w.ar).join(' '), b.audio);
-    SONS = { g: state.grammar, of: state.lexique, n: state.words.length, map: m };
+    SONS = { g: state.grammar, of: state.lexique, n: state.words.length + state.avance.length, map: m };
   }
   const x = lecNow();
   return (x && x.sonsMots && x.sonsMots[sonCle(ar)]) || SONS.map.get(sonCle(ar)) || '';
@@ -1057,14 +1060,15 @@ function motsPhrase(ar){ const W = ar.split(' '); return W.map((f, i) => { const
 function weekOf(w){ return Number(w.week) || 1; }
 function weeks(){ return [...new Set(state.words.map(weekOf))].sort((a, b) => a - b); }
 function latestWeek(){ const ws = weeks(); return ws.length ? ws[ws.length - 1] : 1; }
-function wordById(id){ return state.words.find(w => w.id === id) || state.perso.find(w => w.id === id); }
+function wordById(id){ return state.words.find(w => w.id === id) || state.perso.find(w => w.id === id) || state.avance.find(w => w.id === id); }
 function sortWords(arr){ return arr.slice().sort((a, b) => (weekOf(a) - weekOf(b)) || ((a.createdAt || 0) - (b.createdAt || 0))); }
 function activeDirs(){ return state.dir === 'both' ? DIRS : [state.dir]; }
-/* « all » : toutes les semaines de la classe et la liste personnelle (la révision du jour) ; « perso » : elle seule. */
-function inScope(w){ return state.scope === 'all' || (state.scope === 'perso' ? !!w.perso : !w.perso && weekOf(w) === Number(state.scope)); }
+/* « all » : toutes les semaines de la classe et la liste personnelle (la révision du jour) ; « perso » : elle seule ;
+   « avance » : les mots en avance, jamais mêlés aux autres. */
+function inScope(w){ return state.scope === 'all' || (state.scope === 'avance' ? !!w.avance : state.scope === 'perso' ? !!w.perso : !w.perso && !w.avance && weekOf(w) === Number(state.scope)); }
 /* Examen et défilement : la liste personnelle n'y entre que si on la choisit. */
-function scopeWords(){ return state.scope === 'perso' ? state.perso : sortWords(state.words.filter(inScope)); }
-function scopeTitle(){ return state.scope === 'all' ? 'Toutes les semaines' : state.scope === 'perso' ? 'Ma liste personnelle' : 'Semaine ' + state.scope; }
+function scopeWords(){ return state.scope === 'avance' ? state.avance : state.scope === 'perso' ? state.perso : sortWords(state.words.filter(inScope)); }
+function scopeTitle(){ return state.scope === 'all' ? 'Toutes les semaines' : state.scope === 'avance' ? 'En avance' : state.scope === 'perso' ? 'Ma liste personnelle' : 'Semaine ' + state.scope; }
 function cardState(w, d){ return w.srs && w.srs[d] ? w.srs[d] : null; }
 function isDue(s, now){ return !s || (s.due || 0) <= now; }
 function scopeLabel(){ return scopeTitle().replace(/^./, c => c.toLowerCase()); }
@@ -1125,10 +1129,10 @@ function moreNew(){ const d = newToday() || { day: dayKey(Date.now()), ids: [], 
 /* Today's cards: everything due, plus the new cards of the words allowed today. */
 function todayQueue(all){
   const now = Date.now(), d = newToday() || { ids: [], extra: 0 };
-  const mine = d.ids.filter(id => id.startsWith('l-')).length;
-  let left = newLimit() + d.extra - (d.ids.length - mine), leftP = state.scope === 'perso' && !all ? Infinity : PERSO_NEW - mine;
+  const mine = d.ids.filter(id => id.startsWith('l-')).length, enAv = state.scope === 'avance' && !all, nAv = d.ids.filter(id => state.avance.some(w => w.id === id)).length;
+  let left = newLimit() + d.extra - (enAv ? nAv : d.ids.length - mine - nAv), leftP = state.scope === 'perso' && !all ? Infinity : PERSO_NEW - mine;
   const q = [], newWords = new Set(); let fresh = 0, waiting = 0, again = 0, perso = 0;
-  for (const w of sortWords(state.words).concat(state.perso)){
+  for (const w of enAv ? state.avance : sortWords(state.words).concat(state.perso)){
     if (!all && !inScope(w)) continue;
     const n0 = q.length;
     const unseen = activeDirs().filter(x => !cardState(w, x)), started = DIRS.some(x => cardState(w, x)) || d.ids.includes(w.id);
@@ -1202,13 +1206,13 @@ function gramNudge(sec){
     '<div class="nudge-actions"><button type="button" class="btn primary" data-action="gram-review" data-sec="' + sec + '">Revoir maintenant</button></div></div></div>';
 }
 function nextDue(all){
-  const now = Date.now(); const pick = w => all || inScope(w);
+  const now = Date.now(); const list = !all && state.scope === 'avance' ? state.avance : allWords(), pick = w => all || inScope(w);
   let min = Infinity;
-  for (const w of allWords()){ if (!pick(w)) continue;
+  for (const w of list){ if (!pick(w)) continue;
     for (const d of activeDirs()){ const s = cardState(w, d); if (s && s.due > now) min = Math.min(min, s.due); } }
   if (min === Infinity) return null;
   const day = startOfDay(min); let count = 0;
-  for (const w of allWords()){ if (!pick(w)) continue;
+  for (const w of list){ if (!pick(w)) continue;
     for (const d of activeDirs()){ const s = cardState(w, d); if (s && s.due > now && startOfDay(s.due) === day) count++; } }
   return { day, count };
 }
@@ -1266,8 +1270,8 @@ function saveSessionRecord(s){
   else if (s.kind === 'exam' && s.finished && s.queue.length) rec = Object.assign({
     type: 'exam', format: s.format, total: s.queue.length, correct: s.correct,
     mistakes: s.mistakes.map(m => ({ id: m.id, dir: m.dir }))
-  }, s.queue.every(q => (wordById(q.id) || {}).perso) ? { perso: s.correct } : {}, base);
-  else if (s.kind === 'grammar' && s.finished && s.queue.length) rec = Object.assign({ type: 'grammar', lesson: s.lesson, total: s.queue.length, correct: s.correct },
+  }, s.queue.every(q => (x => x.perso || x.avance)(wordById(q.id) || {})) ? { perso: s.correct } : {}, base);
+  else if (s.kind === 'grammar' && s.finished && s.queue.length) rec = Object.assign({ type: 'grammar', lesson: s.lesson, total: s.queue.length, correct: s.correct }, avLesson(s.lesson) ? { perso: s.correct } : {},
     s.byLesson && Object.keys(s.byLesson).length ? { byLesson: s.byLesson } : {}, s.timed ? { timed: s.timed } : {}, base);
   else if (s.kind === 'translation' && s.marks.length){ const c = trCounts(s); rec = Object.assign({ type: 'translation', src: s.src, total: s.marks.length, correct: c.ok, close: c.close }, base); }
   else if (s.kind === 'blank' && s.finished && s.items.length) rec = Object.assign({ type: 'blank', week: s.week, total: s.items.length, correct: Object.keys(s.checked).length }, base);
@@ -1395,7 +1399,7 @@ function offlineFiles(){
   };
   allWords().concat(state.lexique).forEach(w => { if (w.audio) set.add(w.audio); if (w.presAudio) set.add(w.presAudio); if (w.pluralAudio) set.add(w.pluralAudio); });
   walk(state.grammar);
-  return [...set].concat(FONT_FILES, Object.values(PHOTOS), lecFiles(), corFiles());
+  return [...set].filter(x => !x.startsWith('blob:')).concat(FONT_FILES, Object.values(PHOTOS), lecFiles(), AV.key ? [AV_FILE] : [], corFiles());
 }
 function offlineSupported(){ return 'serviceWorker' in navigator && typeof caches !== 'undefined'; }
 async function isCached(path){ try { return !!(await caches.match(new URL(path, location.href).href)); } catch(e){ return false; } }
@@ -1637,10 +1641,10 @@ window.addEventListener('online', () => { if (state.tab === 'reader' && READERS[
 function renderReview(){
   if (!state.words.length){ setView('<section class="stack"><h1 class="h1">Aujourd’hui</h1>' + notes() + emptyVocab() + '</section>'); return; }
   const ws = weeks();
-  if (state.scope !== 'all' && !(state.scope === 'perso' ? state.perso.length : ws.includes(Number(state.scope)))) state.scope = 'all';
+  if (state.scope !== 'all' && !(state.scope === 'avance' ? state.avance.length : state.scope === 'perso' ? state.perso.length : ws.includes(Number(state.scope)))) state.scope = 'all';
   const T = todayQueue(), nd = nextDue(), streak = streakDays(), G = Math.min(gramDue().length, GRAM_MAX);
   const mins = Math.max(1, Math.round((T.due * 12 + G * 15) / 60));
-  const parts = ['environ ' + mins + '\u00a0min', T.fresh && T.fresh < T.due ? 'dont ' + plural(T.fresh, 'nouvelle', 'nouvelles') : '', T.perso && state.scope !== 'perso' ? 'dont ' + T.perso + ' de ta liste perso' : '', G && T.due ? 'puis ' + plural(G, 'question', 'questions') + ' de grammaire' : ''].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase());
+  const parts = ['environ ' + mins + '\u00a0min', T.fresh && T.fresh < T.due ? 'dont ' + plural(T.fresh, 'nouvelle', 'nouvelles') : '', T.perso && state.scope === 'all' ? 'dont ' + T.perso + ' de ta liste perso' : '', G && T.due ? 'puis ' + plural(G, 'question', 'questions') + ' de grammaire' : ''].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase());
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
   const hj = hijri(Date.now());
   const narrow = state.scope !== 'all' || state.dir !== 'both', night = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -1663,11 +1667,12 @@ function renderReview(){
       '<label class="field"><span class="label">Mots à réviser</span><select id="scopeSel">' +
         '<option value="all"' + (state.scope === 'all' ? ' selected' : '') + '>Toutes les semaines</option>' +
         (state.perso.length ? '<option value="perso"' + (state.scope === 'perso' ? ' selected' : '') + '>Ma liste personnelle (' + state.perso.length + ')</option>' : '') +
+        (state.avance.length ? '<option value="avance"' + (state.scope === 'avance' ? ' selected' : '') + '>En avance (' + state.avance.length + ')</option>' : '') +
         ws.slice().reverse().map(n => '<option value="' + n + '"' + (String(state.scope) === String(n) ? ' selected' : '') + '>Semaine ' + n + '</option>').join('') + '</select></label>' +
       '<div class="field"><span class="label" id="dirLabel">Sens des cartes</span>' + seg('dir', state.dir, [['arfr', 'Arabe → FR'], ['frar', 'FR → Arabe'], ['both', 'Les deux']], 'dirLabel') + '</div>' +
       '<div class="field"><span class="label" id="newLabel">Mots nouveaux par jour</span>' + seg('newlimit', lsGet(K_NEWLIMIT) || '10', [['5', '5'], ['10', '10'], ['20', '20'], ['all', 'Tous']], 'newLabel') + '</div>' +
     '</details>' : '') +
-    devoirsHtml() + blankNudge() +
+    devoirsHtml() + avHtml() + blankNudge() +
     '<div class="modes">' +
       '<button type="button" class="mode" data-action="setup" data-mode="exam"><span class="mode-text"><b>Examen</b><span>Un test noté, en QCM ou en réponse écrite.</span></span>' + ICON.chevron + '</button>' +
       '<button type="button" class="mode" data-action="setup" data-mode="browse"><span class="mode-text"><b>Défilement</b><span>Tous les mots à la suite, sans évaluation.</span></span>' + ICON.chevron + '</button>' +
@@ -1862,7 +1867,7 @@ function rate(r){
   if (w && DIRS.every(d => !cardState(w, d))) noteNew(w.id);
   if (w) Store.setSrs(w.id, card.dir, ns);
   s.answers++;
-  if (w && w.perso && r !== 'again') s.perso = (s.perso || 0) + 1;
+  if (w && (w.perso || w.avance) && r !== 'again') s.perso = (s.perso || 0) + 1;
   if (r === 'again'){ s.missed = s.missed || []; if (!s.missed.some(c => c.id === card.id && c.dir === card.dir)) s.missed.push(card); s.again++; s.queue.splice(Math.min(s.queue.length, s.idx + 4), 0, card); }
   else if (ns && ns.ivl === 0){ s.queue.splice(Math.min(s.queue.length, s.idx + 6), 0, card); }
   else s.done++;
@@ -1935,7 +1940,7 @@ function answerOf(w, dir){ return dir === 'arfr' ? w.fr : w.ar; }
 function buildChoices(c){
   const w = wordById(c.id); const right = answerOf(w, c.dir);
   const seen = new Set([norm(right)]);
-  const pool = shuffle(allWords().filter(x => x.id !== w.id)).sort((a, b) => (inScope(b) ? 1 : 0) - (inScope(a) ? 1 : 0));
+  const pool = shuffle((w.avance ? state.avance.concat(allWords()) : allWords()).filter(x => x.id !== w.id)).sort((a, b) => (inScope(b) ? 1 : 0) - (inScope(a) ? 1 : 0));
   const choices = [{ text: right, ok: true }];
   for (const x of pool){
     if (choices.length >= 4) break;
@@ -2101,7 +2106,7 @@ function renderExamEnd(){
 }
 
 /* Vocabulary list and word detail */
-function listWeeks(){ return (state.perso.length ? ['perso'] : []).concat(weeks().slice().reverse()); }
+function listWeeks(){ return (state.avance.length ? ['avance'] : []).concat(state.perso.length ? ['perso'] : []).concat(weeks().slice().reverse()); }
 function renderListShell(){
   const open = state.searchOpen || !!state.search;
   setView('<section class="stack words">' +
@@ -2122,18 +2127,19 @@ function renderListItems(){
     return '<li class="row-li">' + (speakerHtml(w) || '<span class="no-spk"></span>') + '<button type="button" class="row" data-action="detail" data-id="' + esc(w.id) + '">' +
     '<span class="row-fr"><span>' + esc(w.fr) + '</span><small class="lv" title="' + esc(rowStatus(w)) + '">' + [1, 2, 3].map(i => '<i' + (i <= n ? ' class="on"' : '') + '></i>').join('') + '<span class="sr">' + ['nouveau', 'en cours', 'acquis', 'maîtrisé'][n] + '</span></small></span>' +
     '<span class="row-ar"><span class="ar" lang="ar" dir="rtl">' + esc(w.ar) + '</span>' + form2Html(w) + '</span></button></li>'; };
-  const chips = '<div class="week-chips" role="group" aria-label="Semaine à afficher"><span class="wk-l">Semaine</span>' + all.map(k => '<button type="button" data-action="list-week" data-week="' + k + '" aria-pressed="' + (k === state.listWeek) + '">' + (k === 'perso' ? 'Perso' : k) + (k !== 'perso' && k !== state.listWeek && state.words.some(w => weekOf(w) === k && isNewItem(w)) ? '<i class="dot"><span class="sr"> nouveau</span></i>' : '') + '</button>').join('') + '</div>';
+  const chips = '<div class="week-chips" role="group" aria-label="Semaine à afficher"><span class="wk-l">Semaine</span>' + all.map(k => '<button type="button" data-action="list-week" data-week="' + k + '" aria-pressed="' + (k === state.listWeek) + '">' + (k === 'perso' ? 'Perso' : k === 'avance' ? 'En avance' : k) + (typeof k === 'number' && k !== state.listWeek && state.words.some(w => weekOf(w) === k && isNewItem(w)) ? '<i class="dot"><span class="sr"> nouveau</span></i>' : '') + '</button>').join('') + '</div>';
   let html = q ? '' : chips, shown = 0;
   for (const k of q ? all : [state.listWeek]){
-    const perso = k === 'perso', whole = perso ? state.perso.slice().reverse() : sortWords(state.words.filter(w => weekOf(w) === k)), items = whole.filter(found);
+    const perso = k === 'perso', av = k === 'avance', whole = av ? state.avance : perso ? state.perso.slice().reverse() : sortWords(state.words.filter(w => weekOf(w) === k)), items = whole.filter(found);
     if (!items.length) continue;
     shown += items.length;
     const ok = whole.filter(w => ['known', 'mastered'].includes(wordLevel(w))).length;
-    const title = perso ? 'Ma liste personnelle' : 'Semaine ' + k;
+    const title = av ? 'En avance' : perso ? 'Ma liste personnelle' : 'Semaine ' + k;
     html += '<section class="week' + (perso ? ' perso-week' : '') + '">' +
       (q ? '<h2 class="h2">' + title + '</h2>'
-        : '<div class="poster week-poster">' + photo('plume', '50% 55%') + '<div class="poster-in"><div><h2>' + title + (!perso && items.some(isNewItem) ? ' <span class="new-chip">Nouveau</span>' : '') + '</h2><p>' + plural(whole.length, 'mot', 'mots') + (ok ? ', ' + ok + ' déjà acquis' : '') + '</p></div>' +
+        : '<div class="poster week-poster">' + photo('plume', '50% 55%') + '<div class="poster-in"><div><h2>' + title + (!perso && !av && items.some(isNewItem) ? ' <span class="new-chip">Nouveau</span>' : '') + '</h2><p>' + plural(whole.length, 'mot', 'mots') + (ok ? ', ' + ok + ' déjà acquis' : '') + '</p></div>' +
           '<button type="button" class="btn white" data-action="review-week" data-week="' + k + '">' + ICON.play + 'Réviser ces mots</button></div></div>') +
+      (av && !q ? '<p class="hint">Pour toi seul, hors de la révision du jour et sans points au classement. Quand la classe aura ces mots, ta progression sera gardée.</p>' : '') +
       (perso && !q ? '<p class="hint">En bonus, pour toi seul : la classe n’a pas ces mots à apprendre.</p>' : '') +
       '<ul class="rows">' + items.map(row).join('') + '</ul></section>';
   }
@@ -2432,6 +2438,8 @@ function frDef(n){
   return (vowel ? 'l’' : n.fem ? 'la ' : 'le ') + n.noun;
 }
 
+/* Une leçon de la classe, ou une leçon en avance : celle-ci n'est dans aucune liste, seulement ouverte par son lien. */
+function lessonById(id){ return grammarLessons().find(x => x.id === id) || avLesson(id); }
 function grammarLessons(){ return (state.grammar && state.grammar.lessons) || []; }
 /* noPoss : nom à ne pas mettre au possessif dans les exercices (« ma mort », « ma fois »…). */
 function grammarNouns(){ return state.words.filter(w => w.type === 'nom' && !w.noPoss && frNoun(w)); }
@@ -2675,7 +2683,7 @@ function presentQuestions(app){
 function buildGrammarPool(lesson, opts){
   const want = id => lesson === 'all' || lesson === id || (String(lesson).startsWith('sec:') && lessonSection(id) === lesson.slice(4));
   const num = lesson === 'passe' ? (opts && opts.num) || 'all' : 'all';
-  const rules = ((state.grammar && state.grammar.rules) || []).filter(r => want(r.lesson) && (num === 'all' || (r.num || 's') === num || r.num === 'all')).map(r => ({
+  const rules = ((state.grammar && state.grammar.rules) || []).concat(avLesson(lesson) ? AV.d.regles || [] : []).filter(r => want(r.lesson) && (num === 'all' || (r.num || 's') === num || r.num === 'all')).map(r => ({
     kind: 'rule', key: 'rule:' + (r.cle || r.q), prompt: r.q, promptAr: r.phrase || '',
     choices: shuffle([{ text: r.a, ok: true, ar: !!r.ar }].concat(r.wrong.map(t => ({ text: t, ok: false, ar: !!r.ar })))),
     why: r.why || '', lesson: r.lesson
@@ -2812,7 +2820,7 @@ function buildGrammarPool(lesson, opts){
 function sampleGrammar(lesson, count, opts){
   const { rules, app } = buildGrammarPool(lesson, opts);
   const total = Math.min(count, rules.length + app.length);
-  const nRules = Math.min(rules.length, Math.round(total * 0.3));
+  const nRules = Math.min(rules.length, Math.max(Math.round(total * 0.3), total - app.length));   /* une leçon sans exercices fabriqués : rien que ses questions */
   const picked = shuffle(rules.slice()).slice(0, nRules);
   const pool = shuffle(app.slice()); const used = new Set();
   for (const q of pool){
@@ -2957,7 +2965,7 @@ function renderGrammarEnd(){
       (s.timed && s.times.length ? '<p class="hint">Examen, ' + s.timed + ' s par question. Temps moyen : ' + (s.times.reduce((a, b) => a + b, 0) / s.times.length / 1000).toFixed(1).replace('.', ',') + ' s' +
         (s.mistakes.some(m => m.timedOut) ? ', ' + plural(s.mistakes.filter(m => m.timedOut).length, 'question sans réponse', 'questions sans réponse') : '') + '.</p>' : '') +
     '</div>' +
-    (s.mistakes.length ? '<h2 class="h2">À retravailler</h2><p class="hint">' + (s.mistakes.length > 1 ? 'Ces questions reviennent' : 'Cette question revient') + ' demain dans « Aujourd’hui », puis de plus en plus tard.</p><ul class="mistakes">' + s.mistakes.map(q =>
+    (s.mistakes.length ? '<h2 class="h2">À retravailler</h2><p class="hint">' + (avLesson(s.lesson) ? 'Refais-les tout de suite, puis un autre jour.' : (s.mistakes.length > 1 ? 'Ces questions reviennent' : 'Cette question revient') + ' demain dans « Aujourd’hui », puis de plus en plus tard.') + '</p><ul class="mistakes">' + s.mistakes.map(q =>
       '<li><span class="mq">' + (q.promptAr ? '<bdi class="ari" lang="ar" dir="rtl">' + esc(q.promptAr) + '</bdi> ' : q.tiles ? '<bdi class="ari" lang="ar" dir="rtl">' + esc(q.prefix ? '…' + q.stem : (q.before || '') + q.stem + '…') + '</bdi> ' : '') + arWrap(q.prompt) + (q.timedOut ? ' <small class="mt">temps écoulé</small>' : '') + '</span>' +
       '<span class="ma">' + arWrap((q.choices.find(c => c.ok) || {}).text || '') + '</span>' +
       '</li>').join('') + '</ul>' : '') +
@@ -2998,12 +3006,12 @@ function lessonLabel(id){
   if (id === 'sec:grammaire') return 'la grammaire';
   if (id.startsWith('verb:')){ const v = lookupItem(id.slice(5)); return v ? 'le verbe ' + v.ar : 'un verbe'; }
   if (id === 'revue') return 'les questions à revoir';
-  const l = grammarLessons().find(x => x.id === id); return l ? l.title : 'toutes les leçons';
+  const l = lessonById(id); return l ? l.title : 'toutes les leçons';
 }
 
 /* ---- two parts in the Grammaire tab: grammar and conjugation (lessons with "section": "conjugaison") ---- */
 const SECTIONS = [['grammaire', 'Grammaire'], ['conjugaison', 'Conjugaison'], ['coran', 'Coran'], ['tarbiya', 'Tarbiya'], ['lettres', 'Lettres']];
-function lessonSection(id){ const l = grammarLessons().find(x => x.id === id); return l && SECTIONS.some(([k]) => k === l.section) ? l.section : 'grammaire'; }
+function lessonSection(id){ const l = lessonById(id); return l && SECTIONS.some(([k]) => k === l.section) ? l.section : 'grammaire'; }
 function lessonLetters(){ const l = grammarLessons().find(x => x.id === 'lettres'); return l ? l.blocks.filter(b => b.type === 'letter') : []; }
 /* Only the parts that have lessons are offered (the « Lettres » part appears when a lesson has "section": "lettres"). */
 function activeSections(){ return SECTIONS.filter(([k]) => k === 'grammaire' || sectionLessons(k).length); }
@@ -3330,12 +3338,12 @@ function retenirHtml(l){
     '<li>' + arWrap(r.text) + (r.week ? ' <small>semaine ' + r.week + '</small>' : '') + '</li>').join('') + '</ul>';
 }
 function renderLesson(){
-  const l = grammarLessons().find(x => x.id === state.lessonId);
+  const l = lessonById(state.lessonId);
   if (!l){ state.lessonId = null; return render(); }
   setView('<section class="stack">' +
     '<button type="button" class="btn text" data-action="lesson-back">Retour</button>' +
     '<h1 class="h1">' + esc(l.title) + '</h1>' +
-    '<p class="hint">' + arWrap(l.subtitle) + ', semaine ' + l.week + '</p>' +
+    '<p class="hint">' + arWrap(l.subtitle) + (l.av ? ', en avance' : ', semaine ' + l.week) + '</p>' +
     '<p class="lead">' + arWrap(l.intro) + '</p>' +
     (l.blocks ? l.blocks.map(lessonBlock).join('') : '<div class="sheet lesson-sheet">' + lessonRows(l.rows || []) + '</div>') +
     (l.extra && l.extra.length ? '<h2 class="h2">Au pluriel</h2><div class="sheet lesson-sheet">' + lessonRows(l.extra) + '</div>' : '') +
@@ -3855,8 +3863,8 @@ function lecOnUser(){
   if (Cloud.user && code){ LEC.pending = ''; lecUnlock(code); return; }
   if (state.loaded && state.tab === 'reader' && state.practice === 'lecture' && !state.session && !state.settings) render();
 }
-function lecTexts(){ return (LEC.list && LEC.list.textes) || []; }
-function lecFiles(){ return LEC.key ? lecTexts().map(x => 'lecture/' + x.id + '.bin') : []; }
+function lecTexts(){ const L = (LEC.list && LEC.list.textes) || []; return avOn() ? L.concat(AV.d.textes.filter(x => !L.some(y => y.id === x.id))) : L; }
+function lecFiles(){ return LEC.key ? lecTexts().filter(x => !x.av).map(x => 'lecture/' + x.id + '.bin') : []; }
 /* Le code tapé par l'élève (ou reçu dans un lien #classe-XXXXX-XXXXX) donne la clé ; le « témoin » dit s'il est bon. */
 async function lecUnlock(code){
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -3891,6 +3899,7 @@ function lecFromAccount(){
 }
 async function lecLoad(id){
   if (LEC.data[id] || LEC.busy) return;
+  const av = lecTexts().find(x => x.id === id && x.av); if (av){ LEC.data[id] = av; render(); return; }
   LEC.busy = true; LEC.error = '';
   try {
     const r = await fetch('lecture/' + id + '.bin'); if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -3907,7 +3916,7 @@ function lecTitle(x){ return x.livre + ', ' + x.court.replace(/^./, c => c.toLow
 function renderLecture(){
   const back = '<button type="button" class="btn text" data-action="practice-back">Retour</button>', texts = lecTexts();
   const signed = lecSigned();
-  if (!LEC.key || !signed){
+  if (!signed || (!LEC.key && !(texts.find(y => y.id === LEC.id) || {}).av)){
     const x = texts.find(y => y.id === LEC.id) || texts[0];
     setView('<section class="stack">' + back + '<h1 class="h1">Les textes du livre</h1>' +
       '<p class="lead">Écoute chaque phrase, comprends-la, puis lis le texte en moins d’une minute.</p>' +
@@ -3924,7 +3933,7 @@ function renderLecture(){
   const meta = texts.find(y => y.id === LEC.id);
   if (!meta){
     setView('<section class="stack">' + back + '<h1 class="h1">Les textes du livre</h1>' +
-      (texts.length ? '<div class="modes">' + texts.slice().reverse().map(y => '<button type="button" class="mode" data-action="lec-open" data-id="' + esc(y.id) + '"><span class="mode-text"><b>' + esc(y.court) + ' : ' + arWrap(y.titre) + '</b><span>' + esc(y.livre + ', ' + y.fr.toLowerCase()) + '</span></span>' + ICON.chevron + '</button>').join('') + '</div>' : '<p class="hint">Aucun texte pour l’instant.</p>') + '</section>');
+      (texts.length ? '<div class="modes">' + texts.slice().reverse().map(y => '<button type="button" class="mode" data-action="lec-open" data-id="' + esc(y.id) + '"><span class="mode-text"><b>' + esc(y.court) + ' : ' + arWrap(y.titre) + '</b><span>' + (y.av ? 'En avance. ' : '') + esc(y.livre + ', ' + y.fr.toLowerCase()) + '</span></span>' + ICON.chevron + '</button>').join('') + '</div>' : '<p class="hint">Aucun texte pour l’instant.</p>') + '</section>');
     return;
   }
   const x = LEC.data[meta.id];
@@ -4349,7 +4358,7 @@ function corUrl(p, v, rec){ const n = v ? String(p.sourate).padStart(3, '0') + S
 function corVerses(p){ const out = p.basmala ? [0] : []; for (let v = p.de; v <= p.a; v++) out.push(v); return out; }
 function corRange(p){ const r = COR.range[p.id] || [p.de, p.a]; return { a: Math.max(p.de, r[0]), b: Math.min(p.a, r[1]) }; }
 function corPlaylist(p){ const r = corRange(p); return corVerses(p).filter(v => v ? v >= r.a && v <= r.b : r.a === p.de); }
-function corFiles(){ return corCurrent().flatMap(p => corVerses(p).map(v => corUrl(p, v))); }
+function corFiles(){ return corCurrent().concat(COR.list.filter(p => p.av)).flatMap(p => corVerses(p).map(v => corUrl(p, v))); }
 async function corKeep(url){
   const c = await caches.open(COR_CACHE); let r = await c.match(url);
   if (!r){ r = await fetch(url, { mode: 'cors' }); if (!r.ok) throw new Error('HTTP ' + r.status); await c.put(url, r.clone()); }
@@ -4392,16 +4401,17 @@ function corMots(ar, sens, fort){
   }).join(' ');
 }
 function corNote(t){ return t ? '<details class="cor-note"><summary>Note du traducteur</summary><p>' + t.split('\n').map(arWrap).join('<br>') + '</p></details>' : ''; }
-function corCredit(){ return COR.tr ? 'Traduction des versets et notes : ' + esc(COR.tr.nom) + ', publiée par <a href="https://quranenc.com/fr/browse/french_hameedullah" target="_blank" rel="noopener">' + esc(COR.tr.source) + '</a>, version ' + esc(COR.tr.version) + '. Sens de chaque mot : <a href="https://github.com/DrUsamaN/CoranMot" target="_blank" rel="noopener">CoranMot</a>, Dr Usama Nonnenmacher.' : ''; }
+const CREDIT_MOTS = '. Sens de chaque mot : <a href="https://github.com/DrUsamaN/CoranMot" target="_blank" rel="noopener">CoranMot</a>, Dr Usama Nonnenmacher.';
+function corCredit(p){ return p && p.credit ? p.credit + CREDIT_MOTS : COR.tr ? 'Traduction des versets et notes : ' + esc(COR.tr.nom) + ', publiée par <a href="https://quranenc.com/fr/browse/french_hameedullah" target="_blank" rel="noopener">' + esc(COR.tr.source) + '</a>, version ' + esc(COR.tr.version) + CREDIT_MOTS : ''; }
 function openCoran(id){ COR.tab = 'ecouter'; if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id || ''; openPractice('coran'); }
 
 function renderCoran(){
   const back = '<button type="button" class="btn text" data-action="practice-back">Retour</button>', p = corFind(COR.id);
   if (!p){
-    const now = corCurrent(), old = COR.list.filter(x => !now.includes(x)), d = devoirsActive();
+    const now = corCurrent(), old = COR.list.filter(x => !now.includes(x) && !x.av), d = devoirsActive();
     const group = (title, list) => list.length ? '<h2 class="h2">' + title + '</h2><div class="modes">' + list.map(x => '<button type="button" class="mode" data-action="cor-open" data-id="' + esc(x.id) + '"><span class="mode-text"><b>' + esc(corLabel(x)) + '</b><span>' + arWrap(x.but || x.sens) + '</span></span><span class="ar cor-li" lang="ar" dir="rtl">' + esc(x.ar.replace(/^\S+ /, '')) + '</span></button>').join('') + '</div>' : '';
     setView('<section class="stack">' + back + '<h1 class="h1">Le Coran au programme</h1><p class="lead">Écoute cheikh Al-Husary verset par verset, répète, puis récite : l’app te suit mot à mot.</p>' +
-      group(d ? 'À préparer pour le ' + fmtLong(Date.parse(d.pour)) : 'À préparer', now) + group('Déjà vu', old) +
+      group(d ? 'À préparer pour le ' + fmtLong(Date.parse(d.pour)) : 'À préparer', now) + group('En avance, pour toi seul', COR.list.filter(x => x.av)) + group('Déjà vu', old) +
       (COR.list.length ? '' : '<p class="hint">Aucun passage pour l’instant.</p>') +
       '<h2 class="h2">Pour bien lire</h2><div class="modes"><button type="button" class="mode" data-action="cor-waqf"><span class="mode-text"><b>Les signes d’arrêt et de liaison</b><span>Où s’arrêter, où continuer.</span></span>' + ICON.chevron + '</button></div></section>');
     return;
@@ -4428,7 +4438,7 @@ function renderCoran(){
     setView('<section class="stack lecture with-dock" style="--lec:' + P.size + 'px">' + top + part +
       '<p class="hint">Touche un mot pour voir son sens. En bleu, le vocabulaire de la classe ; les autres mots, tu peux souvent les ajouter à ta liste personnelle.</p><div class="lec-tools cor-taille">' + size + '</div>' +
       '<ol class="lec-list">' + list.map(row).join('') + '</ol>' +
-      '<p class="hint">Une traduction donne le sens des versets, elle ne remplace pas le Coran en arabe. ' + corCredit() + '</p>' +
+      '<p class="hint">Une traduction donne le sens des versets, elle ne remplace pas le Coran en arabe. ' + corCredit(p) + '</p>' +
       '<button type="button" class="btn text report-link" data-action="cor-report">Signaler une erreur dans ce passage</button></section>' + dock);
     corMark(false);
     if (COR.ready !== p.id + P.rec) corPrepare(p);
@@ -4894,6 +4904,81 @@ async function loadDevoirs(){
   }
 }
 
+/* -- Prendre de l'avance (lecture/plus.bin) --
+   Un lot de contenus en préparation (mots, leçon, texte, sourates), chiffré avec son propre code (24 signes, tools/avance.mjs),
+   différent du code de classe. Il s'ouvre par le lien #avance-<code>, sur un compte connecté ; la clé est rangée dans ce compte
+   (profile.avance) et le suit sur ses appareils. Sans la clé, rien ne s'affiche et rien ne se télécharge.
+   Tout reste à part : ni révision du jour, ni listes de leçons, ni points. Dès qu'un contenu de même identifiant est publié pour la
+   classe, il remplace celui du lot, et la progression est gardée. */
+const AV_FILE = 'lecture/plus.bin', K_AV = LS + 'plus', AV_TOURS = 600000;
+const AV = { key: lsGet(K_AV) || '', d: null, pending: '', busy: false, ouvert: false };
+function avOn(){ return !!(AV.d && AV.key && lecSigned()); }
+function avLesson(id){ return (avOn() && id && !grammarLessons().some(l => l.id === id) && AV.d.lecons.find(l => l.id === id)) || undefined; }
+function avCode(c){ return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+/* Le fichier : sel (16 octets), puis vecteur et contenu chiffrés comme un texte du livre (voir tools/lecture.mjs). */
+async function avBytes(){ const r = await fetch(AV_FILE); if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); }
+async function avLoad(){
+  if (!AV.key || AV.d || AV.busy) return !!AV.d;
+  AV.busy = true; let all;
+  try { all = await avBytes(); } catch(e){ AV.busy = false; return false; }
+  try {
+    const buf = await lecOpenBytes(all.slice(16), AV.key), n = new DataView(buf).getUint32(0, true), d = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+    const url = {}; for (const [k, [at, len]] of Object.entries(d.sons)) url[k] = URL.createObjectURL(new Blob([new Uint8Array(buf, 4 + n + at, len)], { type: 'audio/mp4' }));
+    const poser = x => { if (x && typeof x === 'object') for (const k of Object.keys(x)){ if (typeof x[k] === 'string' && url[x[k]]) x[k] = url[x[k]]; else poser(x[k]); } };
+    delete d.sons; poser(d);
+    d.mots = d.mots.map((w, i) => Object.assign({ root: '', plural: '', example: '', note: '', type: '', pres: '', presAudio: '', pluralAudio: '', frPast: '', frPres: '', frPlural: '', say: '' }, w, { avance: true, week: 0, createdAt: i, pc: null, pr: null, added: '' }));
+    d.lexique = d.lexique.map(w => Object.assign({ root: '', plural: '', example: '', note: '', audio: '', type: '', pres: '', presAudio: '', pluralAudio: '', frPast: '', frPres: '', frPlural: '', say: '', classe: '' }, w, { av: true, perso: true, week: 0, createdAt: 9999, pc: null, pr: null, added: '' }));
+    for (const x of d.textes){ x.av = true; x.sonsMots = {}; for (const f of Object.keys(x.motsSons || {})) x.sonsMots[sonCle(f)] = x.motsSons[f]; }
+    d.passages.forEach(p => { p.av = true; }); d.lecons.forEach(l => { l.av = true; });
+    AV.d = d;
+  } catch(e){ AV.busy = false; AV.key = ''; lsSet(K_AV, ''); avFromAccount(); return false; }   /* le code du lot a changé */
+  AV.busy = false; avPoser(); warmAudioCache(); return true;
+}
+function avPoser(){
+  const on = avOn(), d = AV.d;
+  const L = state.lexique.filter(w => !w.av); state.lexique = on ? L.concat(d.lexique.filter(w => !L.some(x => x.id === w.id))) : L;
+  if (on){ state.sons = Object.assign({}, d.formes, state.sons); COR.fiches = Object.assign({}, d.fiches, COR.fiches); }
+  const P = COR.list.filter(p => !p.av); COR.list = on ? P.concat(d.passages.filter(p => !P.some(x => x.id === p.id))) : P;
+  Store.rebuild(); if (state.loaded) softRefresh();
+}
+function avFermer(){ const was = !!AV.d; AV.key = ''; AV.d = null; lsSet(K_AV, ''); for (const id of Object.keys(LEC.data)) if (LEC.data[id].av) delete LEC.data[id]; if (was){ avPoser(); if (state.loaded && !state.session) render(); } }
+/* Déconnexion ou autre compte : le lot disparaît de l'appareil. Il revient avec le compte. */
+function avOnUser(){
+  if (!Cloud.user || Cloud.replace) avFermer();
+  const c = AV.pending; if (!c) return;
+  if (Cloud.user){ AV.pending = ''; avUnlock(c); } else if (!state.session){ state.welcome = null; state.settings = true; render(); toast('Connecte-toi : ton code est gardé.'); }
+}
+async function avUnlock(code){
+  code = avCode(code);
+  if (!Cloud.user){ AV.pending = code; if (Cloud.known) avOnUser(); return; }
+  try {
+    const sel = (await avBytes()).slice(0, 16), base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+    AV.d = null; AV.key = toB64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sel, iterations: AV_TOURS }, base, 256));
+  } catch(e){ toast('Impossible de vérifier le code sans connexion.'); return; }
+  if (!(await avLoad())){ toast('Ce code ne marche pas.'); return; }
+  lsSet(K_AV, AV.key); avToAccount(); AV.ouvert = true; state.welcome = null; toast('C’est ouvert, sur ton compte seulement.');
+  if (!state.session){ state.settings = false; state.setup = state.detailId = state.lessonId = state.conjVerb = null; state.tab = 'review'; render(); const el = $('.avance'); if (el) el.scrollIntoView({ block: 'start' }); }
+}
+function avToAccount(){
+  const api = Cloud.api(); if (!AV.key || !AV.d || !api || !Cloud.user || !Cloud.profileLoaded || (Cloud.profile && Cloud.profile.avance === AV.key)) return;
+  Cloud.profile = Object.assign({}, Cloud.profile, { avance: AV.key }); api.saveProfile(Cloud.profile).catch(() => {});
+}
+function avFromAccount(){
+  const k = Cloud.profile && Cloud.profile.avance; if (!state.loaded) return;
+  if (AV.d) return avToAccount();
+  if (!AV.key && k && k !== AV.rate){ AV.rate = k; AV.key = k; avLoad().then(ok => { if (ok){ AV.rate = ''; lsSet(K_AV, k); } else if (!AV.d && AV.key === k){ AV.key = ''; AV.rate = ''; } }); }
+}
+/* Le lot, sous les devoirs : replié, pour ne pas se mêler à ce que la classe doit faire. Un contenu passé dans les devoirs en sort. */
+function avHtml(){
+  if (!avOn()) return '';
+  const d = devoirsActive(), pris = d ? d.items.map(i => i.lien) : [], items = AV.d.items.filter(i => !pris.includes(i.lien) && (i.lien !== '#avance' || state.avance.length)); if (!items.length) return '';
+  const fait = i => !!((Store.progress['d:avance:' + i.id] || {}).h || {}).on, n = items.filter(fait).length;
+  return '<section class="devoirs avance" aria-label="Prendre de l’avance"><div class="dv-head"><b class="dv-t">Prendre de l’avance</b><small>' + (n ? n + ' sur ' + items.length : 'Pour toi seul') + '</small></div>' +
+    (AV.ouvert ? '<p class="hint">' + arWrap(AV.d.note) + '</p><ul class="devoirs-list">' + items.map(i => '<li><button type="button" class="dv-check" role="checkbox" aria-checked="' + fait(i) + '" data-action="av-done" data-id="' + esc(i.id) + '"><span class="bx" aria-hidden="true"></span><span class="dv-text"><b>' + arWrap(i.titre) + '</b><small>' + arWrap(i.detail) + '</small></span></button>' +
+      '<a class="dv-link" href="' + esc(i.lien) + '">' + esc(i.lienTexte) + '</a></li>').join('') + '</ul>' : '') +
+    '<button type="button" class="dv-more" data-action="av-toggle" aria-expanded="' + AV.ouvert + '">' + (AV.ouvert ? 'Réduire' : 'Voir la suite du programme') + ICON.chevron + '</button></section>';
+}
+
 /* ---------- events ---------- */
 function switchTab(t){
   if (state.session) return;
@@ -4960,7 +5045,7 @@ document.addEventListener('click', e => {
     case 'setup': state.setup = t.dataset.mode; render(); scrollTop(); break;
     case 'tune': state.tuneOpen = !state.tuneOpen; renderReview(); { const el = $('#tune'); if (el && state.tuneOpen) el.scrollIntoView({ block: 'center' }); } break;
     case 'missed': startMissed(); break;
-    case 'list-week': state.listWeek = t.dataset.week === 'perso' ? 'perso' : Number(t.dataset.week); renderListShell(); break;
+    case 'list-week': state.listWeek = Number(t.dataset.week) || t.dataset.week; renderListShell(); break;
     case 'list-search': state.searchOpen = !state.searchOpen; if (!state.searchOpen) state.search = ''; renderListShell(); { const i = $('#searchInput'); if (i && state.searchOpen) i.focus(); } break;
     case 'setup-back': state.setup = null; render(); scrollTop(); break;
     case 'start-browse': startBrowse(); break;
@@ -4997,11 +5082,11 @@ document.addEventListener('click', e => {
     case 'train-lesson': { const id = t.dataset.id; state.gramSection = lessonSection(id); state.grammarOpts.bySec = Object.assign({}, state.grammarOpts.bySec, { [lessonSection(id)]: id }); lsSet(LS + 'gopts', JSON.stringify(state.grammarOpts)); startGrammar(id); break; }
     case 'report-q': reportFromSession(); break;
     case 'report-word': { const w = wordById(t.dataset.id); if (w) reportWord(w); break; }
-    case 'report-lesson': { const l = grammarLessons().find(x => x.id === t.dataset.id); if (l) reportLesson(l); break; }
+    case 'report-lesson': { const l = lessonById(t.dataset.id); if (l) reportLesson(l); break; }
     case 'rp-send': sendReport(); break;
     case 'ask-q': askFromSession(); break;
     case 'ask-word': { const w = wordById(t.dataset.id); if (w) askWord(w); break; }
-    case 'ask-lesson': { const l = grammarLessons().find(x => x.id === t.dataset.id); if (l) askLesson(l); break; }
+    case 'ask-lesson': { const l = lessonById(t.dataset.id); if (l) askLesson(l); break; }
     case 'ask-copy': copyAsk(); break;
     case 'ask-close': closeAsk(); break;
     case 'rp-close': closeReport(); break;
@@ -5022,7 +5107,7 @@ document.addEventListener('click', e => {
     case 'gnext': gnext(); break;
     case 'gretry': { const s = state.session; if (s && s.mistakes.length){ const q = s.mistakes.map(m => Object.assign({}, m, { timedOut: false, choices: shuffle(m.choices.slice()) })); startGrammar(s.lesson, q); } break; }
     case 'lesson': state.lessonId = t.dataset.id; state.gramSection = lessonSection(t.dataset.id); render(); scrollTop(); break;
-    case 'lesson-back': state.lessonId = null; render(); scrollTop(); break;
+    case 'lesson-back': if (avLesson(state.lessonId)) state.tab = 'review'; state.lessonId = null; render(); scrollTop(); break;
     case 'lesson-train': startGrammar(t.dataset.id); break;
     case 'lplay': playSrc(t.dataset.src, t); break;
     case 'arl-play': arlPlay(t); break;
@@ -5077,6 +5162,8 @@ document.addEventListener('click', e => {
     case 'blank-go': state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); openPractice('feuille'); refreshGrammarBadge(); break;
     case 'blank-later': lsSet(K_BLANKLATER, dayKey(Date.now())); renderReview(); break;
     case 'devoir': toggleDevoir(t.dataset.id); break;
+    case 'av-toggle': AV.ouvert = !AV.ouvert; renderReview(); break;
+    case 'av-done': { const k = 'd:avance:' + t.dataset.id, h = (Store.progress[k] || {}).h || {}; Store.setSrs(k, 'h', { due: 0, last: Math.max(Date.now(), (h.last || 0) + 1), on: h.on ? 0 : 1 }); renderReview(); break; }
     case 'devoirs-toggle': { const d = devoirsActive(); if (d){ const done = devoirsDone(d); state.devoirsOpen = !state.devoirsOpen; renderReview(); } break; }
     case 'nf-open': closeAnnouncement(true); break;
     case 'nf-close': closeAnnouncement(false); break;
@@ -5091,12 +5178,12 @@ document.addEventListener('click', e => {
     }
     case 'detail': state.detailId = t.dataset.id; render(); scrollTop(); break;
     case 'close-detail': state.detailId = null; render(); break;
-    case 'review-week': state.scope = t.dataset.week === 'perso' ? 'perso' : Number(t.dataset.week); state.tab = 'review'; state.setup = null; state.detailId = null; render(); scrollTop(); break;
+    case 'review-week': state.scope = Number(t.dataset.week) || t.dataset.week; state.tab = 'review'; state.setup = null; state.detailId = null; render(); scrollTop(); break;
   }
 });
 document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.cor){ corSet({ [e.target.dataset.cor]: e.target.checked }); COR.tune = true; render(); return; }
-  if (e.target.id === 'scopeSel'){ state.scope = ['all', 'perso'].includes(e.target.value) ? e.target.value : Number(e.target.value); renderReview(); }
+  if (e.target.id === 'scopeSel'){ state.scope = ['all', 'perso', 'avance'].includes(e.target.value) ? e.target.value : Number(e.target.value); renderReview(); }
   else if (e.target.id === 'notifHour'){ changeReminderHour(Number(e.target.value)); }
   else if (e.target.id === 'gLessonSel'){ setGLesson(e.target.value); render(); const sel = $('#gLessonSel'); if (sel) sel.focus({ preventScroll: true }); }
   else if (e.target.id === 'blankSel'){ state.blankOpts.week = e.target.value; lsSet(LS + 'blank', JSON.stringify(state.blankOpts)); render(); const sel = $('#blankSel'); if (sel) sel.focus({ preventScroll: true }); }
@@ -5104,6 +5191,7 @@ document.addEventListener('change', e => {
   else if (e.target.id === 'importFile' && e.target.files && e.target.files[0]){ importProgress(e.target.files[0]); e.target.value = ''; }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'searchInput' && avCode(e.target.value).length === 24){ const c = e.target.value; e.target.value = state.search = ''; renderListItems(); avUnlock(c); return; }
   if (e.target.id === 'searchInput'){ state.search = e.target.value; renderListItems(); }
 });
 document.addEventListener('submit', e => {
@@ -5175,11 +5263,13 @@ function openLink(hash){
     if (!state.welcome){ state.tab = 'reader'; state.settings = false; state.detailId = state.lessonId = state.conjVerb = null; state.setup = null; openLecture(''); }
     lecUnlock(h.slice(7)); return !state.welcome;
   }
+  if (/^avance-/.test(h)){ try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} avUnlock(h.slice(7)); return false; }
   state.welcome = null;
   let m, done = true;
   const base = () => { state.settings = false; state.detailId = null; state.lessonId = null; state.setup = null; state.conjVerb = null; };
   if (h === 'reviser'){ base(); state.tab = 'review'; state.scope = 'all'; }
   else if ((m = /^semaine-(\d+)$/.exec(h))){ base(); state.tab = 'review'; state.scope = weeks().includes(Number(m[1])) ? Number(m[1]) : 'all'; }
+  else if (h === 'avance' && state.avance.length){ base(); state.tab = 'list'; state.listWeek = 'avance'; state.search = ''; }
   else if (h === 'examen'){ base(); state.tab = 'review'; state.scope = 'all'; state.setup = 'exam'; }
   else if (h === 'grammaire' || h === 'conjugaison' || h === 'lettres'){ base(); state.tab = 'grammar'; state.gramSection = h; }
   else if ((m = /^conjugaison-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; state.gramSection = 'conjugaison'; if (lookupItem(m[1])) state.conjVerb = m[1]; }
@@ -5188,7 +5278,7 @@ function openLink(hash){
   else if ((m = /^coran(?:-([\w-]+))?$/.exec(h))){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); const id = corFind(m[1]) ? m[1] : ''; if (COR.id !== id){ corStop(); COR.cur = null; COR.rep = 0; COR.shown = new Set(); } COR.id = id; COR.tab = 'ecouter'; state.practice = 'coran'; }
   else if ((m = /^(?:reciter|comprendre)-([\w-]+)$/.exec(h)) && corFind(m[1])){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); if (COR.id !== m[1]){ corStop(); COR.cur = null; COR.rep = 0; } COR.shown = new Set(); COR.id = m[1]; COR.tab = h.startsWith('reciter') ? 'reciter' : 'comprendre'; state.practice = 'coran'; }
   else if ((m = /^(?:lecture|reciter)(?:-([\w-]+))?$/.exec(h))){ base(); state.tab = 'reader'; lsSet(K_PRACVISIT, '1'); state.practice = 'lecture'; LEC.id = m[1] && lecTexts().some(x => x.id === m[1]) ? m[1] : ''; LEC.tab = h.startsWith('reciter') ? 'reciter' : 'ecouter'; LEC.error = ''; }
-  else if ((m = /^grammaire-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; if (grammarLessons().some(l => l.id === m[1])){ state.lessonId = m[1]; state.gramSection = lessonSection(m[1]); } }
+  else if ((m = /^grammaire-([\w-]+)$/.exec(h))){ base(); state.tab = 'grammar'; if (lessonById(m[1])){ state.lessonId = m[1]; state.gramSection = lessonSection(m[1]); } }
   else done = false;
   if (done){
     try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
@@ -5242,7 +5332,7 @@ Store.loadWords().then(() => {
   state.loaded = true;
   if (isNewcomer()) state.welcome = welcomeSteps()[0]; else lsSet(K_WELCOME, '1');
   if (!openLink(location.hash)) render();
-  refreshGrammarBadge(); lecFromAccount();
+  refreshGrammarBadge(); lecFromAccount(); avLoad(); avFromAccount();
   setTimeout(maybeAnnounceGrammar, 600);
   warmAudioCache(); refreshOnlineUi();
 });

@@ -17,7 +17,7 @@ const { Mushaf } = await import(pathToFileURL(join(dir, 'node_modules/@quran.ws/
 const second = JSON.parse(await readFile(join(dir, 'node_modules/quran-json/dist/quran.json'), 'utf8')), m = await Mushaf.hafs();
 const MARKS = /[\u06D6-\u06DC\u06DE\u06E9\s]/g;                      /* signes d'arrêt : présents seulement dans le mushaf */
 /* U+0640 devant l'alif suscrite : simple trait de liaison, pas une lettre. */
-const same = s => s.normalize('NFC').replace(MARKS, '').replace(/\u0640(?=\u0670)/g, '').replace(/\u0657/g, '\u08F0').replace(/\u065E/g, '\u08F1').replace(/\u0656/g, '\u08F2');
+const same = s => s.normalize('NFC').replace(MARKS, '').replace(/\u0640(?=\u0670)/g, '').replace(/\u0657/g, '\u08F0').replace(/\u065E/g, '\u08F1').replace(/\u0656/g, '\u08F2').normalize('NFC');   /* encore : la chadda change de côté avec le tanwîn */
 const verse = (s, a) => {
   const t = m.ayah(s, a).render({ marks: true }), u = second[s - 1].verses[a - 1].text;
   if (same(t) !== same(u)) { console.error(`${s}:${a} : les deux copies diffèrent, rien n'est écrit.\n${t}\n${u}`); process.exit(1); }
