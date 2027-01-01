@@ -6,6 +6,7 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 - **1er** : contenus en préparation dans un lot chiffré à part (1.34), avec son propre code et non le code de classe. Rien ne se mêle au programme de la classe : ni révision du jour, ni leçons, ni points, ni devoirs. Un contenu publié ensuite pour tous, avec le même identifiant, prend la place de celui du lot, et la progression est gardée. Ne pas écrire ici ni dans un commit ce que le lot contient.
 - **1er** : « S'entraîner sur cette leçon » ne posait que 3 questions quand la leçon n'a que des questions écrites (piliers de l'islam) : la part de 30 % réservée aux règles ne s'applique plus que s'il y a d'autres exercices.
+- **1er** : quelques mots du lot restent muets (1.34.1) : `fins.mjs` n'y entend pas le bon son après 4 à 9 prises. Une seule prise SILMA suffit pour un mot sur deux ; en faire quatre d'emblée, et comparer aussi les prises brutes encodées, car `longueurs.py` abîme parfois le début du mot.
 - **1er** : `tools/coran.mjs` refusait un verset juste quand la chadda et la voyelle étaient rangées dans un autre ordre : la comparaison les remet dans le même ordre, le verset écrit n'est pas touché.
 
 ## Décembre 2026
