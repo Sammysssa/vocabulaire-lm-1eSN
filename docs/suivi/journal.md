@@ -4,7 +4,7 @@ La plus récente en haut. Une ligne par décision : ce qui a été choisi, et po
 
 ## Janvier 2027
 
-- **2** : la traduction d'un mot du vocabulaire est **exactement** celle du livre, sans synonyme ni article ajouté ; toute précision va dans la note (demande de Sammy). Semaine 11 : à contrôler avec la photo de la page 8.
+- **2** : la traduction d'un mot du vocabulaire est **exactement** celle du livre, sans synonyme ni article ajouté ; toute précision va dans la note (demande de Sammy). Les mots des semaines 1 à 5 viennent du cours, pas du livre : ils ne changent pas. Semaine 11 refaite d'après la photo de la page 8 (1.34.3) ; les sens retirés sont en note, et `frNom` garde l'article pour les exercices.
 - **2** : un mot bonus qui entre dans le vocabulaire à apprendre perd son étiquette et sort de la liste personnelle, tout seul dès que l'arabe est le même (demande de Sammy). Sa progression est reprise (1.34.2).
 - **1er** : contenus en préparation dans un lot chiffré à part (1.34), avec son propre code et non le code de classe. Rien ne se mêle au programme de la classe : ni révision du jour, ni leçons, ni points, ni devoirs. Un contenu publié ensuite pour tous, avec le même identifiant, prend la place de celui du lot, et la progression est gardée. Ne pas écrire ici ni dans un commit ce que le lot contient.
 - **1er** : « S'entraîner sur cette leçon » ne posait que 3 questions quand la leçon n'a que des questions écrites (piliers de l'islam) : la part de 30 % réservée aux règles ne s'applique plus que s'il y a d'autres exercices.
