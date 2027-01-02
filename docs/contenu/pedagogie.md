@@ -2,6 +2,7 @@
 
 À lire avant d'écrire une règle, une traduction ou un exercice.
 
+- **Traduction d'un mot à apprendre = celle du livre, mot pour mot** (demande de Sammy, 2 janvier 2027) : ni synonyme, ni parenthèse, ni article ajouté. Toute précision va dans `note`.
 - **Lettres rouges = sujets**, comme dans le livre : rien en rouge pour فَعَلَ et فَعَلَتْ (le تْ marque seulement le féminin), seulement le ا de فَعَلَتَا, seulement le و de فَعَلُوا (le alif est affiché sans couleur). Au présent, le préfixe est en rouge, ainsi que ـِينَ.
 - **Personnes** dans le code (`PERS`) : `3m 3f 2m 2f 1`, duel `3md 3fd 2d`, pluriel `3mp 3fp 2mp 2fp 1p`. Le duel se traduit comme le pluriel. Les libellés précisent « (deux) » et « (trois ou plus) ».
 - **Phrases à traduire**, dans le style du professeur :

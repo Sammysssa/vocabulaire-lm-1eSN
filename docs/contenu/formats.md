@@ -20,8 +20,9 @@ Chaque mot de `words.json` ressemble à ceci :
 }
 ```
 
-Seuls `id`, `week`, `ar` et `fr` sont obligatoires. Deux règles :
+Seuls `id`, `week`, `ar` et `fr` sont obligatoires. Trois règles :
 
+- **`fr` est la traduction du livre, mot pour mot** ; les précisions vont dans `note`. Si le livre ne met pas d'article, ajouter `frNom` (`"un stylo"`) pour les exercices de possessifs, qui ont besoin du genre ; il ne s'affiche pas sur la carte.
 - **L'`id` ne doit jamais changer** une fois publié : la progression des élèves y est rattachée. La convention `s<semaine>-<mot en translittération>` évite les doublons.
 - **Écris l'arabe avec ses voyelles** (harakat) : c'est ce qui s'affiche sur les cartes et ce qui permet une prononciation correcte.
 
@@ -47,6 +48,7 @@ Quand un élève touche un mot (hadith, texte du livre, phrase d'une leçon, cor
 - `mots` : mêmes champs que `words.json`, sans `week`. `id` = `l-<mot>` (ne change jamais une fois publié), `type` (`nom`, `verbe`, `adjectif`, `outil` pour أَنْ, إِلَّا…), `frPast` / `frPres` avec `pres`, `frPlural` avec `plural`, et un son par forme (`audio/l-<mot>.mp4`, `-pres.mp4`, `-pl.mp4`).
 - `formes` : une forme que l'app ne sait pas calculer, avec la fiche et le sens (`"كُتُبًا": ["s1-kitab", "des livres (complément)"]`). Les conjugaisons et les cas (sujet, complément, avec ou sans ال) sont reconnus tout seuls.
 - `sons` : le son d'une forme touchée qui n'en a pas ailleurs (`"تَشْهَدَ": "audio/f-tashhada.mp4"`). Obligatoire pour tout mot d'une ligne à apprendre (`check.mjs` le contrôle). **Jamais un mot d'un texte du livre** : ses sons vont dans le fichier chiffré (`docs/pratique/lecture.md`).
+- **Un mot bonus devient un mot à apprendre** : si `ar` est le même, l'app le voit seule (`state.appris`) ; il perd son étiquette et garde sa progression. Sinon, `classe` fait le lien.
 - **Le Moualim donne un de ces mots à apprendre** : l'ajouter dans `words.json` avec son identifiant normal, et mettre `"classe": "<id>"` sur la ligne du lexique. Il passe dans la liste de la classe et quitte les listes personnelles.
 
 Découper une ligne mot à mot : champ `mots` = liste de `[forme écrite, id ou null, sens ici, remarque facultative]`. Les formes jointes par une espace doivent redonner `ar` au signe près (`check.mjs` le contrôle). Le sens est celui **de la phrase** (« que tu attestes »), pas celui du dictionnaire : la forme de base s'affiche en dessous.

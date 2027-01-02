@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 
-const APP_VERSION = '1.34.1';
+const APP_VERSION = '1.34.2';
 const DAY = 86400000;
 const DIRS = ['arfr', 'frar'];
 const SLOTS = DIRS.concat('g', 'p', 'h');   /* « g » : question de grammaire ratée, voir gramNote() ; « p » : mot de la liste personnelle, voir persoSet() ; « h » : devoir coché, voir toggleDevoir() */
@@ -102,7 +102,7 @@ function toast(msg){
 
 /* ---------- state ---------- */
 const state = {
-  words: [], perso: [], avance: [], lexique: [], formes: {}, sons: {}, history: [], loaded: false, tab: 'review',
+  words: [], perso: [], avance: [], lexique: [], appris: {}, formes: {}, sons: {}, history: [], loaded: false, tab: 'review',
   dir: lsGet(LS + 'dir') || 'both', scope: 'all',
   session: null, setup: null, settings: false, detailId: null, search: '',
   banner: '', confirmReset: false,
@@ -161,7 +161,7 @@ const Store = {
     const seen = new Set();
     this.meta = data ? { updated: data.updated || '' } : null;
     this.base = list.filter(w => w && w.id && w.ar && w.fr && !seen.has(w.id) && seen.add(w.id)).map((w, i) => ({
-      id: String(w.id), ar: String(w.ar), fr: String(w.fr),
+      id: String(w.id), ar: String(w.ar), fr: String(w.fr), frNom: w.frNom || '',
       root: w.root || '', plural: w.plural || '', example: w.example || '', note: w.note || '',
       week: Number(w.week) || 1, audio: w.audio || '', createdAt: i,
       type: w.type || '', pc: w.pc || null, fr_plural: w.fr_plural || '', added: w.added || '', trans: !!w.trans,
@@ -171,11 +171,18 @@ const Store = {
     await Promise.all([loadLexique(), loadGrammar(), loadDevoirs(), loadLecture(), loadCoran()]);
   },
   rebuild(){
-    state.words = this.base.map(w => Object.assign({}, w, { srs: this.progress[w.id] || null }));
-    state.avance = (avOn() ? AV.d.mots : []).filter(w => !this.base.some(b => b.id === w.id)).map(w => Object.assign({}, w, { srs: this.progress[w.id] || null }));
-    /* La liste personnelle : les mots du lexique que l'élève a ajoutés. Un mot donné entre-temps par le Moualim (« classe ») en sort. */
+    const avance = (avOn() ? AV.d.mots : []).filter(w => !this.base.some(b => b.id === w.id)), cle = ar => ar.normalize().replace(/^اِ/, 'ا'), parMot = new Map();
+    for (const w of avance.concat(this.base)) parMot.set(cle(w.ar), w.id);      /* la classe passe avant le lot en avance */
+    /* Un mot bonus (lexique) entré dans le vocabulaire à apprendre : même arabe, ou « classe » dans lexique.json. Il n'est plus bonus :
+       il sort de la liste personnelle, ses fiches mènent au mot à apprendre, et sa progression le suit tant que celui-ci n'en a pas. */
+    state.appris = {}; const avant = {};
+    for (const x of state.lexique){ const id = this.base.some(b => b.id === x.classe) ? x.classe : parMot.get(cle(x.ar)); if (id){ state.appris[x.id] = id; avant[id] = x.id; } }
+    const srs = w => { const p = this.progress[w.id], a = this.progress[avant[w.id]]; if (!a) return p || null; const o = Object.assign({}, p); for (const d of DIRS) if (!o[d] && a[d]) o[d] = a[d]; return o; };
+    state.words = this.base.map(w => Object.assign({}, w, { srs: srs(w) }));
+    state.avance = avance.map(w => Object.assign({}, w, { srs: srs(w) }));
+    /* La liste personnelle : les mots du lexique que l'élève a ajoutés. */
     const at = w => (((this.progress[w.id] || {}).p) || {}).last || 0;
-    state.perso = state.lexique.filter(w => persoOn(w.id) && !this.base.some(b => b.id === w.classe))
+    state.perso = state.lexique.filter(w => persoOn(w.id))
       .map(w => Object.assign({}, w, { srs: this.progress[w.id] || null })).sort((a, b) => at(a) - at(b));
   },
   saveProgress(){ if (!lsSet(K_PROGRESS, JSON.stringify(this.progress))) storageFailed(); },
@@ -945,7 +952,7 @@ async function loadLexique(){
   Store.rebuild();
 }
 function lexById(id){ return state.lexique.find(w => w.id === id); }
-function persoOn(id){ const p = (Store.progress[id] || {}).p; return !!(p && p.on); }
+function persoOn(id){ const p = (Store.progress[id] || {}).p; return !!(p && p.on) && !state.appris[id]; }
 function persoSet(id, on, src){ const old = (Store.progress[id] || {}).p || {}; Store.setSrs(id, 'p', { due: 0, last: Date.now(), on: on ? 1 : 0, src: src || old.src || '' }); }
 function allWords(){ return state.words.concat(state.perso); }
 const AV_CHIP = '<span class="perso-chip">En avance</span>';
@@ -958,7 +965,7 @@ function weekLabel(w){ return w.avance ? AV_CHIP : w.perso ? PERSO_CHIP : 'Semai
    q: 1 pour un mot du Coran : police du mushaf, et jamais dit par la voix de synthèse }. */
 const MOT = { d: null, btn: null, page: '' };
 function motPage(){ return [state.tab, state.practice, state.lessonId, state.detailId, state.settings, state.setup, LEC.id, LEC.tab, COR.id, COR.tab, state.session ? state.session.kind + state.session.idx : ''].join('|'); }
-function isClassWord(id){ return !!id && state.words.some(w => w.id === id); }
+function isClassWord(id){ id = state.appris[id] || id; return !!id && state.words.some(w => w.id === id); }
 function motBtn(d, html, cls){
   return '<button type="button" class="mot' + (cls ? ' ' + cls : '') + (d.r && persoOn(d.r) ? ' mine' : '') + '" data-action="mot" data-mot="' + esc(JSON.stringify(d)) + '">' + (html || esc(d.f)) + '</button>';
 }
@@ -1060,7 +1067,7 @@ function motsPhrase(ar){ const W = ar.split(' '); return W.map((f, i) => { const
 function weekOf(w){ return Number(w.week) || 1; }
 function weeks(){ return [...new Set(state.words.map(weekOf))].sort((a, b) => a - b); }
 function latestWeek(){ const ws = weeks(); return ws.length ? ws[ws.length - 1] : 1; }
-function wordById(id){ return state.words.find(w => w.id === id) || state.perso.find(w => w.id === id) || state.avance.find(w => w.id === id); }
+function wordById(id){ id = state.appris[id] || id; return state.words.find(w => w.id === id) || state.perso.find(w => w.id === id) || state.avance.find(w => w.id === id); }
 function sortWords(arr){ return arr.slice().sort((a, b) => (weekOf(a) - weekOf(b)) || ((a.createdAt || 0) - (b.createdAt || 0))); }
 function activeDirs(){ return state.dir === 'both' ? DIRS : [state.dir]; }
 /* « all » : toutes les semaines de la classe et la liste personnelle (la révision du jour) ; « perso » : elle seule ;
@@ -2369,7 +2376,7 @@ function arWrap(text){
   return esc(text).replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1').replace(/[\u0600-\u06FF]+(?:(?:[ \u00A0]*…[ \u00A0]*|[ \u00A0]+)[\u0600-\u06FF]+)*(?:[ \u00A0]*…)?/g, m => '<bdi class="ari" lang="ar" dir="rtl">' + m + '</bdi>');
 }
 function frNoun(w){
-  const m = String(w.fr || '').trim().match(/^(un|une)\s+(.+)$/i);
+  const m = String(w.frNom || w.fr || '').trim().match(/^(un|une)\s+(.+)$/i);
   if (!m) return null;
   return { noun: m[2].replace(/\s*\(.*\)\s*$/, ''), fem: m[1].toLowerCase() === 'une', plural: w.fr_plural || '' };
 }
